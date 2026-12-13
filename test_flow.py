@@ -57,6 +57,16 @@ class FlowTests(unittest.TestCase):
             run_flow("Olá", "dolphin:latest", lambda s, m, **extra: events.append(s), request)
             self.assertEqual(events, ["pedido", "plano", "execucao", "erro"])
 
+    def test_ollama_connection_reset(self):
+        events = []
+        def request(path, payload=None, timeout=180):
+            if path == "/api/tags":
+                return {"models": [{"name": "local:latest"}]}
+            raise ConnectionResetError("Ollama disconnected")
+        run_flow("Olá", "local:latest", lambda s, m, **extra: events.append((s, extra)), request)
+        self.assertEqual([s for s, _ in events], ["pedido", "plano", "execucao", "erro"])
+        self.assertEqual(events[-1][1]["failed_stage"], "execucao")
+
     def test_invalid_prompt(self):
         events, calls = self.run_case(prompt=" ")
         self.assertEqual([e[0] for e in events], ["pedido", "erro"])

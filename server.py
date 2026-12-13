@@ -11,6 +11,9 @@ PORT = 8765
 ORIGIN = f"http://127.0.0.1:{PORT}"
 MAX_REQUEST = 65536
 
+class ClientDisconnected(Exception):
+    """The browser disconnected while receiving an event."""
+
 def ollama(path, payload=None, timeout=180):
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(OLLAMA + path, data=data, headers={"Content-Type": "application/json"})
@@ -58,8 +61,6 @@ def run_flow(prompt, model, emit, request=ollama):
             raise ValueError("O modelo não retornou texto.")
         stage = "resposta"
         emit(stage, answer, model=model)
-    except (BrokenPipeError, ConnectionResetError):
-        raise
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         emit("erro", str(exc), failed_stage=stage, model=model if isinstance(model, str) else None)
 
@@ -114,11 +115,14 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         def emit(stage, message, **extra):
             line = json.dumps({"stage": stage, "message": message, **extra}, ensure_ascii=False)
-            self.wfile.write((line + "\n").encode("utf-8"))
-            self.wfile.flush()
+            try:
+                self.wfile.write((line + "\n").encode("utf-8"))
+                self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError) as exc:
+                raise ClientDisconnected() from exc
         try:
             run_flow(data.get("prompt"), data.get("model"), emit)
-        except (BrokenPipeError, ConnectionResetError):
+        except ClientDisconnected:
             pass
 
 if __name__ == "__main__":

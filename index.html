@@ -23,7 +23,7 @@ function transition(state,e){
   if(state.terminal)throw Error('Evento depois do término.');
   if(!e||typeof e.message!=='string')throw Error('Evento inválido.');
   if(e.stage==='erro'){
-    if(e.failed_stage!==stages[state.index])throw Error('Etapa de falha inconsistente.');
+    if(state.index<0||e.failed_stage!==stages[state.index])throw Error('Etapa de falha inconsistente.');
     return {index:state.index,terminal:true,error:true};
   }
   const i=stages.indexOf(e.stage);
