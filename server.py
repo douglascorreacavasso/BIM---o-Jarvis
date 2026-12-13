@@ -17,35 +17,51 @@ def ollama(path, payload=None, timeout=180):
     with urllib.request.urlopen(req, timeout=timeout) as res:
         return json.load(res)
 
+def model_names(response):
+    """Accept Ollama's name/model aliases without filtering model families."""
+    if not isinstance(response, dict) or not isinstance(response.get("models"), list):
+        raise ValueError("Lista de modelos inválida.")
+    names = set()
+    for item in response["models"]:
+        if isinstance(item, dict):
+            name = item.get("name") or item.get("model")
+            if isinstance(name, str) and name.strip():
+                names.add(name)
+    return sorted(names)
+
 def models():
-    return sorted({m["name"] for m in ollama("/api/tags", timeout=8).get("models", [])
-                   if isinstance(m, dict) and isinstance(m.get("name"), str)})
+    return model_names(ollama("/api/tags", timeout=8))
 
 def run_flow(prompt, model, emit, request=ollama):
     """Uma transição por etapa; falhas terminam a execução e não simulam sucesso."""
     stage = "pedido"
     try:
-        emit(stage, "Pedido recebido.")
+        emit(stage, "Pedido recebido.", model=model if isinstance(model, str) else None)
         if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 16000:
             raise ValueError("Digite um pedido de até 16.000 caracteres.")
         if not isinstance(model, str) or not model:
             raise ValueError("Escolha um modelo local.")
         stage = "plano"
-        emit(stage, "Confirmar modelo instalado e enviar o pedido ao Ollama.")
-        available = request("/api/tags", timeout=8).get("models", [])
-        if model not in {m.get("name") for m in available if isinstance(m, dict)}:
+        emit(stage, "Verificando o modelo instalado; depois será enviada uma consulta.",
+             model=model)
+        available = model_names(request("/api/tags", timeout=8))
+        if model not in available:
             raise ValueError("Modelo não instalado. Atualize a lista de modelos.")
         stage = "execucao"
-        emit(stage, "Consultando " + model + ".")
+        emit(stage, "Modelo confirmado. Consultando " + model + ".", model=model)
         result = request("/api/chat", {"model": model, "messages": [
             {"role": "user", "content": prompt.strip()}], "stream": False})
+        if not isinstance(result, dict) or result.get("error"):
+            raise ValueError("O Ollama retornou um erro na consulta.")
         answer = result.get("message", {}).get("content")
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError("O modelo não retornou texto.")
         stage = "resposta"
-        emit(stage, answer)
+        emit(stage, answer, model=model)
+    except (BrokenPipeError, ConnectionResetError):
+        raise
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
-        emit("erro", str(exc), failed_stage=stage)
+        emit("erro", str(exc), failed_stage=stage, model=model if isinstance(model, str) else None)
 
 class Handler(BaseHTTPRequestHandler):
     def permitted(self):

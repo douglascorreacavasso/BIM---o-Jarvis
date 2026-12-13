@@ -1,5 +1,5 @@
 import unittest
-from server import run_flow
+from server import run_flow, model_names
 
 class FlowTests(unittest.TestCase):
     def run_case(self, prompt="Olá", model="local:latest", fail=None):
@@ -33,6 +33,29 @@ class FlowTests(unittest.TestCase):
             self.assertEqual(events[-1][0], "erro")
             self.assertEqual(events[-1][2]["failed_stage"], stage)
             self.assertNotIn("resposta", [e[0] for e in events])
+
+    def test_model_aliases_and_uncensored_names(self):
+        self.assertEqual(model_names({"models": [
+            {"model": "dolphin:latest"}, {"name": "local:latest"},
+            {"name": "local:latest"}, {"name": ""}, None
+        ]}), ["dolphin:latest", "local:latest"])
+        with self.assertRaises(ValueError):
+            model_names({"error": "bad response"})
+
+    def test_model_metadata_and_failure(self):
+        events, _ = self.run_case()
+        self.assertTrue(all(e[2]["model"] == "local:latest" for e in events))
+        events, _ = self.run_case(fail="/api/chat")
+        self.assertEqual(events[-1][2]["model"], "local:latest")
+        self.assertEqual(events[-1][2]["failed_stage"], "execucao")
+
+    def test_empty_or_error_response(self):
+        for result in ({}, {"error": "failed"}, {"message": {"content": " "}}):
+            events = []
+            def request(path, payload=None, timeout=180):
+                return {"models": [{"model": "dolphin:latest"}]} if path == "/api/tags" else result
+            run_flow("Olá", "dolphin:latest", lambda s, m, **extra: events.append(s), request)
+            self.assertEqual(events, ["pedido", "plano", "execucao", "erro"])
 
     def test_invalid_prompt(self):
         events, calls = self.run_case(prompt=" ")
