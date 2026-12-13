@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const html=fs.readFileSync(new URL('./index.html',import.meta.url),'utf8');
+const source=html.slice(html.indexOf('const stages='),html.indexOf('function sayStatus'));
+const transition=Function(source+';return transition')();
+let s={index:-1,terminal:false};
+for(const stage of ['pedido','plano','execucao','resposta'])s=transition(s,{stage,message:'OK'});
+assert(s.terminal&&!s.error);
+assert.throws(()=>transition(s,{stage:'resposta',message:'duplicada'}));
+assert.throws(()=>transition({index:-1,terminal:false},{stage:'execucao',message:'fora de ordem'}));
+assert.throws(()=>transition({index:1,terminal:false},{stage:'erro',message:'erro',failed_stage:'pedido'}));
+const error=transition({index:1,terminal:false},{stage:'erro',message:'erro',failed_stage:'plano'});
+assert(error.terminal&&error.error);
+console.log('5 verificações do fluxo da interface aprovadas.');

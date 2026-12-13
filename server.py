@@ -1,5 +1,6 @@
 """BIM: interface local e fluxo de trabalho real, sem execução de comandos."""
 import json
+from threading import Lock
 import urllib.request
 import urllib.error
 from pathlib import Path
@@ -10,6 +11,7 @@ OLLAMA = "http://127.0.0.1:11434"
 PORT = 8765
 ORIGIN = f"http://127.0.0.1:{PORT}"
 MAX_REQUEST = 65536
+INFERENCE = Lock()
 
 class ClientDisconnected(Exception):
     """The browser disconnected while receiving an event."""
@@ -35,8 +37,9 @@ def model_names(response):
 def models():
     return model_names(ollama("/api/tags", timeout=8))
 
-def run_flow(prompt, model, emit, request=ollama):
+def run_flow(prompt, model, emit, request=None):
     """Uma transição por etapa; falhas terminam a execução e não simulam sucesso."""
+    request = request if request is not None else ollama
     stage = "pedido"
     try:
         emit(stage, "Pedido recebido.", model=model if isinstance(model, str) else None)
@@ -108,22 +111,28 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Objeto esperado.")
         except (ValueError, UnicodeError):
             return self.reply(400, {"error": "JSON inválido."})
-        self.send_response(200)
-        self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.end_headers()
-        def emit(stage, message, **extra):
-            line = json.dumps({"stage": stage, "message": message, **extra}, ensure_ascii=False)
-            try:
-                self.wfile.write((line + "\n").encode("utf-8"))
-                self.wfile.flush()
-            except (BrokenPipeError, ConnectionResetError) as exc:
-                raise ClientDisconnected() from exc
+        if not INFERENCE.acquire(blocking=False):
+            return self.reply(429, {"error": "Outra consulta ainda está em execução no Ollama. Tente novamente ao terminar."})
         try:
-            run_flow(data.get("prompt"), data.get("model"), emit)
-        except ClientDisconnected:
-            pass
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            def emit(stage, message, **extra):
+                line = json.dumps({"stage": stage, "message": message, **extra}, ensure_ascii=False)
+                try:
+                    self.wfile.write((line + "\n").encode("utf-8"))
+                    self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError) as exc:
+                    raise ClientDisconnected() from exc
+            try:
+                run_flow(data.get("prompt"), data.get("model"), emit)
+            except ClientDisconnected:
+                pass
+        finally:
+            INFERENCE.release()
+
 
 if __name__ == "__main__":
     with ThreadingHTTPServer(("127.0.0.1", PORT), Handler) as http:

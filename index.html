@@ -11,13 +11,14 @@ main{max-width:1120px;gap:16px}.panel{background:linear-gradient(145deg,#142238,
 </style></head><body><main>
 <header class="panel hero"><div><p class="eyebrow">Jarvis · central de inteligência</p><h1>BIM</h1><p class="muted">Assistente local · Ollama</p><span class="badge" id="connection" role="status">Verificando conexão</span></div><div id="orbs" class="orbs" aria-hidden="true"><i class="orb"></i><i class="orb"></i><i class="orb"></i></div></header>
 <section class="panel"><h2>Modelo de inteligência</h2><label for="model">Modelo instalado</label><div class="row"><select id="model" disabled></select><button id="refresh">Atualizar modelos</button></div><p class="muted" id="model-note">Selecione qualquer modelo instalado, inclusive variantes sem censura.</p><p class="badge" id="active-model">Nenhum pedido em andamento</p></section>
-<section class="panel"><h2>Pedido</h2><form id="form"><label for="prompt">O que você quer fazer?</label><textarea id="prompt" maxlength="16000" required></textarea><div class="row"><button class="primary" id="send" disabled>Enviar</button></div></form></section>
+<section class="panel"><h2>Pedido</h2><form id="form"><label for="prompt">O que você quer fazer?</label><textarea id="prompt" maxlength="16000" required></textarea><div class="row"><button class="primary" id="send" disabled>Enviar</button><button type="button" id="cancel" disabled>Cancelar visualização</button></div></form></section>
 <section class="panel flow-panel"><h2>Fluxo real da execução</h2><ol class="flow" id="flow"><li data-stage="pedido"><strong>01 · Pedido</strong><small>Aguardando</small></li><li data-stage="plano"><strong>02 · Plano</strong><small>Aguardando</small></li><li data-stage="execucao"><strong>03 · Execução</strong><small>Aguardando</small></li><li data-stage="resposta"><strong>04 · Resposta</strong><small>Aguardando</small></li></ol><p id="status" role="status" aria-live="polite">Carregando modelos...</p></section>
-<section class="panel answer-panel"><h2>Resposta</h2><div id="answer" aria-live="polite"></div><div class="row"><button id="speak" disabled>Ler resposta</button><button id="stop" disabled>Parar voz</button></div></section>
+<section class="panel answer-panel"><h2>Resposta</h2><div id="answer" aria-live="polite"></div><div class="row"><button id="speak" disabled>Ler resposta</button><button id="stop" disabled>Parar voz</button><button id="copy" disabled>Copiar resposta</button></div></section>
 </main><script>
 'use strict';
 const $=id=>document.getElementById(id), model=$('model'), send=$('send'), status=$('status'), answer=$('answer'), nodes=[...document.querySelectorAll('[data-stage]')];
 const stages=['pedido','plano','execucao','resposta'];
+let controller=null;
 let running=false, refreshing=false, activeModel='', speech=null, flow={index:-1,terminal:false};
 function transition(state,e){
   if(state.terminal)throw Error('Evento depois do término.');
@@ -36,6 +37,7 @@ function savedModel(){try{return localStorage.getItem('bim.model')||''}catch{ret
 function rememberModel(){try{localStorage.setItem('bim.model',model.value)}catch{}}
 function sync(){
   send.disabled=running||refreshing||!model.value;
+  $('cancel').disabled=!running||!controller||flow.terminal;
   model.disabled=refreshing||!model.options.length;
   $('refresh').disabled=refreshing;
   $('active-model').textContent=running?'Em execução: '+activeModel:'Nenhum pedido em andamento';
@@ -49,7 +51,7 @@ function failFlow(message){
   if(flow.index>=0)mark(flow.index,'error',message);
   for(let i=flow.index+1;i<nodes.length;i++)mark(i,'skipped','Não executado');
   flow={index:flow.index,terminal:true,error:true};
-  answer.textContent='';$('speak').disabled=true;sayStatus(message,true);
+  answer.textContent='';$('speak').disabled=true;$('copy').disabled=true;sayStatus(message,true);
 }
 function event(e){
   const next=transition(flow,e);
@@ -58,7 +60,7 @@ function event(e){
   if(flow.index>=0){nodes[flow.index].dataset.state='done'}
   flow=next;
   mark(flow.index,flow.terminal?'done':'active',flow.terminal?'Resposta recebida':e.message);
-  if(flow.terminal){answer.textContent=e.message;sayStatus('Resposta recebida de '+activeModel+'.')}
+  if(flow.terminal){answer.textContent=e.message;$('copy').disabled=false;$('cancel').disabled=true;sayStatus('Resposta recebida de '+activeModel+'.')}
   else sayStatus(e.message);
 }
 async function refresh(){
@@ -79,12 +81,14 @@ async function refresh(){
   }finally{refreshing=false;sync()}
 }
 $('refresh').onclick=refresh;
+$('cancel').onclick=()=>{if(running&&!flow.terminal&&controller)controller.abort()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(answer.textContent);sayStatus('Resposta copiada.')}catch{sayStatus('Não foi possível copiar automaticamente. Selecione o texto da resposta.',true)}};
 model.onchange=()=>{rememberModel();sync()};
 $('form').onsubmit=async e=>{
   e.preventDefault();if(running||refreshing||!model.value||!$('prompt').value.trim())return;
-  running=true;activeModel=model.value;const prompt=$('prompt').value;sync();resetFlow();stopVoice();answer.textContent='';$('speak').disabled=true;sayStatus('Enviando pedido…');
+  running=true;activeModel=model.value;controller=new AbortController();const prompt=$('prompt').value;resetFlow();sync();stopVoice();answer.textContent='';$('speak').disabled=true;$('copy').disabled=true;sayStatus('Enviando pedido…');
   try{
-    const res=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:activeModel,prompt})});
+    const res=await fetch('/api/ask',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({model:activeModel,prompt})});
     if(!res.ok){const d=await res.json();throw Error(d.error||'Falha na requisição.')}
     if(!res.body)throw Error('Navegador sem suporte ao fluxo de eventos.');
     const reader=res.body.getReader(),decoder=new TextDecoder();let pending='';
@@ -94,8 +98,8 @@ $('form').onsubmit=async e=>{
       if(!flow.terminal)throw Error('Conexão encerrada sem resposta final.');
     }finally{try{await reader.cancel()}catch{}}
     if(!flow.error)$('speak').disabled=!('speechSynthesis' in window);
-  }catch(err){failFlow(err.message)}
-  finally{running=false;activeModel='';sync()}
+  }catch(err){if(controller.signal.aborted){failFlow('Visualização cancelada. O Ollama pode continuar processando até finalizar.');}else failFlow(err.message)}
+  finally{running=false;activeModel='';controller=null;sync()}
 };
 function stopVoice(){const old=speech;speech=null;if(old&&'speechSynthesis' in window)window.speechSynthesis.cancel();$('orbs').classList.remove('speaking');$('stop').disabled=true}
 $('stop').onclick=stopVoice;
@@ -108,5 +112,5 @@ $('speak').onclick=()=>{
   const end=()=>{if(speech===utter){speech=null;$('orbs').classList.remove('speaking');$('stop').disabled=true}};
   utter.onend=end;utter.onerror=end;try{window.speechSynthesis.speak(utter)}catch{end()}
 };
-window.addEventListener('pagehide',stopVoice);refresh();
+window.addEventListener('pagehide',()=>{stopVoice();controller?.abort()});refresh();
 </script></body></html>

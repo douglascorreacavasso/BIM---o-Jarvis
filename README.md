@@ -18,3 +18,8 @@ Testes unitários com Ollama simulado: `python -m unittest -v`. A integração r
 - A seleção é persistida no navegador, quando permitido. A atualização da lista não sobrescreve o resultado do pedido. A troca não interrompe nem modifica uma geração já iniciada.
 - Variantes sem censura são aceitas como qualquer modelo instalado. A indicação visual por nome é apenas informativa, não certifica o comportamento do modelo. Nenhum download automático é feito.
 - O painel responsivo usa recursos locais; as esferas pulsam apenas durante a fala, inclusive retomada após pausa, respeitando a preferência por movimento reduzido.
+
+## Revisão: controle e concorrência
+- Cancelar visualização encerra a requisição no navegador; não garante cancelar a geração no Ollama. Enquanto a consulta anterior permanecer no servidor, outra recebe HTTP 429 para evitar concorrência e consumo duplicado de memória.
+- A resposta pode ser copiada; a voz continua independente do fluxo.
+- Teste HTTP local com Ollama simulado: `python -m unittest -v`. Teste da transição usada na interface: `node test_ui.mjs`.
