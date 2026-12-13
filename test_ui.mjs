@@ -12,3 +12,10 @@ assert.throws(()=>transition({index:1,terminal:false},{stage:'erro',message:'err
 const error=transition({index:1,terminal:false},{stage:'erro',message:'erro',failed_stage:'plano'});
 assert(error.terminal&&error.error);
 console.log('5 verificações do fluxo da interface aprovadas.');
+
+const labels=Function(source+';return metricLabels')();
+assert.deepEqual(labels({},null),[]);
+assert.equal(labels({tokens:20,tokens_per_second:10},1000).length,3);
+assert.deepEqual(labels({tokens:-1,tokens_per_second:Infinity,total_duration_ms:'1000'},NaN),[]);
+assert.equal(labels({load_duration_ms:0},0).length,2);
+console.log('4 verificações de métricas aprovadas.');

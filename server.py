@@ -1,5 +1,7 @@
 """BIM: interface local e fluxo de trabalho real, sem execução de comandos."""
 import json
+import time
+import math
 from threading import Lock
 import urllib.request
 import urllib.error
@@ -36,6 +38,23 @@ def model_names(response):
                 names.add(name)
     return sorted(names)
 
+def generation_metrics(result):
+    """Ollama reports durations in nanoseconds; omit absent or invalid values."""
+    metrics = {}
+    for key in ("total_duration", "load_duration", "eval_duration"):
+        value = result.get(key)
+        if type(value) is int and 0 <= value <= 10**18:
+            metrics[key + "_ms"] = round(value / 1_000_000, 1)
+    count = result.get("eval_count")
+    if type(count) is int and 0 <= count <= 10**9:
+        metrics["tokens"] = count
+        duration = result.get("eval_duration")
+        if type(duration) is int and 0 < duration <= 10**18:
+            rate = count * 1_000_000_000 / duration
+            if math.isfinite(rate):
+                metrics["tokens_per_second"] = round(rate, 1)
+    return metrics
+
 def models():
     return model_names(ollama("/api/tags", timeout=8))
 
@@ -43,20 +62,23 @@ def run_flow(prompt, model, emit, request=None):
     """Uma transição por etapa; falhas terminam a execução e não simulam sucesso."""
     request = request if request is not None else ollama
     stage = "pedido"
+    started = time.monotonic()
+    def report(stage, message, **extra):
+        emit(stage, message, elapsed_ms=round((time.monotonic() - started) * 1000, 1), **extra)
     try:
-        emit(stage, "Pedido recebido.", model=model if isinstance(model, str) else None)
+        report(stage, "Pedido recebido.", model=model if isinstance(model, str) else None)
         if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 16000:
             raise ValueError("Digite um pedido de até 16.000 caracteres.")
         if not isinstance(model, str) or not model:
             raise ValueError("Escolha um modelo local.")
         stage = "plano"
-        emit(stage, "Verificando o modelo instalado; depois será enviada uma consulta.",
+        report(stage, "Verificando o modelo instalado; depois será enviada uma consulta.",
              model=model)
         available = model_names(request("/api/tags", timeout=8))
         if model not in available:
             raise ValueError("Modelo não instalado. Atualize a lista de modelos.")
         stage = "execucao"
-        emit(stage, "Modelo confirmado. Consultando " + model + ".", model=model)
+        report(stage, "Modelo confirmado. Consultando " + model + ".", model=model)
         result = request("/api/chat", {"model": model, "messages": [
             {"role": "user", "content": prompt.strip()}], "stream": False})
         if not isinstance(result, dict) or result.get("error"):
@@ -65,9 +87,9 @@ def run_flow(prompt, model, emit, request=None):
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError("O modelo não retornou texto.")
         stage = "resposta"
-        emit(stage, answer, model=model)
+        report(stage, answer, model=model, metrics=generation_metrics(result))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
-        emit("erro", str(exc), failed_stage=stage, model=model if isinstance(model, str) else None)
+        report("erro", str(exc), failed_stage=stage, model=model if isinstance(model, str) else None)
 
 class Handler(BaseHTTPRequestHandler):
     def permitted(self):

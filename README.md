@@ -26,3 +26,8 @@ Testes unitários com Ollama simulado: `python -m unittest -v`. A integração r
 
 ## Disponibilidade do motor
 A interface consulta `/api/status` para indicar quando uma geração anterior ainda ocupa o servidor e reabilita o envio automaticamente após a liberação. O endpoint é apenas local e não consulta o modelo. A conexão HTTP com Ollama ignora proxies de ambiente. A verificação automatizada executa testes Python e JavaScript em Linux e Windows no GitHub Actions.
+
+## Métricas reais da consulta
+- Tempo acumulado de cada etapa medido pelo relógio monotônico do servidor. A resposta exibe tempo total, carregamento, tokens e tokens/s quando o Ollama retorna esses dados; valores ausentes não são inventados.
+- O estado de disponibilidade é atualizado também quando o servidor está livre. Falhas na consulta de status bloqueiam temporariamente o envio e provocam nova verificação automática; o bloqueio HTTP 429 continua protegendo contra concorrência.
+- As métricas ficam na interface local e não são enviadas a serviços externos. O estado de disponibilidade não mede consultas feitas fora do BIM.

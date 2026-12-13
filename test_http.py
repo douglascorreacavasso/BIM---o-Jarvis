@@ -27,7 +27,7 @@ class HttpTests(unittest.TestCase):
     def mock_ollama(self, path, payload=None, timeout=180):
         if path == "/api/tags":
             return {"models": [{"name": "local:latest"}, {"model": "dolphin:latest"}]}
-        return {"message": {"content": "Modelo: " + payload["model"]}}
+        return {"message": {"content": "Modelo: " + payload["model"]}, "eval_count": 20, "eval_duration": 2_000_000_000, "total_duration": 3_000_000_000}
 
     def request(self, method, path, data=None, origin=None):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
@@ -50,6 +50,10 @@ class HttpTests(unittest.TestCase):
             self.assertEqual([e["stage"] for e in events], ["pedido", "plano", "execucao", "resposta"])
             self.assertTrue(all(e["model"] == model for e in events))
             self.assertEqual(events[-1]["message"], "Modelo: " + model)
+            times = [e["elapsed_ms"] for e in events]
+            self.assertEqual(times, sorted(times))
+            self.assertEqual(events[-1]["metrics"]["tokens_per_second"], 10)
+            self.assertEqual(events[-1]["metrics"]["total_duration_ms"], 3000)
 
     def test_external_origin(self):
         self.assertEqual(self.request("POST", "/api/ask", {}, "https://example.com")[0], 403)
@@ -58,7 +62,12 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(json.loads(self.request("GET", "/api/status")[1]), {"busy": False})
         with server.INFERENCE:
             self.assertEqual(json.loads(self.request("GET", "/api/status")[1]), {"busy": True})
+        self.assertEqual(json.loads(self.request("GET", "/api/status")[1]), {"busy": False})
         self.assertEqual(self.request("GET", "/api/status", origin="https://example.com")[0], 403)
+
+    def test_metrics_invalid_values(self):
+        self.assertEqual(server.generation_metrics({"eval_count": True, "eval_duration": -1, "total_duration": "unknown"}), {})
+        self.assertEqual(server.generation_metrics({"eval_count": 0, "eval_duration": 0}), {"eval_duration_ms": 0.0, "tokens": 0})
 
     def test_busy(self):
         with server.INFERENCE:
