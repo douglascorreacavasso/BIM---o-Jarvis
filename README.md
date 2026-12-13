@@ -23,3 +23,6 @@ Testes unitários com Ollama simulado: `python -m unittest -v`. A integração r
 - Cancelar visualização encerra a requisição no navegador; não garante cancelar a geração no Ollama. Enquanto a consulta anterior permanecer no servidor, outra recebe HTTP 429 para evitar concorrência e consumo duplicado de memória.
 - A resposta pode ser copiada; a voz continua independente do fluxo.
 - Teste HTTP local com Ollama simulado: `python -m unittest -v`. Teste da transição usada na interface: `node test_ui.mjs`.
+
+## Disponibilidade do motor
+A interface consulta `/api/status` para indicar quando uma geração anterior ainda ocupa o servidor e reabilita o envio automaticamente após a liberação. O endpoint é apenas local e não consulta o modelo. A conexão HTTP com Ollama ignora proxies de ambiente. A verificação automatizada executa testes Python e JavaScript em Linux e Windows no GitHub Actions.

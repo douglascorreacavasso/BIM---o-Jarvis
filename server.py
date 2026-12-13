@@ -19,7 +19,9 @@ class ClientDisconnected(Exception):
 def ollama(path, payload=None, timeout=180):
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(OLLAMA + path, data=data, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as res:
+    # Não encaminha pedidos locais a proxies configurados no ambiente.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(req, timeout=timeout) as res:
         return json.load(res)
 
 def model_names(response):
@@ -88,6 +90,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403, {"error": "Acesso exclusivamente local."})
         if self.path == "/":
             return self.send_bytes(200, (ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
+        if self.path == "/api/status":
+            return self.reply(200, {"busy": INFERENCE.locked()})
         if self.path == "/api/models":
             try:
                 return self.reply(200, {"models": models()})

@@ -54,6 +54,12 @@ class HttpTests(unittest.TestCase):
     def test_external_origin(self):
         self.assertEqual(self.request("POST", "/api/ask", {}, "https://example.com")[0], 403)
 
+    def test_status(self):
+        self.assertEqual(json.loads(self.request("GET", "/api/status")[1]), {"busy": False})
+        with server.INFERENCE:
+            self.assertEqual(json.loads(self.request("GET", "/api/status")[1]), {"busy": True})
+        self.assertEqual(self.request("GET", "/api/status", origin="https://example.com")[0], 403)
+
     def test_busy(self):
         with server.INFERENCE:
             self.assertEqual(self.request("POST", "/api/ask", {"model": "local:latest", "prompt": "Teste"})[0], 429)
