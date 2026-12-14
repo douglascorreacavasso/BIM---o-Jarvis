@@ -20,7 +20,7 @@ def rastrear(enviar):
 
 def emitir(etapa, detalhe):
     estado = _ATUAL.get()
-    if estado is None:
+    if estado is None or estado.get("finalizado"):
         return
     indice = estado["indice"] + 1
     if indice >= len(_ETAPAS) or _ETAPAS[indice] != etapa:
@@ -46,3 +46,13 @@ def sessao_exclusiva():
         yield
     finally:
         _TRAVA_CONVERSA.release()
+
+def finalizar(resultado):
+    """Final único com as etapas realmente emitidas, inclusive em rotas curtas."""
+    estado = _ATUAL.get()
+    if estado is None or estado.get("finalizado"):
+        return
+    estado["finalizado"] = True
+    estado["enviar"]({"tipo": "resultado", "resultado": resultado,
+                      "etapas": list(_ETAPAS[:estado["indice"] + 1]),
+                      "ms": round((monotonic() - estado["inicio"]) * 1000)})

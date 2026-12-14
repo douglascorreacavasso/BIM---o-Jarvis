@@ -52,5 +52,16 @@ class FluxoTests(unittest.TestCase):
         with f.sessao_exclusiva():
             pass
 
+    def test_final_unico_e_rota_curta(self):
+        eventos = []
+        with f.rastrear(eventos.append):
+            f.emitir("pedido", "recebido")
+            f.finalizar({"ok": True})
+            f.emitir("plano", "tarde")
+            f.finalizar({"ok": False})
+        self.assertEqual(len(eventos), 2)
+        self.assertEqual(eventos[-1]["etapas"], ["pedido"])
+        self.assertEqual(eventos[-1]["tipo"], "resultado")
+
 if __name__ == "__main__":
     unittest.main()

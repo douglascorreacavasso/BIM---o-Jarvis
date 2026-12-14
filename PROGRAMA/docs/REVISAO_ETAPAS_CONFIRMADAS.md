@@ -1,0 +1,3 @@
+# Etapas confirmadas do núcleo
+
+O painel conserva os detalhes de cada evento, mostra etapas não informadas em rotas curtas e valida a sequência declarada no evento terminal. O marcador de erro identifica a última etapa observada, não prova a causa interna. O resultado vazio ou eco informado pelo núcleo não é mais tratado como falha. O servidor emite um único resultado final e ignora eventos tardios. Mantida compatibilidade de leitura com resposta sem resumo de etapas. Testes de regressão incluídos nos arquivos já usados pelo CI. Nesta rodada: testes JS em ambiente isolado; Python e WebView2 não executados.

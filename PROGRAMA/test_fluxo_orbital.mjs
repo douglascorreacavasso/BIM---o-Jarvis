@@ -23,3 +23,13 @@ assert.equal(evento(0,{tipo:'resultado',resultado:{ok:false}}),3);
 assert.throws(()=>evento(0,{tipo:'etapa',etapa:'execucao',detalhe:'fora de ordem'}));
 assert.throws(()=>evento(3,{tipo:'resultado',resultado:{}}));
 console.log('7 verificações adicionais do fluxo interno aprovadas.');
+
+assert.throws(()=>evento(-1,{tipo:'resultado',resultado:{ok:true}}));
+assert.throws(()=>evento(0,{tipo:'resultado',resultado:{ok:true},etapas:['pedido','plano']}));
+assert.equal(evento(0,{tipo:'resultado',resultado:{ok:true},etapas:['pedido']}),3);
+const estados=Function(src.slice(src.indexOf('  function estadoEtapasNucleo'),src.indexOf('  function pintarEtapasNucleo'))+';return estadoEtapasNucleo')();
+assert.deepEqual(estados(0,true,true),['feito','nao-confirmado','nao-confirmado']);
+assert.deepEqual(estados(2,true,false),['feito','feito','erro']);
+assert.deepEqual(estados(1,false,false),['feito','ativo','aguarda']);
+assert.deepEqual(estados(-1,true,false),['nao-confirmado','nao-confirmado','nao-confirmado']);
+console.log('7 verificações de conclusão e rotas curtas aprovadas.');

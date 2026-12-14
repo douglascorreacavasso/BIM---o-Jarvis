@@ -18,7 +18,7 @@
   var palco=$('#orbePalco'),canvas=$('#orbe'),ctx=window.BIMOrb?null:canvas.getContext('2d',{alpha:true}),estadoOrb='repouso',nivel=0,historico=[],ocupado=false,audioAtual=null,modoVoz=false,reconhecimento=null;
   var particulas=Array.from({length:110},function(_,i){return{a:i*2.399,r:.12+(i%23)/31,v:.00015+(i%9)*.000018,s:1+(i%4)*.55,f:(i%7)*.9}});
   function estado(nome,texto){estadoOrb=nome;palco.dataset.estado=nome;$('#estado').textContent=texto||nome;$('#estadoTopo').textContent=nome;if(window.BIMOrb)window.BIMOrb.setMode(nome)}
-  // Fluxo observável: o servidor original devolve uma resposta única, não transmite o plano intermediário.
+  // Fluxo externo e etapas internas confirmadas pela ponte NDJSON.
   function transicaoFluxo(s,evento,detalhe){
     if(evento==='pedido'&&s.etapa===0)return {etapa:1,erro:false,detalhe:'Pedido recebido pela interface'};
     if(s.erro||s.etapa===4)throw Error('Fluxo encerrado');
@@ -34,7 +34,7 @@
     return 'Resposta do núcleo (rota específica não informada)';
   }
   var fluxo={etapa:0,erro:false,detalhe:'Aguardando pedido'};
-  function reiniciarFluxo(){fluxo={etapa:0,erro:false,detalhe:'Aguardando pedido'};$('#fluxoInterno').textContent='';}
+  function reiniciarFluxo(){fluxo={etapa:0,erro:false,detalhe:'Aguardando pedido'};$('#fluxoInterno').textContent='';document.querySelectorAll('#etapasNucleo li').forEach(function(li){li.dataset.estado='aguarda';li.querySelector('small').textContent='Aguardando confirmação'})}
   function mostrarFluxo(evento,detalhe){
     fluxo=transicaoFluxo(fluxo,evento,detalhe);
     document.querySelectorAll('#fluxoReal li').forEach(function(li,i){li.dataset.estado=i<fluxo.etapa-1?'feito':i===fluxo.etapa-1?(fluxo.erro?'erro':fluxo.etapa===4?'feito':'ativo'):'aguarda'});
@@ -117,21 +117,31 @@
   setInterval(function(){if(ocupado)return;get('/api/ui/comando').then(function(r){if(r&&r.ok&&r.texto)enviar(r.texto)}).catch(function(){})},1000);
   function validarEventoInterno(anterior,e){
     if(!e||typeof e!=='object')throw Error('Evento inválido da ponte');
-    if(e.tipo==='resultado'){if(anterior===3||!e.resultado||typeof e.resultado!=='object'||Array.isArray(e.resultado))throw Error('Resultado inválido ou duplicado');return 3}
+    if(e.tipo==='resultado'){if(anterior<0||anterior===3||!e.resultado||typeof e.resultado!=='object'||Array.isArray(e.resultado))throw Error('Resultado inválido ou duplicado');if(e.etapas!==undefined&&(!Array.isArray(e.etapas)||e.etapas.length!==anterior+1||e.etapas.some(function(x,i){return x!==['pedido','plano','execucao'][i]})))throw Error('Resumo de etapas divergente');return 3}
     if(e.tipo!=='etapa'||anterior>=2||e.etapa!==['pedido','plano','execucao'][anterior+1]||typeof e.detalhe!=='string')throw Error('Evento interno fora de ordem');
     return anterior+1;
+  }
+  function estadoEtapasNucleo(indice,final,ok){
+    return [0,1,2].map(function(i){if(i>indice)return final?'nao-confirmado':'aguarda';if(i<indice)return 'feito';return final?(ok?'feito':'erro'):'ativo'});
+  }
+  function pintarEtapasNucleo(indice,final,ok){
+    var estados=estadoEtapasNucleo(indice,final,ok);
+    document.querySelectorAll('#etapasNucleo li').forEach(function(li,i){
+      li.dataset.estado=estados[i];
+      if(estados[i]==='nao-confirmado')li.querySelector('small').textContent='Não informada nesta rota';
+    });
   }
   async function postFluxo(obj){
     var res=await fetch(PONTE+'/api/conversa/texto/fluxo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)});
     if(!res.ok){var erro=await res.json();throw Error(erro.erro||'Ponte indisponível')}
     if(!res.body||!(res.headers.get('Content-Type')||'').includes('application/x-ndjson'))throw Error('Ponte sem fluxo compatível. Atualize o programa.');
     var reader=res.body.getReader(),decoder=new TextDecoder(),pendente='',indice=-1,resultado=null;
-    function linha(s){if(!s.trim())return;var e=JSON.parse(s);indice=validarEventoInterno(indice,e);if(e.tipo==='resultado'){resultado=e.resultado;return}$('#fluxoInterno').textContent=e.etapa.toUpperCase()+' · '+e.detalhe+(Number.isFinite(e.ms)?' · '+(e.ms/1000).toFixed(2)+' s':'')}
-    try{while(true){var r=await reader.read();pendente+=decoder.decode(r.value,{stream:!r.done});var linhas=pendente.split('\n');pendente=linhas.pop();linhas.forEach(linha);if(r.done)break}if(pendente.trim())linha(pendente);if(indice!==3)throw Error('Ponte encerrou sem resultado final');return resultado}finally{try{await reader.cancel()}catch(e){}}
+    function linha(s){if(!s.trim())return;var e=JSON.parse(s),ultimo=indice;indice=validarEventoInterno(indice,e);if(e.tipo==='resultado'){resultado=e.resultado;pintarEtapasNucleo(ultimo,true,resultado.ok===true);$('#fluxoInterno').textContent='Núcleo retornou'+(Number.isFinite(e.ms)?' · '+(e.ms/1000).toFixed(2)+' s':'');return}pintarEtapasNucleo(indice,false,false);var detalhe=e.detalhe+(Number.isFinite(e.ms)?' · '+(e.ms/1000).toFixed(2)+' s':'');document.querySelectorAll('#etapasNucleo li')[indice].querySelector('small').textContent=detalhe;$('#fluxoInterno').textContent=e.etapa.toUpperCase()+' · '+detalhe}
+    try{while(true){var r=await reader.read();pendente+=decoder.decode(r.value,{stream:!r.done});var linhas=pendente.split('\n');pendente=linhas.pop();linhas.forEach(linha);if(r.done)break}if(pendente.trim())linha(pendente);if(indice!==3)throw Error('Ponte encerrou sem resultado final');return resultado}catch(e){if(indice!==3)pintarEtapasNucleo(indice,true,false);throw e}finally{try{await reader.cancel()}catch(e){}}
   }
   async function enviar(texto){texto=String(texto||'').trim();if(!texto)return;
     /* 07/12: antes, uma mensagem escrita enquanto eu falava um aviso (agenda, Claude, conselho) era jogada fora calada. Agora ela espera a vez (até 60 s). */
-    for(var w=0;(ocupado||audioAtual)&&w<200;w++)await new Promise(function(ok){setTimeout(ok,300)});if(ocupado||audioAtual){mensagem('bim','Ainda estou terminando um aviso; mande de novo em instantes.',true);return}ocupado=true;reiniciarFluxo();mostrarFluxo('pedido');var contextoAnterior=registrarPedido(historico,texto);$('#conversa').classList.add('com-mensagens');mensagem('usuario',texto);var espera=digitando();estado('pensando','Pensando e consultando os recursos…');try{mostrarFluxo('ponte','Pedido enviado à ponte; aguardando eventos reais.');var r=await postFluxo({texto:texto,historico:contextoAnterior,tour_ativo:!!(window.BIMTour&&window.BIMTour.ativo())});espera.remove();if(!r||typeof r!=='object')throw Error('Resposta inválida da ponte');mostrarFluxo('retorno',rotaConfirmada(r));if(r.medidas&&r.medidas.modelo){$('#modelo').textContent=r.medidas.modelo;$('#ctxModelo').textContent=r.medidas.modelo}if(r.tela)aplicarTela(r.tela);if(r.ok&&r.tour&&window.BIMTour)window.BIMTour.comando(r.tour);if(!r.ok||((!r.falas||!r.falas.length)&&!r.tour)){mostrarFluxo('erro',r.erro||'Resposta vazia');mensagem('bim',r.erro||'Não consegui responder agora.',true);estado('repouso','Falha na resposta');return}for(var i=0;i<(r.falas||[]).length;i++){var f=r.falas[i];historico.push({quem:'bim',fala:f.fala});var m=mensagem('bim',f.fala);if(await falar(f.fala,f.tom))m.classList.add('falada')}mostrarFluxo('resposta','Resposta apresentada · '+rotaConfirmada(r));estado('repouso','Pronto para continuar')}catch(e){espera.remove();if(!fluxo.erro&&fluxo.etapa<4)mostrarFluxo('erro',e.message);mensagem('bim','A ponte local não respondeu: '+e.message,true);estado('repouso','Ponte indisponível')}finally{ocupado=false;if(modoVoz)setTimeout(iniciarEscuta,550)}}
+    for(var w=0;(ocupado||audioAtual)&&w<200;w++)await new Promise(function(ok){setTimeout(ok,300)});if(ocupado||audioAtual){mensagem('bim','Ainda estou terminando um aviso; mande de novo em instantes.',true);return}ocupado=true;reiniciarFluxo();mostrarFluxo('pedido');var contextoAnterior=registrarPedido(historico,texto);$('#conversa').classList.add('com-mensagens');mensagem('usuario',texto);var espera=digitando();estado('pensando','Pensando e consultando os recursos…');try{mostrarFluxo('ponte','Pedido enviado à ponte; aguardando eventos reais.');var r=await postFluxo({texto:texto,historico:contextoAnterior,tour_ativo:!!(window.BIMTour&&window.BIMTour.ativo())});espera.remove();if(!r||typeof r!=='object')throw Error('Resposta inválida da ponte');mostrarFluxo('retorno',rotaConfirmada(r));if(r.medidas&&r.medidas.modelo){$('#modelo').textContent=r.medidas.modelo;$('#ctxModelo').textContent=r.medidas.modelo}if(r.tela)aplicarTela(r.tela);if(r.ok&&r.tour&&window.BIMTour)window.BIMTour.comando(r.tour);if(r.ok&&r.vazio){mostrarFluxo('resposta',r.eco?'Eco ignorado pelo núcleo.':'Nenhuma fala reconhecida.');estado('repouso','Pronto para continuar');return}if(!r.ok||((!r.falas||!r.falas.length)&&!r.tour)){mostrarFluxo('erro',r.erro||'Resposta vazia');mensagem('bim',r.erro||'Não consegui responder agora.',true);estado('repouso','Falha na resposta');return}for(var i=0;i<(r.falas||[]).length;i++){var f=r.falas[i];historico.push({quem:'bim',fala:f.fala});var m=mensagem('bim',f.fala);if(await falar(f.fala,f.tom))m.classList.add('falada')}mostrarFluxo('resposta','Resposta apresentada · '+rotaConfirmada(r));estado('repouso','Pronto para continuar')}catch(e){espera.remove();if(!fluxo.erro&&fluxo.etapa<4)mostrarFluxo('erro',e.message);mensagem('bim','A ponte local não respondeu: '+e.message,true);estado('repouso','Ponte indisponível')}finally{ocupado=false;if(modoVoz)setTimeout(iniciarEscuta,550)}}
   window.BIMEnviar=enviar;
   var comandoInicial=new URLSearchParams(location.search).get('comando');
   if(comandoInicial)setTimeout(function(){enviar(comandoInicial)},1200);

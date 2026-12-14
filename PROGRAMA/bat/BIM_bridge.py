@@ -1020,7 +1020,9 @@ class Handler(BaseHTTPRequestHandler):
                 resultado = _ouvir_com_conselho(b)
             except Exception:
                 resultado = {"ok": False, "erro": "Falha interna no processamento do pedido."}
-            enviar({"tipo": "resultado", "resultado": resultado})
+            if not isinstance(resultado, dict):
+                resultado = {"ok": False, "erro": "Resultado inválido do núcleo."}
+            bim_fluxo.finalizar(resultado)
 
     def _arquivo(self, caminho, tipo):
         """Manda um arquivo do banco de mídias (com pedaço/Range, para o vídeo tocar e pular sem baixar tudo)."""
