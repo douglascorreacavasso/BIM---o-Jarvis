@@ -56,14 +56,23 @@
   function digitando(){var d=mensagem('bim','');d.classList.add('esperando');d.querySelector('.bolha').innerHTML='<span class="digitando"><i></i><i></i><i></i></span>';return d}
   var contextoAudio=null;
   function acompanharAmplitude(a){if(!window.BIMOrb||!window.BIMOrb.setAudioLevel||!(window.AudioContext||window.webkitAudioContext))return null;try{contextoAudio=contextoAudio||new (window.AudioContext||window.webkitAudioContext)();if(contextoAudio.state!=='running')return null;var fonte=contextoAudio.createMediaElementSource(a),an=contextoAudio.createAnalyser(),dados=new Uint8Array(128);an.fftSize=256;an.smoothingTimeConstant=.68;fonte.connect(an);an.connect(contextoAudio.destination);var ativo=true;function ler(){if(!ativo)return;an.getByteTimeDomainData(dados);var soma=0;for(var i=0;i<dados.length;i++){var x=(dados[i]-128)/128;soma+=x*x}var rms=Math.sqrt(soma/dados.length),nivel=rms<.012?0:Math.min(1.35,Math.pow(rms*4.8,.78));window.BIMOrb.setAudioLevel(nivel);requestAnimationFrame(ler)}requestAnimationFrame(ler);return function(){ativo=false;window.BIMOrb.setAudioLevel(0);try{fonte.disconnect();an.disconnect()}catch(e){}}}catch(e){return null}}
+  // Libera o estado de áudio mesmo quando o WebView não entrega ended/error.
+  function vigiarReproducao(audio,aoFalhar,agendar=setTimeout,cancelar=clearTimeout,limite=20000){
+    var timer=null,encerrado=false,ultimo=-1;
+    function armar(){if(encerrado)return;if(timer!==null)cancelar(timer);timer=agendar(function(){if(encerrado)return;encerrado=true;timer=null;aoFalhar()},limite)}
+    function progresso(){if(encerrado)return;var t=Number(audio.currentTime);if(Number.isFinite(t)&&t>ultimo+.01){ultimo=t;armar()}}
+    function parar(){encerrado=true;if(timer!==null)cancelar(timer);timer=null}
+    armar();return {progresso:progresso,parar:parar};
+  }
   function falar(texto,tom){
     return post('/api/conversa/falar',{texto:texto,tom:tom||'calmo'}).then(function(v){
       if(!v.ok||typeof v.wav_b64!=='string'||!v.wav_b64){mensagem('bim','A voz não respondeu: '+(v.erro||'áudio indisponível'),true);return false}
       return new Promise(function(ok){
         var a=new Audio('data:audio/wav;base64,'+v.wav_b64),finalizado=false,pararAmplitude=null,pulsar=null,iniciou=false;
         audioAtual=a;
+        var vigia=vigiarReproducao(a,function(){fim(false);try{a.pause()}catch(e){}});
         function fim(sucesso){
-          if(finalizado)return;finalizado=true;
+          if(finalizado)return;finalizado=true;vigia.parar();a.ontimeupdate=null;
           if(pulsar!==null)clearInterval(pulsar);
           if(pararAmplitude)pararAmplitude();
           if(audioAtual===a)audioAtual=null;
@@ -76,10 +85,11 @@
           pararAmplitude=acompanharAmplitude(a);
           if(!pararAmplitude)pulsar=setInterval(function(){if(window.BIMOrb)window.BIMOrb.pulse(.55+Math.random()*.4)},260);
         };
+        a.ontimeupdate=vigia.progresso;
         a.onended=function(){fim(true)};
         a.onerror=function(){fim(false)};
         a.onpause=function(){if(!a.ended)fim(false)};
-        a.play().catch(function(){fim(false)});
+        try{Promise.resolve(a.play()).catch(function(){fim(false)})}catch(e){fim(false)}
       }).then(function(sucesso){if(!sucesso)mensagem('bim','Não foi possível reproduzir a voz. O texto continua disponível.',true);return sucesso});
     }).catch(function(e){mensagem('bim','A voz não respondeu: '+e.message,true);return false});
   }

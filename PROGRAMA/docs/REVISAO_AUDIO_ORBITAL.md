@@ -1,0 +1,2 @@
+# Recuperação de áudio orbital
+Se a reprodução não progredir por 20 segundos, a interface encerra a tentativa de áudio, limpa a animação e libera a conversa. O texto recebido permanece disponível. Reprodução normal renova o prazo com progresso efetivo; conclusão e erro cancelam o temporizador. A mudança não cancela geração de voz no servidor. Testes com áudio e relógio simulados, não substituem teste WebView2 real. Os testes de contexto e áudio agora fazem parte da matriz Windows/Linux.
