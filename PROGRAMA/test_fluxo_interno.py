@@ -20,5 +20,37 @@ class FluxoTests(unittest.TestCase):
         self.assertEqual([e["etapa"] for e in b], ["pedido"])
         self.assertEqual([e["ms"] for e in a], sorted(e["ms"] for e in a))
 
+    def test_exclusao_e_recuperacao(self):
+        with f.sessao_exclusiva():
+            with self.assertRaises(f.ConversaOcupada):
+                with f.sessao_exclusiva():
+                    self.fail("sessão concorrente entrou")
+        with self.assertRaisesRegex(RuntimeError, "falha"):
+            with f.sessao_exclusiva():
+                raise RuntimeError("falha")
+        with f.sessao_exclusiva():
+            pass
+
+    def test_threads_exclusivas(self):
+        from threading import Thread, Event
+        entrou, liberar = Event(), Event()
+        def primeiro():
+            with f.sessao_exclusiva():
+                entrou.set()
+                liberar.wait(5)
+        t = Thread(target=primeiro)
+        t.start()
+        try:
+            self.assertTrue(entrou.wait(5))
+            with self.assertRaises(f.ConversaOcupada):
+                with f.sessao_exclusiva():
+                    self.fail("dois pedidos simultâneos")
+        finally:
+            liberar.set()
+            t.join(5)
+        self.assertFalse(t.is_alive())
+        with f.sessao_exclusiva():
+            pass
+
 if __name__ == "__main__":
     unittest.main()

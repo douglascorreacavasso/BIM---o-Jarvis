@@ -1154,16 +1154,18 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/gep/sugerir":
                 return self._json(_bim_gep().sugerir(b.get("texto", "")))
             # ---- BIM V3.3: conversa só por voz (bim_conversa.py: ouvido, maestro, voz e imagens) ----
-            if u.path == "/api/conversa/ouvir":
-                return self._json(_ouvir_com_conselho(b))
-            if u.path == "/api/conversa/texto/fluxo":
-                if not (isinstance(b.get("texto"), str) and b["texto"].strip()):
+            if u.path in ("/api/conversa/ouvir", "/api/conversa/texto/fluxo", "/api/conversa/texto"):
+                if u.path != "/api/conversa/ouvir" and not (isinstance(b.get("texto"), str) and b["texto"].strip()):
                     return self._json({"ok": False, "erro": "falta o texto"}, 400)
-                return self._fluxo_conversa(b)
-            if u.path == "/api/conversa/texto":      # 02/12: o mesmo caminho da voz, com o texto já escrito (teste da tela de validação)
-                if not (isinstance(b.get("texto"), str) and b["texto"].strip()):
-                    return self._json({"ok": False, "erro": "falta o texto"}, 400)
-                return self._json(_ouvir_com_conselho(b))
+                _bim_conversa()  # resolve o módulo também nas chamadas de voz e JSON
+                import bim_fluxo
+                try:
+                    with bim_fluxo.sessao_exclusiva():
+                        if u.path == "/api/conversa/texto/fluxo":
+                            return self._fluxo_conversa(b)
+                        return self._json(_ouvir_com_conselho(b))
+                except bim_fluxo.ConversaOcupada as e:
+                    return self._json({"ok": False, "erro": str(e)}, 409)
             if u.path == "/api/ui/comando":
                 texto = str(b.get("texto") or "").strip()
                 if not texto or len(texto) > 4000:

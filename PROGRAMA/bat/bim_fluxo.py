@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 from contextvars import ContextVar
 from time import monotonic
+from threading import Lock
 
 _ATUAL = ContextVar("bim_fluxo", default=None)
 _ETAPAS = ("pedido", "plano", "execucao")
@@ -28,3 +29,20 @@ def emitir(etapa, detalhe):
     estado["enviar"]({"tipo": "etapa", "etapa": etapa,
                       "detalhe": str(detalhe),
                       "ms": round((monotonic() - estado["inicio"]) * 1000)})
+
+
+class ConversaOcupada(Exception):
+    """Há outro pedido em processamento; não se deve repetir automaticamente."""
+
+
+_TRAVA_CONVERSA = Lock()
+
+
+@contextmanager
+def sessao_exclusiva():
+    if not _TRAVA_CONVERSA.acquire(blocking=False):
+        raise ConversaOcupada("Outra conversa está em execução. Aguarde a resposta antes de enviar novo pedido.")
+    try:
+        yield
+    finally:
+        _TRAVA_CONVERSA.release()
