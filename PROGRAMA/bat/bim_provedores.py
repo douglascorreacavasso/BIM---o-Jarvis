@@ -37,8 +37,9 @@ def _config() -> dict:
     try:
         lido = json.loads(CONFIG.read_text(encoding="utf-8"))
         if isinstance(lido, dict):
-            if lido.get("ativo") in PADROES:
-                base["ativo"] = lido["ativo"]
+            ativo = lido.get("ativo")
+            if isinstance(ativo, str) and ativo in PADROES:
+                base["ativo"] = ativo
             if isinstance(lido.get("modelos"), dict):
                 base["modelos"].update({k: v.strip() for k, v in lido["modelos"].items() if k in PADROES and isinstance(v, str)})
     except (OSError, ValueError):
@@ -141,6 +142,8 @@ def configurar(provedor: str, modelo: str = "", chave: str = "", remover_chave: 
     modelo = modelo.strip()
     if provedor == "ollama" and modelo and modelo not in _ollama_modelos():
         raise ValueError("modelo não encontrado no Ollama; confira a lista instalada")
+    if remover_chave and ativar and provedor != "ollama":
+        raise ValueError("não é possível remover a chave e ativar o mesmo provedor")
     with _CONFIG_LOCK:
         if remover_chave and provedor != "ollama":
             bim_segredos.remover(provedor)

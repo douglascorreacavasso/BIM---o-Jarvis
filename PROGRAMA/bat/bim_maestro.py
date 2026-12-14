@@ -20,7 +20,7 @@ import re
 import time
 import urllib.request
 
-OLLAMA = 'http://127.0.0.1:11434'
+from bim_provedores import OLLAMA  # mesmo endereço usado pelo seletor e pelo teste de conexão
 MODELOS = ['gemma4:latest', 'qwen2.5:latest', 'llama3.1:8b', 'gemma3:4b']   # 16/11: gemma4 foi o melhor no teste (socrático, 73 tokens/s); cabem na RTX 3060
 import os as _os
 # 22/11 (ordem do doug: "quero que o BIM use o modelo de linguagem sem censura que tem instalado no meu computador"):

@@ -1,5 +1,6 @@
 """Regressão da seleção do modelo na edição desktop original."""
 import sys
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -61,6 +62,24 @@ class ModelosDesktopTests(unittest.TestCase):
                         p._salvar_config({"ativo":"openai"})
                 self.assertEqual(p._config(), original)
                 self.assertEqual(list(pasta.glob("*.tmp")), [])
+
+    def test_config_corrompida_recupera_padrao(self):
+        with tempfile.TemporaryDirectory() as d:
+            arq = Path(d) / "config.json"
+            with patch.object(p, "CONFIG", arq):
+                arq.write_text(json.dumps({"ativo": [], "modelos": {"ollama": 123}}), encoding="utf-8")
+                self.assertEqual(p._config()["ativo"], "ollama")
+                self.assertEqual(p._config()["modelos"]["ollama"], "")
+
+    def test_maestro_mesmo_endereco(self):
+        import bim_maestro
+        self.assertEqual(bim_maestro.OLLAMA, p.OLLAMA)
+
+    def test_remover_e_ativar_rejeitado_sem_mutacao(self):
+        with patch.object(p.bim_segredos, "remover") as remover:
+            with self.assertRaises(ValueError):
+                p.configurar("openai", remover_chave=True, ativar=True)
+            remover.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()
