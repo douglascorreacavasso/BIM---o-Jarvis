@@ -144,7 +144,8 @@ def modelo_profundo():
     """O 27B do modo profundo, se estiver no Ollama; senão None."""
     m = _config('modelo_profundo') or MODELO_PROFUNDO_PADRAO
     try:
-        nomes = [x['name'] for x in _get(OLLAMA + '/api/tags').get('models', [])]
+        import bim_provedores
+        nomes = bim_provedores._nomes_modelos(_get(OLLAMA + '/api/tags'))
     except Exception:
         return None
     return m if m in nomes else None

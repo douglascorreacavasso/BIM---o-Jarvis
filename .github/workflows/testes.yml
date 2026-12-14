@@ -18,3 +18,5 @@ jobs:
           node-version: '22'
       - run: python -m unittest -v
       - run: node test_ui.mjs
+      - run: python PROGRAMA/test_modelos_desktop.py
+      - run: node --check PROGRAMA/conversa_orbital/orbital.js

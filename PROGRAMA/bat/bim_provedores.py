@@ -50,6 +50,8 @@ def _salvar_config(c: dict) -> None:
 
 
 def _nomes_modelos(dado: dict) -> list[str]:
+    if not isinstance(dado, dict) or not isinstance(dado.get("models"), list):
+        return []
     nomes = []
     for item in dado.get("models", []):
         if not isinstance(item, dict):
