@@ -1,4 +1,5 @@
 """Eventos operacionais observáveis, isolados por requisição."""
+import json
 from contextlib import contextmanager
 from contextvars import ContextVar
 from time import monotonic
@@ -47,13 +48,24 @@ def sessao_exclusiva():
     finally:
         _TRAVA_CONVERSA.release()
 
+def normalizar_resultado(resultado):
+    """Valida o contrato de transporte sem inventar resposta do núcleo."""
+    if not isinstance(resultado, dict) or type(resultado.get("ok")) is not bool:
+        return {"ok": False, "erro": "Resultado inválido do núcleo."}
+    try:
+        json.dumps(resultado, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError, OverflowError, UnicodeError, RecursionError):
+        return {"ok": False, "erro": "Resultado do núcleo não pôde ser serializado."}
+    return resultado
+
+
 def finalizar(resultado):
     """Final único com as etapas realmente emitidas, inclusive em rotas curtas."""
     estado = _ATUAL.get()
     if estado is None or estado.get("finalizado"):
         return
     estado["finalizado"] = True
-    estado["enviar"]({"tipo": "resultado", "resultado": resultado,
+    estado["enviar"]({"tipo": "resultado", "resultado": normalizar_resultado(resultado),
                       "etapas": list(_ETAPAS[:estado["indice"] + 1]),
                       "ms": round((monotonic() - estado["inicio"]) * 1000)})
 

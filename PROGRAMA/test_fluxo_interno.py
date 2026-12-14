@@ -69,5 +69,20 @@ class FluxoTests(unittest.TestCase):
         for t in (None, "", "   ", 42, "a"*1501, "🌀"*1501):
             self.assertIsNotNone(f.validar_pedido_texto(t))
 
+    def test_resultado_transportavel(self):
+        import json
+        for invalido in (None, [], {}, {"ok": 1}, {"ok": "sim"}, {"ok": True, "x": float("nan")}, {"ok": True, "x": object()}, {"ok": True, "x": "\ud800"}):
+            eventos = []
+            with f.rastrear(eventos.append):
+                f.emitir("pedido", "recebido")
+                f.finalizar(invalido)
+                f.finalizar({"ok": True})
+            self.assertEqual(len(eventos), 2)
+            self.assertIs(eventos[-1]["resultado"]["ok"], False)
+            self.assertEqual(eventos[-1]["etapas"], ["pedido"])
+            json.dumps(eventos[-1], ensure_ascii=False, allow_nan=False).encode("utf-8")
+        valido = {"ok": True, "falas": [{"fala": "Olá 🌀"}]}
+        self.assertEqual(f.normalizar_resultado(valido), valido)
+
 if __name__ == "__main__":
     unittest.main()

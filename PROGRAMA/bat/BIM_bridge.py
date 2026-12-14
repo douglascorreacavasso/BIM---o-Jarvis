@@ -1009,7 +1009,7 @@ class Handler(BaseHTTPRequestHandler):
             if not conectado:
                 return
             try:
-                self.wfile.write((json.dumps(evento, ensure_ascii=False) + "\n").encode("utf-8"))
+                self.wfile.write((json.dumps(evento, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8"))
                 self.wfile.flush()
             except OSError:
                 conectado = False  # não reexecuta nem interrompe uma ação já iniciada
@@ -1020,8 +1020,6 @@ class Handler(BaseHTTPRequestHandler):
                 resultado = _ouvir_com_conselho(b)
             except Exception:
                 resultado = {"ok": False, "erro": "Falha interna no processamento do pedido."}
-            if not isinstance(resultado, dict):
-                resultado = {"ok": False, "erro": "Resultado inválido do núcleo."}
             bim_fluxo.finalizar(resultado)
 
     def _arquivo(self, caminho, tipo):

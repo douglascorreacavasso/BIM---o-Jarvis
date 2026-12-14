@@ -1,0 +1,2 @@
+# Resultado final transportável
+A ponte NDJSON valida o indicador booleano `ok` e a serialização JSON UTF-8 antes de publicar o evento final. Valores não serializáveis, NaN, Unicode inválido ou contratos incompletos geram erro explícito, preservando as etapas já confirmadas e sem repetir a execução. O teste de regressão cobre oito entradas inválidas, um resultado válido e a emissão única. Não altera o modelo, ferramentas nem a voz. Os novos testes Python integram a bateria já existente; execução pendente no CI.
