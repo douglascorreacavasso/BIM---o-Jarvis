@@ -1,0 +1,2 @@
+# Vigília de inatividade da ponte
+A requisição de conversa tem prazo de 10 minutos sem evento operacional confirmado, renovado a cada evento válido. Expiração aborta a conexão do cliente, conserva etapas confirmadas e libera a interface. Não garante cancelar a operação do servidor, nem reenvia pedidos. O prazo é uma escolha conservadora, não uma medição de duração real. Quatro cenários isolados de temporizador e sintaxe JS aprovados; o teste de integração com a ponte real ainda é necessário.

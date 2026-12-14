@@ -32,3 +32,4 @@ jobs:
       - run: node PROGRAMA/testes/teste_prazo_sintese.mjs
       - run: node PROGRAMA/testes/teste_cancelamento_voz.mjs
       - run: node PROGRAMA/testes/teste_pausa_microfone.mjs
+      - run: node PROGRAMA/testes/teste_vigia_fluxo.mjs
