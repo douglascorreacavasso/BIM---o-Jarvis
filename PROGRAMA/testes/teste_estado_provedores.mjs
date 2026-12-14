@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const src=fs.readFileSync(new URL('../conversa_orbital/orbital.js',import.meta.url),'utf8');
+const api=Function(src.slice(src.indexOf('  function modeloValido('),src.indexOf('  function validarModeloLocal('))+src.slice(src.indexOf('  function selecionarRascunhoModelo('),src.indexOf('  function desenharProvedores('))+';return {operacaoModeloPermitida,selecionarRascunhoModelo}')();
+const permite=api.operacaoModeloPermitida;
+assert.equal(permite(false,false,'ollama','local',['local']),false);
+assert.equal(permite(false,false,'openai','teste',[]),false);
+assert.equal(permite(true,true,'ollama','local',['local']),false);
+assert.equal(permite(true,false,'ollama','local',['local']),true);
+assert.equal(permite(true,false,'ollama','removido',['local']),false);
+assert.equal(permite(true,false,'openai',' ',[]),false);
+assert.equal(permite(true,false,'openai','teste',[]),true);
+const p=[{id:'ollama',ativo:true,modelo:'local'},{id:'openai',modelo:'outro'}];
+assert.deepEqual(api.selecionarRascunhoModelo(p,null),{id:'ollama',modelo:'local'});
+assert.deepEqual(api.selecionarRascunhoModelo(p,{id:'openai',modelo:'rascunho'}),{id:'openai',modelo:'rascunho'});
+assert.deepEqual(api.selecionarRascunhoModelo(p,{id:'ausente',modelo:'rascunho'}),{id:'ollama',modelo:'local'});
+console.log('10 verificações de seleção, atualização e bloqueio seguro aprovadas.');

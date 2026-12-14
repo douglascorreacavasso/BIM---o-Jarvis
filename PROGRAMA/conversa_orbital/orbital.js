@@ -328,22 +328,52 @@
   function conversaNaArvore(c){var b=document.createElement('button');b.className='conversa-arvore';b.textContent=c.titulo||'Conversa sem título';b.title=(c.ultima||'')+' · '+(c.situacao||'');b.onclick=function(){if(ocupado||audioAtual){mensagem('bim','Finalize a consulta atual antes de mudar de conversa.',true);return}document.querySelectorAll('.conversa-arvore').forEach(function(x){x.classList.remove('ativa')});b.classList.add('ativa');geracaoConversa++;historico=[];limparMedidas();reiniciarFluxo();document.querySelectorAll('#fluxoReal li').forEach(function(li){li.dataset.estado='aguarda'});$('#fluxoDetalhe').textContent=fluxo.detalhe;$('#conversa').classList.remove('com-mensagens');atualizarContexto();$('#mensagens').innerHTML='';$('#boasVindas').style.display='grid';$('.cabecalho-conversa h1').textContent=b.textContent;estado('repouso','Conversa selecionada — histórico preservado no índice');atualizarContexto()};return b}
   function noProjeto(nome,conversas,aberto){var no=document.createElement('div');no.className='no-projeto'+(aberto?' aberto':'');var cab=document.createElement('button'),seta=document.createElement('span'),rot=document.createElement('b'),qtd=document.createElement('em'),filhos=document.createElement('div');seta.className='seta';seta.textContent='›';rot.textContent=nome;qtd.textContent=conversas.length;filhos.className='filhos';cab.append(seta,rot,qtd);conversas.forEach(function(c){filhos.appendChild(conversaNaArvore(c))});cab.onclick=function(){no.classList.toggle('aberto')};no.append(cab,filhos);return no}
   get('/api/conversas/arvore').then(function(a){if(!a||!a.ok)return;var raiz=$('#arvoreProjetos');raiz.innerHTML='';a.projetos.forEach(function(p,i){raiz.appendChild(noProjeto(p.nome,p.conversas,i===0))});raiz.appendChild(noProjeto('Sem projeto',a.sem_projeto,false))}).catch(function(){$('#arvoreProjetos').innerHTML='<div class="carregando-arvore">Árvore disponível ao abrir pelo iniciador do BIM.</div>'});
-  var provedoresCache=[], operacaoProvedor=false;
+  var provedoresCache=[], operacaoProvedor=false, provedoresConfirmados=false;
   var modelosLocais=[];
-  function preencherModelosLocais(){var local=$('#provedorEscolhido').value==='ollama', lista=$('#listaModelosLocais');$('#linhaModelosLocais').hidden=!local;lista.replaceChildren();var vazio=document.createElement('option');vazio.value='';vazio.textContent=modelosLocais.length?'Escolha um modelo instalado':'Nenhum modelo encontrado';lista.append(vazio);modelosLocais.forEach(function(nome){var o=document.createElement('option');o.value=nome;o.textContent=nome;lista.append(o)});lista.value=modelosLocais.includes($('#modeloEscolhido').value)?$('#modeloEscolhido').value:'';lista.disabled=!modelosLocais.length;validarModeloLocal()}
+  function preencherModelosLocais(){var local=$('#provedorEscolhido').value==='ollama', lista=$('#listaModelosLocais');$('#linhaModelosLocais').hidden=!local;lista.replaceChildren();var vazio=document.createElement('option');vazio.value='';vazio.textContent=modelosLocais.length?'Escolha um modelo instalado':'Nenhum modelo encontrado';lista.append(vazio);modelosLocais.forEach(function(nome){var o=document.createElement('option');o.value=nome;o.textContent=nome;lista.append(o)});lista.value=modelosLocais.includes($('#modeloEscolhido').value)?$('#modeloEscolhido').value:'';lista.disabled=operacaoProvedor||!provedoresConfirmados||!modelosLocais.length;validarModeloLocal()}
   function modeloValido(provedor,modelo,locais){return provedor!=='ollama'||locais.includes(String(modelo||'').trim())}
-  function validarModeloLocal(){var valido=modeloValido($('#provedorEscolhido').value,$('#modeloEscolhido').value,modelosLocais)&&!operacaoProvedor;$('#salvarProvedor').disabled=!valido;$('#testarProvedor').disabled=!valido;return valido}
-  function bloquearProvedor(bloquear){operacaoProvedor=bloquear;['#provedorEscolhido','#modeloEscolhido','#chaveProvedor','#atualizarModelos'].forEach(function(s){$(s).disabled=bloquear});$('#listaModelosLocais').disabled=bloquear||!modelosLocais.length;validarModeloLocal()}
-  function mostrarConfigurado(d){var a=(d.provedores||[]).find(function(x){return x.ativo});if(a)$('#modeloConfigurado').textContent=a.nome+' · '+(a.modelo||'indisponível')+(a.modelo_salvo&&a.modelo_salvo!==a.modelo?' (alternativa ao modelo salvo)':'')}
+  function operacaoModeloPermitida(confirmados,ocupada,provedor,modelo,locais){return confirmados&&!ocupada&&typeof modelo==='string'&&!!modelo.trim()&&modeloValido(provedor,modelo,locais)}
+  function validarModeloLocal(){var valido=operacaoModeloPermitida(provedoresConfirmados,operacaoProvedor,$('#provedorEscolhido').value,$('#modeloEscolhido').value,modelosLocais);$('#salvarProvedor').disabled=!valido;$('#testarProvedor').disabled=!valido;return valido}
+  function bloquearProvedor(bloquear){operacaoProvedor=bloquear;['#provedorEscolhido','#modeloEscolhido','#chaveProvedor','#atualizarModelos'].forEach(function(s){$(s).disabled=bloquear});$('#listaModelosLocais').disabled=bloquear||!provedoresConfirmados||!modelosLocais.length;validarModeloLocal()}
+  function mostrarConfigurado(d){var a=(d.provedores||[]).find(function(x){return x.ativo});if(a)$('#modeloConfigurado').textContent='Modelo configurado: '+a.nome+' · '+(a.modelo||'indisponível')+(a.modelo_salvo&&a.modelo_salvo!==a.modelo?' (alternativa ao modelo salvo)':'')}
   $('#listaModelosLocais').onchange=function(){if(this.value)$('#modeloEscolhido').value=this.value;validarModeloLocal()};
-  $('#atualizarModelos').onclick=function(){carregarProvedores()};
+  $('#atualizarModelos').onclick=function(){carregarProvedores(true)};
   $('#modeloEscolhido').oninput=function(){var v=this.value;$('#listaModelosLocais').value=modelosLocais.includes(v)?v:'';validarModeloLocal()};
   function provedorAtual(){return provedoresCache.find(function(p){return p.id===$('#provedorEscolhido').value})||{}}
-  function desenharProvedores(d){if(!d||!d.ok||!Array.isArray(d.provedores))throw Error('Lista de provedores inválida');mostrarConfigurado(d);provedoresCache=(d&&d.provedores)||[];modelosLocais=Array.isArray(d&&d.modelos_locais)?d.modelos_locais.filter(function(n){return typeof n==='string'&&n}):[];var p=provedoresCache.find(function(x){return x.ativo})||provedoresCache[0]||{};if(p.id)$('#provedorEscolhido').value=p.id;$('#modeloEscolhido').value=p.modelo||'';$('#linhaChave').hidden=p.id==='ollama';$('#chaveProvedor').value='';var ativos=provedoresCache.filter(function(x){return x.configurado}).map(function(x){return x.nome}).join(', ')||'nenhum';preencherModelosLocais();$('#statusProvedores').textContent='Em uso: '+((provedoresCache.find(function(x){return x.ativo})||{}).nome||'—')+'. Disponíveis: '+ativos+'. '+((d&&d.aviso)||'')}
-  async function carregarProvedores(){if(operacaoProvedor)return;bloquearProvedor(true);try{var d=await get('/api/provedores');desenharProvedores(d);return d}catch(e){$('#statusProvedores').textContent='Não consegui ler os provedores: '+e.message}finally{bloquearProvedor(false)}}
+  function selecionarRascunhoModelo(provedores,rascunho){
+    var ativo=provedores.find(function(p){return p.ativo})||provedores[0]||{};
+    if(rascunho&&provedores.some(function(p){return p.id===rascunho.id}))return {id:rascunho.id,modelo:rascunho.modelo};
+    return {id:ativo.id,modelo:ativo.modelo||''};
+  }
+  function desenharProvedores(d,rascunho){
+    if(!d||!d.ok||!Array.isArray(d.provedores)||!d.provedores.some(function(p){return p&&p.ativo&&typeof p.id==='string'}))throw Error('Lista de provedores inválida');
+    provedoresCache=d.provedores.filter(function(p){return p&&typeof p.id==='string'});
+    modelosLocais=Array.isArray(d.modelos_locais)?d.modelos_locais.filter(function(n){return typeof n==='string'&&n}):[];
+    var p=selecionarRascunhoModelo(provedoresCache,rascunho);
+    if(p.id)$('#provedorEscolhido').value=p.id;
+    $('#modeloEscolhido').value=p.modelo||'';$('#linhaChave').hidden=p.id==='ollama';
+    if(!rascunho||rascunho.id!==p.id)$('#chaveProvedor').value='';
+    provedoresConfirmados=true;mostrarConfigurado({provedores:provedoresCache});preencherModelosLocais();
+    var ativos=provedoresCache.filter(function(x){return x.configurado}).map(function(x){return x.nome}).join(', ')||'nenhum';
+    $('#statusProvedores').textContent='Em uso: '+((provedoresCache.find(function(x){return x.ativo})||{}).nome||'—')+'. Disponíveis: '+ativos+'. '+(d.aviso||'');
+  }
+  function invalidarProvedores(motivo){
+    provedoresConfirmados=false;modelosLocais=[];provedoresCache=[];
+    $('#modeloConfigurado').textContent='Modelo configurado: não confirmado';
+    preencherModelosLocais();$('#statusProvedores').textContent=motivo;
+  }
+  async function carregarProvedores(preservar){
+    if(operacaoProvedor)return;
+    var rascunho=preservar?{id:$('#provedorEscolhido').value,modelo:$('#modeloEscolhido').value}:null;
+    bloquearProvedor(true);
+    try{var d=await get('/api/provedores');desenharProvedores(d,rascunho);return d}
+    catch(e){invalidarProvedores('Não consegui ler os provedores: '+e.message+'. Atualize a lista antes de salvar ou testar.')}
+    finally{bloquearProvedor(false)}
+  }
   $('#abrirProvedores').onclick=function(){if(!$('#modalProvedores').open)$('#modalProvedores').showModal();carregarProvedores()};
+  $('#modalProvedores').addEventListener('close',function(){$('#chaveProvedor').value=''});
   $('#provedorEscolhido').onchange=function(){var p=provedorAtual();$('#modeloEscolhido').value=p.modelo||'';$('#linhaChave').hidden=p.id==='ollama';$('#chaveProvedor').value='';preencherModelosLocais()};
-  $('#salvarProvedor').onclick=async function(){if(!validarModeloLocal())return;var b={provedor:$('#provedorEscolhido').value,modelo:$('#modeloEscolhido').value.trim(),chave:$('#chaveProvedor').value,ativar:true};bloquearProvedor(true);$('#statusProvedores').textContent='Salvando com proteção local…';try{var d=await post('/api/provedores/configurar',b);if(!d.ok)throw Error(d.erro||'falha ao salvar');desenharProvedores(d);$('#statusProvedores').textContent='Configuração salva. Próximos pedidos no modo normal usarão a seleção; o modo profundo mantém o modelo próprio.'}catch(e){$('#statusProvedores').textContent='Não foi possível salvar: '+e.message}finally{bloquearProvedor(false)}};
+  $('#salvarProvedor').onclick=async function(){if(!validarModeloLocal())return;var b={provedor:$('#provedorEscolhido').value,modelo:$('#modeloEscolhido').value.trim(),chave:$('#chaveProvedor').value,ativar:true};bloquearProvedor(true);$('#statusProvedores').textContent='Salvando com proteção local…';try{var d=await post('/api/provedores/configurar',b);if(!d.ok)throw Error(d.erro||'falha ao salvar');desenharProvedores(d);$('#statusProvedores').textContent='Configuração salva. Próximos pedidos no modo normal usarão a seleção; o modo profundo mantém o modelo próprio.'}catch(e){invalidarProvedores('Não foi possível confirmar a configuração: '+e.message+'. Atualize a lista antes de tentar novamente.')}finally{bloquearProvedor(false)}};
   $('#testarProvedor').onclick=async function(){if(!validarModeloLocal())return;var b={provedor:$('#provedorEscolhido').value,modelo:$('#modeloEscolhido').value.trim()};bloquearProvedor(true);$('#statusProvedores').textContent='Testando '+(b.modelo||b.provedor)+'…';try{var d=await post('/api/provedores/testar',b);if(!d.ok)throw Error(d.erro||'sem resposta');$('#statusProvedores').textContent='Conexão confirmada ('+(d.modelo||b.modelo||b.provedor)+'): '+d.resposta}catch(e){$('#statusProvedores').textContent='Teste falhou: '+e.message}finally{bloquearProvedor(false)}};
   carregarProvedores();
   atualizarContexto();

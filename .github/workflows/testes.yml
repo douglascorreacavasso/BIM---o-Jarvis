@@ -36,3 +36,4 @@ jobs:
       - run: node PROGRAMA/testes/teste_resposta_textual.mjs
       - run: node PROGRAMA/testes/teste_final_fluxo.mjs
       - run: node PROGRAMA/testes/teste_rascunho_orbital.mjs
+      - run: node PROGRAMA/testes/teste_estado_provedores.mjs

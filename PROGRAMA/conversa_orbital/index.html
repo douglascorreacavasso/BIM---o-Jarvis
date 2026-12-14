@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>BIM · Conversa orbital</title>
-  <link rel="stylesheet" href="orbital.css?v=20261214-10">
+  <link rel="stylesheet" href="orbital.css?v=20261214-23">
 </head>
 <body>
   <div class="app" id="app">
@@ -83,12 +83,12 @@
     <label id="linhaModelosLocais">Modelos instalados<select id="listaModelosLocais" aria-label="Escolher modelo local"></select></label>
     <small id="avisoModoModelo">No modo profundo, o modelo especializado mantém prioridade. No modo normal, o modelo salvo é usado nos próximos pedidos.</small>
     <label id="linhaChave">Chave de API<input id="chaveProvedor" type="password" autocomplete="new-password" placeholder="Não será exibida novamente"></label>
-    <div class="status-provedores" id="statusProvedores">Verificando configurações locais…</div>
-    <div class="acoes-provedores"><button type="button" class="secundario" id="atualizarModelos">Atualizar modelos</button><button type="button" class="secundario" id="testarProvedor">Testar conexão</button><button type="button" class="acao-principal" id="salvarProvedor">Salvar e usar</button></div>
+    <div class="status-provedores" id="statusProvedores" role="status" aria-live="polite">Verificando configurações locais…</div>
+    <div class="acoes-provedores"><button type="button" class="secundario" id="atualizarModelos">Atualizar modelos</button><button type="button" class="secundario" id="testarProvedor" disabled>Testar conexão</button><button type="button" class="acao-principal" id="salvarProvedor" disabled>Salvar e usar</button></div>
     <small class="nota-seguranca">A chave é cifrada pelo Windows para este usuário e fica fora da pasta do projeto e do GitHub.</small>
   </dialog>
   <script src="orbital_webgl.js?v=20261206-5"></script>
-  <script src="orbital.js?v=20261214-22"></script>
+  <script src="orbital.js?v=20261214-23"></script>
   <script src="../js/tour.js"></script>
   <script src="orbital_tour.js?v=20261214-15"></script>
 </body>

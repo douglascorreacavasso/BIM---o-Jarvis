@@ -1,0 +1,3 @@
+# Estado do seletor de modelos
+
+O seletor bloqueia salvar/testar quando não recebeu uma lista confirmada ou quando há operação em andamento. Atualizar modelos mantém provedor e nome em edição; se o modelo local desaparecer, a seleção fica inválida. Ao fechar o diálogo, o campo de chave é limpo. Falha de confirmação do salvamento exige nova leitura, sem repetir a alteração automaticamente. O estado configurado não é confundido com o modelo da última resposta. Ajustes de quebra de texto, altura da janela de diálogo e rodapé em telas baixas. Dez verificações isoladas JS, com inclusão no CI. Não houve validação visual física nem chamada a provedor pago nesta rodada.
