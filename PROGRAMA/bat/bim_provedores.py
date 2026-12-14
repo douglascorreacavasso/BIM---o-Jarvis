@@ -20,6 +20,7 @@ elif "://" not in _OLLAMA_ENV:
     OLLAMA = "http://" + _OLLAMA_ENV
 else:
     OLLAMA = _OLLAMA_ENV
+PREFERENCIAS_OLLAMA = ["gemma4:latest", "qwen2.5:latest", "llama3.1:8b", "gemma3:4b"]
 PADROES = {
     "ollama": "",
     "openai": "gpt-6.3-astra",
@@ -36,7 +37,7 @@ def _config() -> dict:
             if lido.get("ativo") in PADROES:
                 base["ativo"] = lido["ativo"]
             if isinstance(lido.get("modelos"), dict):
-                base["modelos"].update({k: str(v) for k, v in lido["modelos"].items() if k in PADROES})
+                base["modelos"].update({k: v.strip() for k, v in lido["modelos"].items() if k in PADROES and isinstance(v, str)})
     except (OSError, ValueError):
         pass
     return base
@@ -70,17 +71,23 @@ def _ollama_modelos() -> list[str]:
         return []
 
 
-def _modelo_ollama_preferido(locais: list[str]) -> str:
-    configurado = _config()["modelos"].get("ollama", "")
-    if configurado in locais:
-        return configurado
-    try:
-        legado = json.loads((Path(__file__).with_name("bim_config.json")).read_text(encoding="utf-8")).get("modelo", "")
-        if legado in locais:
-            return legado
-    except (OSError, ValueError):
-        pass
+def escolher_modelo_local(locais, configurado="", legado="", forçado="", preferencias=None):
+    """A mesma prioridade para o painel e para o Maestro; sem filtrar nomes."""
+    for nome in [forçado, configurado, legado, *(preferencias if preferencias is not None else PREFERENCIAS_OLLAMA)]:
+        if nome and nome in locais:
+            return nome
     return locais[0] if locais else ""
+
+
+def _modelo_ollama_preferido(locais: list[str], configurado=None) -> str:
+    if configurado is None:
+        configurado = _config()["modelos"].get("ollama", "")
+    try:
+        dado = json.loads((Path(__file__).with_name("bim_config.json")).read_text(encoding="utf-8"))
+        legado = dado.get("modelo", "") if isinstance(dado, dict) else ""
+    except (OSError, ValueError):
+        legado = ""
+    return escolher_modelo_local(locais, configurado, legado, os.environ.get("BIM_MODELO", ""))
 
 
 def _ollama_pensa(modelo: str) -> bool:
@@ -96,13 +103,15 @@ def _ollama_pensa(modelo: str) -> bool:
 def status() -> dict:
     c = _config()
     locais = _ollama_modelos()
+    modelo_local = _modelo_ollama_preferido(locais, c["modelos"].get("ollama"))
     itens = []
     for nome in PADROES:
         itens.append({
             "id": nome,
             "nome": {"ollama": "Ollama local", "openai": "OpenAI", "gemini": "Google Gemini", "anthropic": "Anthropic Claude"}[nome],
             "configurado": bool(locais) if nome == "ollama" else bim_segredos.configurado(nome),
-            "modelo": (_modelo_ollama_preferido(locais) if nome == "ollama" else c["modelos"].get(nome)),
+            "modelo": (modelo_local if nome == "ollama" else c["modelos"].get(nome)),
+            "modelo_salvo": c["modelos"].get(nome),
             "local": nome == "ollama",
             "ativo": c["ativo"] == nome,
         })
@@ -152,11 +161,8 @@ def conversar(mensagens: list[dict], provedor: str | None = None, modelo: str | 
               timeout: int = 240, formato: dict | None = None, num_predict: int = 900) -> str:
     c = _config()
     provedor = (provedor or c["ativo"]).lower()
-    modelo = modelo or c["modelos"].get(provedor) or PADROES.get(provedor, "")
+    modelo = modelo or (_modelo_ollama_preferido(_ollama_modelos(), c["modelos"].get("ollama")) if provedor == "ollama" else c["modelos"].get(provedor) or PADROES.get(provedor, ""))
     if provedor == "ollama":
-        if not modelo:
-            locais = _ollama_modelos()
-            modelo = _modelo_ollama_preferido(locais)
         if not modelo:
             raise RuntimeError("nenhum modelo local disponível no Ollama")
         corpo = {"model": modelo, "messages": mensagens, "stream": False,

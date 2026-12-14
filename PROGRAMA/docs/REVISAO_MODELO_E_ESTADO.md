@@ -1,0 +1,3 @@
+# Revisão de seleção e estado do modelo
+
+O Maestro e o painel usam a mesma regra de preferência local (variável de teste, seleção salva, configuração legada, modelos preferidos, primeiro instalado). O modo profundo mantém a seleção especializada. O painel distingue configuração do modelo informado na última resposta; troca de configuração não altera retroativamente a identificação da resposta. A configuração e o teste têm exclusão na interface para evitar cliques concorrentes, e a atualização abre o provedor ativo. Não houve teste físico com Ollama ou WebView2 nesta revisão. Testes Python acrescentados ao conjunto existente; JavaScript verificado isoladamente.

@@ -117,11 +117,7 @@ def modelo_disponivel():
         return None
     # A escolha na tela tem prioridade sobre a configuração legada.
     # BIM_MODELO continua reservado aos testes que forçam um modelo.
-    pref = _os.environ.get('BIM_MODELO') or bim_provedores._config()['modelos'].get('ollama') or _modelo_da_config()
-    for m in ([pref] if pref else []) + MODELOS:
-        if m in nomes:
-            return m
-    return nomes[0] if nomes else None
+    return bim_provedores.escolher_modelo_local(nomes, bim_provedores._config()['modelos'].get('ollama'), _modelo_da_config(), _os.environ.get('BIM_MODELO'), MODELOS) or None
 
 
 # ------------------------------------------------------------------ MODO PROFUNDO (26/11/2026, decisão do doug)
@@ -199,7 +195,8 @@ def descricao_modo():
     if _MODO['profundo']:
         m = modelo_profundo() or modelo_disponivel()
         return {'modo': 'profundo', 'modelo': m, 'rotulo': 'MODO PROFUNDO (27B) · pode levar ~2 min · diga "sair do modo profundo"'}
-    return {'modo': 'normal', 'modelo': modelo_disponivel(), 'rotulo': 'modo normal (gemma4) · diga "modo profundo" para pensar fundo'}
+    m = modelo_disponivel()
+    return {'modo': 'normal', 'modelo': m, 'rotulo': 'modo normal (' + (m or 'indisponível') + ') · diga "modo profundo" para pensar fundo'}
 
 
 def _fala_pronta(texto, palavra, tom='calmo'):
@@ -218,11 +215,11 @@ def trocar_modo(cmd):
                 _fala_pronta('Cada resposta pode levar uns dois minutos. Para voltar, diga: sair do modo profundo.', 'SAIR', 'calmo')]
     if cmd == 'sair':
         definir_modo(False)
-        return [_fala_pronta('Modo normal. Voltei para o gemma quatro, respostas rápidas.', 'NORMAL', 'calmo'),
+        return [_fala_pronta('Modo normal. Voltei para o modelo normal selecionado.', 'NORMAL', 'calmo'),
                 _fala_pronta('Para pensar fundo de novo, diga: modo profundo.', 'PROFUNDO', 'calmo')]
     if _MODO['profundo']:
         return [_fala_pronta('Estou no modo profundo, com o modelo grande. Para voltar, diga: sair do modo profundo.', 'PROFUNDO', 'calmo')]
-    return [_fala_pronta('Estou no modo normal, com o gemma quatro. Para pensar fundo, diga: modo profundo.', 'NORMAL', 'calmo')]
+    return [_fala_pronta('Estou no modo normal, com o modelo selecionado. Para pensar fundo, diga: modo profundo.', 'NORMAL', 'calmo')]
 
 
 def placa():

@@ -33,3 +33,9 @@ assert.deepEqual(estados(2,true,false),['feito','feito','erro']);
 assert.deepEqual(estados(1,false,false),['feito','ativo','aguarda']);
 assert.deepEqual(estados(-1,true,false),['nao-confirmado','nao-confirmado','nao-confirmado']);
 console.log('7 verificações de conclusão e rotas curtas aprovadas.');
+
+const validarModelo=Function(src.slice(src.indexOf('  function modeloValido('),src.indexOf('  function validarModeloLocal('))+';return modeloValido')();
+assert.equal(validarModelo('ollama',' dolphin:latest ',['dolphin:latest']),true);
+assert.equal(validarModelo('ollama','ausente',[]),false);
+assert.equal(validarModelo('openai','modelo',[]),true);
+console.log('3 verificações de seleção de modelo aprovadas.');

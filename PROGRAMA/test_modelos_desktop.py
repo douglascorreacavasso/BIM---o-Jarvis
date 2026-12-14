@@ -25,5 +25,13 @@ class ModelosDesktopTests(unittest.TestCase):
                     p.configurar("ollama","inexistente:latest")
                 self.assertEqual(p._config()["modelos"]["ollama"],"dolphin:latest")
 
+    def test_prioridade_e_fallback(self):
+        nomes = ["dolphin:latest", "gemma4:latest"]
+        self.assertEqual(p.escolher_modelo_local(nomes), "gemma4:latest")
+        self.assertEqual(p.escolher_modelo_local(nomes, "dolphin:latest"), "dolphin:latest")
+        self.assertEqual(p.escolher_modelo_local(nomes, "ausente"), "gemma4:latest")
+        self.assertEqual(p.escolher_modelo_local(nomes, "gemma4:latest", forçado="dolphin:latest"), "dolphin:latest")
+        self.assertEqual(p.escolher_modelo_local([]), "")
+
 if __name__ == "__main__":
     unittest.main()

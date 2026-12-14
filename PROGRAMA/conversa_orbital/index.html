@@ -52,7 +52,7 @@
         <button type="button" class="modo-voz" id="modoVoz" aria-label="Ligar modo de conversa por voz" aria-pressed="false" title="Conversa contínua por voz">Voz</button>
         <button class="enviar" id="enviar" aria-label="Enviar mensagem">➤</button>
       </form>
-      <div class="linha-estado"><span id="estado">Preparando o núcleo…</span><span id="modelo">modelo local</span></div>
+      <div class="linha-estado"><span id="estado">Preparando o núcleo…</span><span id="modeloConfigurado">Modelo configurado: verificando</span><span id="modelo">Última resposta: —</span></div>
     </main>
 
     <aside class="lateral direita" id="lateralDireita">
@@ -71,7 +71,7 @@
       <div id="painelContexto" hidden>
         <section class="cartao-contexto"><div class="contexto-topo"><span>Janela desta conversa</span><b id="contextoPct">0%</b></div><div class="barra-contexto"><i id="contextoBarra"></i></div><small id="contextoTokens">0 de 32.768 tokens estimados</small></section>
         <section class="cartao-contexto"><h3>Camadas preservadas</h3><p><span>Histórico integral</span><b id="ctxMensagens">0 mensagens</b></p><p><span>Contexto ativo</span><b>últimas 12</b></p><p><span>Memória do projeto</span><b>persistente</b></p><p><span>Estado de execução</span><b>ligado</b></p></section>
-        <section class="cartao-contexto"><h3>Capacidade local</h3><p><span>Limite semanal</span><b>sem cota artificial</b></p><p><span>Modelo atual</span><b id="ctxModelo">verificando</b></p><small>O limite real depende da memória, placa de vídeo e modelo carregado.</small></section>
+        <section class="cartao-contexto"><h3>Capacidade local</h3><p><span>Limite semanal</span><b>sem cota artificial</b></p><p><span>Modelo da última resposta</span><b id="ctxModelo">—</b></p><small>O limite real depende da memória, placa de vídeo e modelo carregado.</small></section>
       </div>
     </aside>
   </div>
@@ -88,7 +88,7 @@
     <small class="nota-seguranca">A chave é cifrada pelo Windows para este usuário e fica fora da pasta do projeto e do GitHub.</small>
   </dialog>
   <script src="orbital_webgl.js?v=20261206-5"></script>
-  <script src="orbital.js?v=20261214-10"></script>
+  <script src="orbital.js?v=20261214-11"></script>
   <script src="../js/tour.js"></script>
   <script src="orbital_tour.js?v=20261207-1"></script>
 </body>
