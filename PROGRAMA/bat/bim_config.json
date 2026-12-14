@@ -1,0 +1,43 @@
+{
+  "modelo": "gemma4:latest",
+  "modelo_profundo": "mridiot918/qwen3.6-27b-uncensored:latest",
+  "_decisao_26nov": "decisao do doug em 26/11/2026: gemma4 na FALA (voz e conversa normal, acoes, tela, conselho); o 27B sem censura SO no MODO PROFUNDO. Entrar: diga 'modo profundo' (ou 'pensa fundo'). Sair: diga 'sair do modo profundo' (ou 'modo normal'). O BIM sempre abre no modo normal.",
+  "_como_voltar": "copia antiga em bat\\_backup_26nov_modelos\\bim_config.json (27B em tudo). Se um modelo nao existir no Ollama o BIM cai sozinho para gemma4/qwen2.5/llama3.1/gemma3",
+  "_por_que_22nov": "ordem do doug em 22/11/2026: usar o modelo de linguagem sem censura instalado no PC (hoje ele fica no modo profundo)",
+  "_outros_sem_censura_no_pc": [
+    "nidumai/nidum-limitless-gemma-2b:latest"
+  ],
+  "gerente": {
+    "aviso_horas": 3,
+    "_o_que_e": "28/11/2026 (pedido do doug 13:52): o BIM e o GERENTE DO DESENVOLVIMENTO ate o Nerael fazer isso sozinho (bat\\bim_gerente.py). aviso_horas = de quantas em quantas horas ele fala o resumo sozinho (0 desliga). Caminhos podem ser trocados aqui (triangulo, fila_pedidos, para_o_claude, executor, feedbacks, projetos).",
+    "regras_fixas": [
+      "1. Nunca mexer no cerebro do Nerael sem passar pelo portao do JARVIS (106 de 106) e sem backup.",
+      "2. Nunca proteger peca sem o doug mandar.",
+      "3. Backup antes de mudar qualquer arquivo.",
+      "4. Nunca deixar lixo no disco C.",
+      "5. A pasta da Mega no disco E e so leitura (so o SAIDA_FINAL.xlsx pode ser escrito).",
+      "6. Tudo o que for para outras pessoas passa pela conferencia de entrega: nada de atalho .lnk nem caminho fixo.",
+      "7. O que for pessoal nao sai do PC.",
+      "8. Nao rodar bancada pesada do BIM (nem os milhares de ataques).",
+      "9. Respostas em portugues simples.",
+      "10. Acao so depois do sim do doug."
+    ],
+    "_regras": "as regras valem pelo CODIGO (bim_gerente.REGRAS e conferir()); esta lista e so para o doug ler. Mudar aqui nao muda o codigo.",
+    "foco_28nov": [
+      "1 Nerael",
+      "2 Triangulo",
+      "3 CIS",
+      "4 Orfeu",
+      "5 HEM",
+      "6 Mega e padroes (MCR e SUTIL)",
+      "7 Feitico Guiado",
+      "8 Laboratorio Esoterico",
+      "9 ASTRAL",
+      "10 Escriba (comecando)"
+    ],
+    "pedidos_do_arquivo_automatico": true,
+    "tentativas_modelo": 0,
+    "tempo_max_voz_s": 300,
+    "_automatico_29nov": "29/11 (doug: substituir o Claude de forma automatizada): o executor roda bim_gerente.py --auto de 30 em 30 min (ficha bim_gerente_auto). O que o doug ESCREVE em PEDIDOS_DO_DOUG.md vale como a ordem dele e vai para a fila sozinho; false = volta a pedir o sim falado. tentativas_modelo 0 = sem limite de numero (o teto e tempo_max_voz_s)."
+  }
+}
