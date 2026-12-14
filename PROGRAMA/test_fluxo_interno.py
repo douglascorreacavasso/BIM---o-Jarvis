@@ -84,5 +84,14 @@ class FluxoTests(unittest.TestCase):
         valido = {"ok": True, "falas": [{"fala": "Olá 🌀"}]}
         self.assertEqual(f.normalizar_resultado(valido), valido)
 
+    def test_normalizacao_preserva_pedido_validado(self):
+        for texto in ("a", "🌀"*1500, "primeira\n segunda"):
+            bruto = " "*4000 + texto + "\t\n"*2000
+            self.assertEqual(f.normalizar_pedido_texto(bruto), texto)
+            self.assertIsNone(f.validar_pedido_texto(bruto))
+        for invalido in (None, [], 42, "", "   ", "x"*1501, "🌀"*1501):
+            with self.assertRaises(ValueError):
+                f.normalizar_pedido_texto(invalido)
+
 if __name__ == "__main__":
     unittest.main()

@@ -1158,9 +1158,10 @@ class Handler(BaseHTTPRequestHandler):
                 _bim_conversa()  # resolve o módulo também nas chamadas de voz e JSON
                 import bim_fluxo
                 if u.path != "/api/conversa/ouvir" or b.get("texto") is not None:
-                    erro_texto = bim_fluxo.validar_pedido_texto(b.get("texto"))
-                    if erro_texto:
-                        return self._json({"ok": False, "erro": erro_texto}, 400)
+                    try:
+                        b["texto"] = bim_fluxo.normalizar_pedido_texto(b.get("texto"))
+                    except ValueError as e:
+                        return self._json({"ok": False, "erro": str(e)}, 400)
                 try:
                     with bim_fluxo.sessao_exclusiva():
                         if u.path == "/api/conversa/texto/fluxo":
@@ -1169,9 +1170,12 @@ class Handler(BaseHTTPRequestHandler):
                 except bim_fluxo.ConversaOcupada as e:
                     return self._json({"ok": False, "erro": str(e)}, 409)
             if u.path == "/api/ui/comando":
-                texto = str(b.get("texto") or "").strip()
-                if not texto or len(texto) > 4000:
-                    return self._json({"ok": False, "erro": "comando vazio ou grande demais"}, 400)
+                _bim_conversa()
+                import bim_fluxo
+                try:
+                    texto = bim_fluxo.normalizar_pedido_texto(b.get("texto"))
+                except ValueError as e:
+                    return self._json({"ok": False, "erro": str(e)}, 400)
                 with UI_COMANDOS_TRAVA:
                     UI_COMANDOS.append(texto)
                 return self._json({"ok": True, "na_fila": len(UI_COMANDOS)})

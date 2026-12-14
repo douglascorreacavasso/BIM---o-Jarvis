@@ -79,3 +79,11 @@ def validar_pedido_texto(texto):
     if len(texto.strip()) > LIMITE_PEDIDO_TEXTO:
         return "pedido excede 1500 caracteres; divida o texto para evitar cortes"
     return None
+
+def normalizar_pedido_texto(texto):
+    """Aplica ao texto encaminhado a mesma regra usada na validação."""
+    erro = validar_pedido_texto(texto)
+    if erro:
+        raise ValueError(erro)
+    return texto.strip()
+
