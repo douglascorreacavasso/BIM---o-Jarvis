@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feitiço Guiado · Marcações de fala</title><link rel="stylesheet" href="/static/feitico_v2.css">
+<style>
+.licao{margin-bottom:16px}.licao h3{color:var(--ambar2);font-size:19px;margin:0 0 6px}
+pre.ex{background:#201a13;border:1px solid var(--linha);border-radius:10px;padding:10px 12px;white-space:pre-wrap;font-family:Consolas,monospace;font-size:14px;color:#f3ead9;margin:8px 0}
+.mini{padding:4px 10px;font-size:13px}.tg{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+table.t td code{color:var(--ambar2)}.al{font-size:12px;color:var(--suave)}
+.fixo{position:sticky;top:46px;z-index:5}
+</style></head><body>
+<script src="/static/nav.js"></script>
+<div class="pagina">
+ <div class="cx licao" id="intro"><h2>Marcações de fala: diga COMO cada trecho deve ser falado</h2>
+  <div>Dentro do texto do feitiço você pode marcar pausas, volume, entonação, sussurro, velocidade, tom, eco, sons e muito mais. O gerador de voz obedece. Tudo se escreve com <b>pontinhos</b>, <b>parênteses</b>, <b>chaves</b> e <b>colchetes</b>. Texto sem marcação continua falado como sempre.</div>
+  <div class="suave" style="margin-top:8px">No editor ("Revisar e gerar") há uma barra de botões: selecione o trecho e clique no efeito, e ele escreve a marcação por você. Dá para ouvir só o trecho antes de gerar. As ferramentas de voz do ORFEU (ambiências Rádio, Podcast, Cinemático, Íntimo, Telefone e Estádio; tom, velocidade, corpo, presença, brilho, eco, coro, reverb, flanger, compressor) são a base, ampliadas aqui com sussurro, emoções, dinâmica e sons.</div>
+  <div class="tg" id="indice"></div></div>
+
+ <div id="licoes"></div>
+
+ <div class="cx licao" id="experimente"><h2>Experimente</h2>
+  <textarea id="exTxt" rows="7" style="font-family:Georgia,serif;font-size:16px">Respire fundo... e solte.
+
+{sussurrando: Agora fique em silêncio. (mais alto: Escute!) E volte a sussurrar.}
+
+(Eu estou aqui.)[firme] [sino]</textarea>
+  <div class="tg"><button class="btn" id="exConf">Conferir</button><button class="btn ambar" id="exOuvir">▶ Ouvir (voz do Windows)</button><span class="suave" id="exMsg"></span></div>
+  <div id="exRes"></div><audio id="exAud" controls style="display:none;width:100%"></audio></div>
+
+ <div class="cx licao" id="ref"><h2>Lista completa de efeitos</h2><div class="suave">Escreva o nome (ou qualquer sinônimo; maiúsculas e acentos não importam) antes dos dois-pontos. Pode juntar vários com <code>+</code>: <code>{sussurrando + devagar: ...}</code>.</div><div id="grupos"></div></div>
+ <div class="cx licao" id="sons"><h2>Sons sem voz</h2><div class="suave">Escreva entre colchetes onde o som deve entrar. Dá para dizer a duração: <code>[om 8]</code>. Todos são sintetizados pelo programa, sem arquivo de fora.</div>
+  <table class="t"><thead><tr><th>Som</th><th>Outros nomes</th><th>O que é</th><th>Duração</th></tr></thead><tbody id="tbSons"></tbody></table></div>
+ <div class="cx licao" id="num"><h2>Valores exatos</h2><div class="suave">Quando os nomes não bastam: <span id="numeric"></span></div></div>
+ <div class="cx licao"><h2>Erros comuns (a conferência avisa)</h2>
+  <ul>
+   <li><b>Efeito escrito errado</b>, como <code>{sussurando: ...}</code>: o programa diz "quis dizer sussurrando?" e não deixa gerar.</li>
+   <li><b>Bloco aberto e não fechado</b>: cada <code>{</code> precisa do seu <code>}</code>, e cada <code>(efeito: ...</code> do seu <code>)</code>.</li>
+   <li><b>Bloco vazio</b>: <code>{sussurrando: }</code> não tem o que falar.</li>
+   <li><b>Quer falar a palavra, não usar o efeito?</b> Escreva sem os dois-pontos: <code>(Calma, respire)</code> é falado como está; <code>(calmo: respire)</code> é o efeito.</li>
+   <li><b>Aninhar demais</b>: dá para colocar até 6 blocos um dentro do outro.</li>
+   <li><b>Sussurro é simulado</b>: a voz neural não sabe sussurrar, então o programa transforma a fala em sopro. Ouça antes de gerar o áudio inteiro.</li>
+  </ul></div>
+</div>
+<div class="selo">Prática simbólica e de imaginação guiada; ferramenta de bem-estar, não substitui profissional. Os efeitos são feitos pelo programa sobre a voz; nenhum modelo novo é baixado.</div>
+<script>
+const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});return {status:r.status,dados:await r.json()};}
+async function ouvir(texto,msgEl,audEl){
+  msgEl.textContent='gerando…';
+  const r=await post('/api/v2/expressao/amostra',{texto,voz:'feminina_suave'});
+  if(r.status!==200){msgEl.textContent=r.dados.erro||'não deu';return;}
+  const id=r.dados.amostra;
+  for(let k=0;k<120;k++){const s=await (await fetch('/api/v2/amostra/'+id)).json();
+    if(s.estado==='pronta'){audEl.style.display='block';audEl.src='/api/v2/amostra/'+id+'/audio';audEl.play().catch(()=>{});msgEl.textContent='Voz do Windows; o áudio final usa a voz que você escolher.';return;}
+    if(s.estado==='erro'){msgEl.textContent=s.erro;return;}await new Promise(r=>setTimeout(r,800));}
+  msgEl.textContent='demorou demais';}
+const LICOES=[
+ ['pausas','1. Pausas sem falar',`Três pontinhos fazem uma pausa SEM falar (1,2 s). O som de fundo continua tocando. Mais pontinhos, mais pausa. Também dá para usar a barra | (0,6 s cada) ou o tempo exato.`,
+  `Respire fundo... e solte.\nSegure um instante..... e solte devagar.\nUma barra | duas barras || e agora [2s] com tempo exato.\n[pausa 5] é a pausa de sempre, em segundos.`],
+ ['trecho','2. Um trecho com efeito',`Escreva o efeito, dois-pontos e o texto, dentro de parênteses. Ou escreva o texto entre parênteses e o efeito do lado, entre colchetes.`,
+  `Agora ouça com atenção. (mais alto: Eu estou aqui!)\nE de novo, do outro jeito: (Eu estou aqui!)[mais alto]\nCom mais emoção: (mais entonação: Você é capaz.)`],
+ ['bloco','3. Um bloco grande, e blocos dentro de blocos',`Use chaves para marcar um trecho grande, até com vários parágrafos. Dentro dele você pode abrir outros blocos com outros efeitos: o de dentro soma com o de fora.`,
+  `{sussurrando: Respire fundo. Todo este trecho é sussurrado.\n(mais alto: Mas esta parte sai mais alta, ainda em sussurro.)\nE volta ao sussurro até o fim do bloco.\n\nEste segundo parágrafo também é sussurrado.}\nAqui já voltou à voz normal.`],
+ ['juntar','4. Vários efeitos juntos',`Junte com + (ou vírgula). A ordem não importa.`,
+  `{sussurrando + mais devagar: Solte os ombros... solte o rosto...}\n(mais grave + mais alto: Isto é uma ordem.)\n{calmo + eco: Você está seguro aqui.}`],
+ ['numeros','5. Volume, velocidade e tom exatos',`Para ajustar de verdade, escreva o valor: volume em dB, velocidade em %, tom em semitons.`,
+  `(volume -8 dB: bem baixinho)\n(velocidade 70%: muito devagar)\n(tom +3: mais agudo)\n(volume +4 dB + velocidade 90% + tom -2: firme e grave)`],
+ ['emocao','6. Emoções e jeitos de falar',`Efeitos prontos que ajustam volume, velocidade, tom e timbre de uma vez: calmo, firme, suave, alegre, triste, misterioso, solene, carinhoso, hipnótico, sonolento, suspirando, trêmulo, cantando e outros.`,
+  `(carinhoso: Você fez o melhor que pôde.)\n(hipnótico: A cada respiração, mais fundo.)\n(misterioso: Algo se move no escuro.)\n(suspirando: Pode soltar tudo.)`],
+ ['ambiente','7. Lugar e distância (ambiências do ORFEU)',`Rádio, Podcast, Cinemático, Íntimo, Telefone, Estádio, eco, reverb, caverna, distante, abafado.`,
+  `(distante: Estou aqui, bem longe.)\n(íntimo: Só para você ouvir.)\n(caverna: Eco de templo antigo.)\n(telefone: Alô, está me ouvindo?)`],
+ ['dinamica','8. Dinâmica e espaço',`Crescendo e diminuindo mudam o volume ao longo do trecho; sumindo e surgindo fazem a voz aparecer ou desaparecer. Esquerda, direita e girando posicionam a voz nos fones.`,
+  `(crescendo: Cada vez mais forte, mais forte, mais forte.)\n(sumindo: E agora a voz vai embora devagar.)\n(girando: A voz passeia de um ouvido ao outro.)\n(esquerda: Só neste ouvido.)`],
+ ['sons','9. Sons sem voz',`Entre colchetes: sino, respiro, suspiro, batida, gota, ondas, vento, chuva, om, bruma.`,
+  `Prepare-se. [respiro] Segure... [suspiro] solte.\n[sino]\n(sussurrando: Escute o mar.) [ondas 6]`],
+ ['repetir','10. Repetir e destacar',`Repetir diz a frase várias vezes com uma pausa entre elas. Enfatizar destaca com uma pausa antes e depois.`,
+  `(repetir 3x: Eu estou em paz.)\n(enfatizar: Esta é a frase mais importante.)`]
+];
+$('licoes').innerHTML=LICOES.map(([id,t,txt,ex])=>`<div class="cx licao" id="${id}"><h3>${t}</h3><div>${txt}</div><pre class="ex">${esc(ex)}</pre>
+  <div class="tg"><button class="btn mini" data-ex="${id}">▶ ouvir este exemplo</button><button class="btn mini" data-cp="${id}">copiar para "Experimente"</button><span class="suave" data-m="${id}"></span></div><audio controls style="display:none;width:100%" data-a="${id}"></audio></div>`).join('');
+$('indice').innerHTML=LICOES.map(([id,t])=>`<a class="btn mini" style="text-decoration:none" href="#${id}">${t.replace(/^\d+\. /,'')}</a>`).join('')+' <a class="btn mini" style="text-decoration:none" href="#ref">lista completa</a> <a class="btn mini" style="text-decoration:none" href="#sons">sons</a>';
+document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{const l=LICOES.find(x=>x[0]===b.dataset.ex);ouvir(l[3],document.querySelector(`[data-m="${l[0]}"]`),document.querySelector(`[data-a="${l[0]}"]`));});
+document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const l=LICOES.find(x=>x[0]===b.dataset.cp);$('exTxt').value=l[3];$('experimente').scrollIntoView({behavior:'smooth'});});
+$('exOuvir').onclick=()=>ouvir($('exTxt').value,$('exMsg'),$('exAud'));
+$('exConf').onclick=async()=>{const r=await post('/api/v2/conferir',{texto:$('exTxt').value,voz:'feminina_suave',fundo:'theta',velocidade:112,pausa_entre:3});const d=r.dados;
+  const pv=(await post('/api/v2/expressao/prever',{texto:$('exTxt').value})).dados;
+  $('exRes').innerHTML=(d.bloqueios.length?d.bloqueios.map(b=>`<div class="prob"><b>BLOQUEIA · ${b.codigo} · linha ${b.linha}</b>${esc(b.mensagem)}<br><small>${esc(b.trecho)}</small></div>`).join(''):'<div class="ok">Sem bloqueios.</div>')+
+   (pv.usa?'<div class="suave" style="margin-top:6px">Marcações reconhecidas: '+pv.nos.filter(n=>n.t==='fala').length+' trechos, '+pv.nos.filter(n=>n.t==='pausa').length+' pausas, '+pv.nos.filter(n=>n.t==='som').length+' sons.</div>':'');};
+(async()=>{
+  const c=await (await fetch('/api/v2/marcacoes')).json();
+  $('grupos').innerHTML=Object.entries(c.grupos).map(([g,l])=>`<h3 style="color:var(--ambar2);margin:14px 0 4px">${esc(g)}</h3><table class="t"><thead><tr><th>Efeito</th><th>Também vale</th><th>O que faz</th><th>Exemplo</th></tr></thead><tbody>${l.map(e=>`<tr><td><b>${esc(e.nome)}</b></td><td class="al">${esc(e.aliases.join(', '))}</td><td>${esc(e.desc)}</td><td><code>${esc(e.exemplo)}</code></td></tr>`).join('')}</tbody></table>`).join('');
+  $('tbSons').innerHTML=Object.entries(c.sons).map(([n,d])=>`<tr><td><code>[${n}]</code></td><td class="al">${esc(d.aliases.join(', '))}</td><td>${esc(d.desc)}</td><td>${d.duracao_s} s</td></tr>`).join('');
+  $('numeric').innerHTML=c.numericos.map(x=>`<code>(${esc(x)}: ...)</code>`).join(' · ')+' · pausas: '+c.pausas.map(x=>`<code>${esc(x)}</code>`).join(' · ');
+})();
+</script></body></html>

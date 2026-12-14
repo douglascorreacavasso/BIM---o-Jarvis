@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feitiço Guiado · Livro</title><link rel="stylesheet" href="/static/feitico_v2.css">
+<style>
+/* tela inicial: atalhos rápidos + o livro (capa que abre, abas laterais de lista telefônica, páginas) — Claude, 02/12/2026 */
+.inicio{display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:start}
+@media(max-width:1100px){.inicio{grid-template-columns:1fr}}
+.atalhos{display:flex;flex-direction:column;gap:10px}
+.at{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--linha);background:var(--painel);cursor:pointer;color:var(--texto);text-decoration:none;backdrop-filter:blur(12px)}
+.at:hover{border-color:var(--ambar);background:var(--painel2)}
+.at .ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;background:rgba(226,201,143,.14);color:var(--ambar2);flex:none}
+.at b{display:block;font-weight:600}.at span{font-size:13px;color:var(--suave)}
+.recentes .r{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:14px}
+.recentes .r:hover{background:var(--painel2)}
+.modal{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modal .at{padding:9px 10px}.modal .at .ic{width:30px;height:30px;font-size:16px}
+/* o livro */
+.palco{perspective:2200px;display:flex;justify-content:center;min-height:690px;position:relative}
+.livro{position:relative;width:min(1080px,100%);height:680px}
+.capa{position:absolute;right:0;top:0;width:50%;height:100%;border-radius:6px 18px 18px 6px;transform-origin:left center;transition:transform 1.3s cubic-bezier(.4,.1,.2,1);z-index:6;cursor:pointer;
+  background:linear-gradient(135deg,rgba(70,58,110,.92),rgba(36,30,64,.95));border:1px solid rgba(255,255,255,.18);box-shadow:var(--sombra);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;backface-visibility:hidden}
+.capa img{width:62%;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.2),0 10px 40px rgba(0,0,0,.5)}
+.capa h1{font-size:44px;color:var(--ambar2)}.capa p{color:var(--suave);margin:0}
+.livro.aberto .capa{transform:rotateY(-178deg);pointer-events:none}
+body.sem-movimento .capa{transition:none}
+.livro:not(.aberto) .folhas{opacity:.0}
+.folhas{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;transition:opacity .6s .5s}
+.folha{position:relative;padding:22px 26px;overflow:auto;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.045));border:1px solid var(--linha);backdrop-filter:blur(16px) saturate(120%);box-shadow:var(--sombra)}
+.folha.esq{border-radius:18px 4px 4px 18px;border-right:none}
+.folha.dir{border-radius:4px 18px 18px 4px;margin-right:64px}
+.folhas::after{content:"";position:absolute;left:calc(50% - 32px);top:0;bottom:0;width:2px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.25),transparent)}
+.virando{animation:virar .55s ease}
+@keyframes virar{0%{transform:rotateY(0);opacity:1}45%{transform:rotateY(-80deg);opacity:.3}55%{transform:rotateY(80deg);opacity:.3}100%{transform:rotateY(0);opacity:1}}
+/* abas laterais: lista telefônica antiga */
+.abas{position:absolute;right:0;top:8px;bottom:8px;width:64px;display:flex;flex-direction:column;gap:3px;z-index:4}
+.aba{flex:1;min-height:0;display:flex;align-items:center;gap:6px;padding:0 6px 0 8px;border-radius:0 12px 12px 0;cursor:pointer;color:#231d33;font-size:11px;font-weight:600;
+  border:1px solid rgba(255,255,255,.35);border-left:none;box-shadow:2px 2px 8px rgba(0,0,0,.3);transition:transform .2s,width .2s;overflow:hidden;white-space:nowrap;width:58px}
+.aba i{font-style:normal;font-size:12px;min-width:22px;text-align:center;font-family:Georgia,serif}
+.aba:hover{transform:translateX(6px);width:150px;z-index:5}
+.aba.on{transform:translateX(8px);width:150px;box-shadow:0 0 0 2px #f0dfb6,2px 2px 10px rgba(0,0,0,.4);z-index:5}
+.aba em{font-style:normal;opacity:0}.aba:hover em,.aba.on em{opacity:1}
+/* conteúdo */
+.mand{display:flex;justify-content:center;margin:4px 0 10px}
+.mand img{width:min(300px,80%);aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.15),0 12px 40px rgba(0,0,0,.55);animation:girar 160s linear infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
+.titcat{font-size:34px;color:var(--ambar2);text-align:center}
+.para{text-align:center;color:var(--suave);margin:4px 0 12px;font-style:italic}
+.passos{counter-reset:p;list-style:none;padding:0;margin:8px 0}
+.passos li{counter-increment:p;position:relative;padding:6px 0 6px 36px}
+.passos li::before{content:counter(p);position:absolute;left:0;top:6px;width:24px;height:24px;border-radius:50%;background:rgba(185,167,230,.25);color:#e8ddff;text-align:center;line-height:24px;font-size:13px}
+.linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--linha);border-radius:10px;overflow:hidden}
+.seg button{background:transparent;border:0;padding:6px 12px;cursor:pointer;color:var(--suave)}
+.seg button.on{background:rgba(226,201,143,.2);color:var(--ambar2)}
+.lista .rit{padding:8px 10px;border-radius:10px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;border:1px solid transparent}
+.lista .rit:hover{background:var(--painel2)}.lista .rit.on{border-color:var(--ambar);background:var(--painel2)}
+.lista{max-height:190px;overflow:auto;margin:8px 0;border-top:1px solid var(--linha);border-bottom:1px solid var(--linha)}
+.ver{margin-top:10px}
+.ver.pagina-v p{font-family:Georgia,serif;font-size:16px;line-height:1.75;margin:0 0 10px;color:#e8e2f2}
+.ver.cartoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.ver.cartoes div{padding:10px;border-radius:12px;background:var(--painel2);border:1px solid var(--linha);font-size:14px}
+.ver.cartoes small{display:block;color:var(--ambar);font-size:11px;margin-bottom:4px}
+.ver.trilha div{position:relative;padding:4px 0 10px 22px;border-left:2px solid rgba(185,167,230,.35);margin-left:8px;font-size:14px}
+.ver.trilha div::before{content:"";position:absolute;left:-7px;top:8px;width:12px;height:12px;border-radius:50%;background:#b9a7e6}
+.ver.trilha div.pausa::before{background:#98a7cc}.ver.trilha div.cmd::before{background:#e2c98f}
+.ver.roda{display:flex;justify-content:center}
+.marcas b{color:var(--ambar2)}
+.vazio{color:var(--suave);text-align:center;padding:30px 10px}
+.seloLivro{font-size:12px;color:var(--suave);margin-top:12px}
+</style></head><body>
+<script>window.ESPERAR_TELA_PRONTA=true;</script>
+<script src="/static/nav.js"></script>
+<div class="pagina">
+ <div class="inicio">
+  <div class="atalhos" id="atalhos">
+   <div class="cx"><h2>Início rápido</h2>
+    <div class="atalhos">
+     <a class="at" id="atAbrir" data-dica="Abre o livro na primeira aba (ou na última que você usou)"><span class="ic">📖</span><div><b>Abrir o livro</b><span>escolher o tipo pelas abas</span></div></a>
+     <a class="at" href="/montar" id="atNovo" data-dica="Começa um feitiço novo: entrada, técnica e saída"><span class="ic">✦</span><div><b>Novo feitiço</b><span>montar o feitiço</span></div></a>
+     <a class="at" id="atCont" data-dica="Volta ao último ritual que você abriu no livro"><span class="ic">↺</span><div><b>Continuar o último</b><span id="atContTxt">nenhum ainda</span></div></a>
+     <a class="at" id="atPrat" data-dica="Pratica o último áudio pronto, com respiração guiada e legenda"><span class="ic">◎</span><div><b>Praticar agora</b><span id="atPratTxt">último áudio pronto</span></div></a>
+    </div></div>
+   <div class="cx"><h2>Modalidades</h2>
+    <div class="modal">
+     <a class="at" data-cat="Sono e descanso" data-dica="Abre a aba Sono e descanso"><span class="ic">☾</span><div><b>Sono</b></div></a>
+     <a class="at" data-cat="Proteção" data-dica="Abre a aba Proteção"><span class="ic">◈</span><div><b>Proteção</b></div></a>
+     <a class="at" data-cat="Workflow" data-dica="Abre a aba Workflow (foco no trabalho)"><span class="ic">⚙</span><div><b>Foco</b></div></a>
+     <a class="at" data-cat="Ataques" data-dica="Abre a aba Ataques: defesa, limite e devolução do que não é seu, sem causar dano"><span class="ic">⚔&#xFE0E;</span><div><b>Ataque</b></div></a>
+     <a class="at" data-cat="Magia negra" data-dica="Abre a aba Magia negra: trabalho com a sombra, banimento do medo, espelho negro e limite"><span class="ic">☽&#xFE0E;</span><div><b>Magia negra</b></div></a>
+     <a class="at" href="/outra-pessoa" data-dica="Para outra pessoa ouvir ou para a casa, com consentimento"><span class="ic">⌂</span><div><b>Casa</b></div></a>
+    </div></div>
+   <div class="cx recentes"><h2>Recentes</h2><div id="recentes" class="suave">Os rituais que você abrir aparecem aqui.</div></div>
+   <div class="cx"><h2>Ouvir as boas-vindas</h2>
+    <div class="linha"><div class="seg" id="segVoz"><button data-g="feminina" class="on" data-dica="Voz feminina do HIPNO·LAB (Nova; Maria enquanto a neural não fica pronta)">Feminina</button><button data-g="masculina" data-dica="Voz masculina do HIPNO·LAB (Aaron; Daniel enquanto a neural não fica pronta)">Masculina</button></div>
+     <button class="btn" id="ouvirBV" data-dica="Toca as boas-vindas com a voz escolhida">▶ Ouvir</button></div>
+    <div class="suave" id="vozInfo" style="margin-top:6px"></div></div>
+  </div>
+  <div class="palco"><div class="livro" id="livro">
+   <div class="capa" id="capa" data-dica="Clique para abrir o livro"><img id="capaImg" alt=""><h1>Feitiço Guiado</h1><p>o livro dos rituais guiados</p><p style="font-size:13px">clique para abrir</p></div>
+   <div class="folhas" id="folhas">
+    <div class="folha esq" id="fEsq"><div class="vazio">Escolha uma aba ao lado.</div></div>
+    <div class="folha dir" id="fDir"><div class="vazio">As páginas abrem aqui.</div></div>
+   </div>
+   <div class="abas" id="abas"></div>
+  </div></div>
+ </div>
+</div>
+<script src="/static/guia_conc.js"></script>
+<div class="selo">Prática simbólica e de imaginação guiada: ferramenta de bem-estar, não substitui profissional de saúde e não promete efeito sobre outra pessoa nem sobre sorteios. Não ouça dirigindo.</div>
+<script>
+const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+let IDX=null,CAT=null,PAG=null,RIT=null,GEN=ls.get('feitico_genero','feminina'),MODO=ls.get('feitico_modo_ver','pagina'),ESTILO=null,PALETA=null;
+const mand=(e,p,t)=>'/api/v2/mandala?estilo='+encodeURIComponent(e)+'&paleta='+encodeURIComponent(p)+'&tam='+(t||520);
+const min=s=>s?Math.max(1,Math.round(s/60))+' min':'';
+function marcarGen(){document.querySelectorAll('#segVoz button,.segGen button').forEach(b=>b.classList.toggle('on',b.dataset.g===GEN));}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;GEN=b.dataset.g;ls.set('feitico_genero',GEN);marcarGen();window.Aula&&Aula.missao('genero');});
+$('ouvirBV').onclick=()=>Guia.falar({boas_vindas:1,genero:GEN},$('ouvirBV'));
+
+function recentes(){const r=JSON.parse(ls.get('feitico_recentes','[]'));
+  $('recentes').innerHTML=r.length?r.map((x,i)=>`<div class="r" data-i="${i}" data-dica="Abrir de novo: ${esc(x.titulo)}"><span>${esc(x.titulo)}</span><span class="etq">${esc(x.cat)}</span></div>`).join(''):'Os rituais que você abrir aparecem aqui.';
+  $('recentes').querySelectorAll('.r').forEach(d=>d.onclick=()=>{const x=r[+d.dataset.i];abrirLivro(x.cat,x.arquivo);});
+  if(r[0]){$('atContTxt').textContent=r[0].titulo;}}
+function guardarRecente(cat,rit){let r=JSON.parse(ls.get('feitico_recentes','[]')).filter(x=>x.arquivo!==rit.arquivo);r.unshift({cat,arquivo:rit.arquivo,titulo:rit.titulo});ls.set('feitico_recentes',JSON.stringify(r.slice(0,7)));recentes();}
+
+async function carregar(){
+  IDX=await (await fetch('/api/v2/livro')).json();
+  $('capaImg').src=mand('Mandala Lotus','Ametista',420);
+  $('abas').innerHTML=IDX.categorias.map(c=>`<div class="aba" data-cat="${esc(c.rotulo)}" style="background:${c.cor}" data-dica="${esc(c.rotulo)}: ${esc(c.para)} (${c.n_roteiros} rituais, ${c.n_audios} áudios)"><i>${esc(c.sigla)}</i><em>${esc(c.rotulo)}</em></div>`).join('');
+  $('abas').querySelectorAll('.aba').forEach(a=>a.onclick=()=>abrirCat(a.dataset.cat));
+  $('vozInfo').textContent=IDX.trava_livre?'As vozes neurais (Nova e Aaron) ficam prontas em segundo plano.':'A placa de vídeo está ocupada por outro trabalho: toca já com Maria/Daniel do HIPNO·LAB e troca para Nova/Aaron quando ela ficar livre.';
+  marcarGen();recentes();
+  const e=await (await fetch('/api/estado')).json();const ult=(e.biblioteca||[]).slice(-1)[0];
+  if(ult){$('atPratTxt').textContent=ult.titulo;$('atPrat').href='/praticar?item='+encodeURIComponent(ult.id);}else $('atPrat').href='/praticar';
+  const q=new URLSearchParams(location.search);if(q.get('cat'))abrirLivro(q.get('cat'));
+  (function w(){window.Guia?Guia.telaPronta():setTimeout(w,100);})();
+}
+function abrirLivro(cat,arquivo){
+  $('livro').classList.add('aberto');window.Aula&&Aula.missao('abriu_livro');
+  const c=cat||ls.get('feitico_ultima_cat',IDX.categorias[0].rotulo);setTimeout(()=>abrirCat(c,arquivo),document.body.classList.contains('sem-movimento')?0:700);
+}
+$('capa').onclick=()=>abrirLivro();$('atAbrir').onclick=()=>abrirLivro();
+$('atCont').onclick=()=>{const r=JSON.parse(ls.get('feitico_recentes','[]'))[0];if(r)abrirLivro(r.cat,r.arquivo);else abrirLivro();};
+document.querySelectorAll('.modal [data-cat]').forEach(a=>a.onclick=()=>abrirLivro(a.dataset.cat));
+
+async function abrirCat(cat,arquivo){
+  if(!$('livro').classList.contains('aberto'))$('livro').classList.add('aberto');
+  CAT=cat;ls.set('feitico_ultima_cat',cat);window.Aula&&Aula.missao('aba');
+  document.querySelectorAll('.aba').forEach(a=>a.classList.toggle('on',a.dataset.cat===cat));
+  ['fEsq','fDir'].forEach(i=>{$(i).classList.remove('virando');void $(i).offsetWidth;$(i).classList.add('virando');});
+  PAG=await (await fetch('/api/v2/livro/'+encodeURIComponent(cat))).json();
+  ESTILO=ls.get('feitico_estilo_'+cat,PAG.estilo);PALETA=ls.get('feitico_paleta_'+cat,PAG.paleta);
+  document.body.style.setProperty('--mandala-fundo',`url("${mand(ESTILO,PALETA,700)}")`);
+  esquerda();RIT=null;direita();
+  const alvo=arquivo?PAG.roteiros.find(r=>r.arquivo===arquivo):PAG.roteiros[0];if(alvo)verRitual(alvo.arquivo);
+}
+function esquerda(){
+  const p=PAG;
+  $('fEsq').innerHTML=`<div class="mand"><img id="mandImg" src="${mand(ESTILO,PALETA)}" alt="mandala de ${esc(p.rotulo)}" data-dica="Mandala da categoria, desenhada pelo motor de mandalas do HIPNO·LAB, com foco no centro"><button class="mandBtn" id="mandTC" data-dica="Mandala em tela cheia, para olhar e se concentrar">⛶ Tela cheia</button></div>
+   <div class="linha" style="justify-content:center;margin-bottom:8px">
+    <select id="selEstilo" style="width:auto;max-width:230px" data-dica="Estilo de representação da mandala (46 estilos do HIPNO·LAB)">${IDX.estilos.map(e=>`<option ${e===ESTILO?'selected':''}>${esc(e)}</option>`).join('')}</select>
+    <select id="selPaleta" style="width:auto;max-width:190px" data-dica="Paleta de cores da mandala">${IDX.paletas.map(e=>`<option ${e===PALETA?'selected':''}>${esc(e)}</option>`).join('')}</select>
+    <button class="btn" id="mandPadrao" data-dica="Volta ao estilo e à paleta próprios desta categoria">padrão</button></div>
+   <h1 class="titcat">${esc(p.rotulo)}</h1><div class="para">${esc(p.para)}</div>
+   <div class="linha" style="justify-content:center"><div class="seg segGen"><button data-g="feminina">Feminina</button><button data-g="masculina">Masculina</button></div>
+    <button class="btn ambar" id="ouvirInst" data-dica="Abre o guia de concentração: mandala grande, a voz fala cada passo (a frase repetida é dita de verdade, devagar) e você pode pausar e continuar do mesmo ponto">▶ Abrir o guia de concentração</button></div>
+   <h3 style="margin-top:14px;color:var(--ambar2)">Preparo</h3><div>${esc(p.preparo)}</div>
+   <h3 style="margin-top:10px;color:var(--ambar2)">Passo a passo</h3><ol class="passos">${p.passos.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+   <h3 style="color:var(--ambar2)">Para fechar</h3><div>${esc(p.fecho)}</div>`;
+  marcarGen();
+  $('ouvirInst').onclick=()=>GuiaConc.abrir(CAT,GEN,ESTILO,PALETA);
+  $('mandTC').onclick=()=>GuiaConc.mandalaSozinha(mand(ESTILO,PALETA,1000));
+  const troca=()=>{ESTILO=$('selEstilo').value;PALETA=$('selPaleta').value;ls.set('feitico_estilo_'+CAT,ESTILO);ls.set('feitico_paleta_'+CAT,PALETA);$('mandImg').src=mand(ESTILO,PALETA);
+    document.body.style.setProperty('--mandala-fundo',`url("${mand(ESTILO,PALETA,700)}")`);window.Aula&&Aula.missao('estilo');};
+  $('selEstilo').onchange=troca;$('selPaleta').onchange=troca;
+  $('mandPadrao').onclick=()=>{$('selEstilo').value=PAG.estilo;$('selPaleta').value=PAG.paleta;troca();};
+}
+function direita(){
+  const p=PAG;
+  $('fDir').innerHTML=`<div class="linha" style="justify-content:space-between"><h2 style="color:var(--ambar2)">Rituais de ${esc(p.rotulo)}</h2><span class="suave">${p.roteiros.length} escritos</span></div>
+   <div class="lista" id="lista">${p.roteiros.length?p.roteiros.map(r=>`<div class="rit" data-a="${esc(r.arquivo)}" data-dica="${esc(r.tecnica||r.titulo)}"><span>${esc(r.titulo)}</span><span class="suave">${min(r.duracao_s)}${r.audio?' · ♪':''}</span></div>`).join(''):'<div class="vazio">Ainda não há rituais escritos nesta categoria. Use "Novo feitiço".</div>'}</div>
+   <div id="ritual"></div>`;
+  $('lista').querySelectorAll('.rit').forEach(d=>d.onclick=()=>verRitual(d.dataset.a));
+}
+function verRitual(arquivo){
+  RIT=PAG.roteiros.find(r=>r.arquivo===arquivo);if(!RIT)return;guardarRecente(CAT,RIT);
+  document.querySelectorAll('.rit').forEach(d=>d.classList.toggle('on',d.dataset.a===arquivo));
+  const r=RIT;
+  $('ritual').innerHTML=`<h3 style="font-size:22px;color:var(--ambar2);margin-top:6px">${esc(r.titulo)}</h3>
+   <div class="suave">${esc(r.tecnica)}${r.fonte?' · fonte: '+esc(r.fonte):''} · ${min(r.duracao_s)}</div>
+   <div class="linha" style="margin:8px 0">
+    <div class="seg" id="segModo"><button data-m="pagina" data-dica="Texto corrido, como página de livro">Página</button><button data-m="cartoes" data-dica="Cada fala num cartão">Cartões</button><button data-m="trilha" data-dica="Linha do tempo com falas, pausas e comandos">Trilha</button><button data-m="roda" data-dica="As falas em volta de uma roda, como uma mandala de texto">Roda</button></div>
+    <button class="btn" id="ouvirTrecho" data-dica="Ouve o começo deste ritual com a voz escolhida">▶ Ouvir trecho</button>
+    ${r.audio?`<a class="btn ambar" href="/praticar?item=${encodeURIComponent(r.audio_id)}" data-dica="Praticar o áudio pronto, com legenda e respiração">Praticar</a>`:`<a class="btn ambar" href="/revisar?roteiro=${encodeURIComponent(r.arquivo)}" data-dica="Abre em Revisar e gerar para virar áudio">Gerar o áudio</a>`}
+    <a class="btn" href="/revisar?roteiro=${encodeURIComponent(r.arquivo)}" data-dica="Ver e editar o texto completo antes de gerar">Editar</a></div>
+   <div id="ver"></div>`;
+  document.querySelectorAll('#segModo button').forEach(b=>{b.classList.toggle('on',b.dataset.m===MODO);b.onclick=()=>{MODO=b.dataset.m;ls.set('feitico_modo_ver',MODO);window.Aula&&Aula.missao('modo');verRitual(arquivo);};});
+  $('ouvirTrecho').onclick=()=>Guia.falar({texto:r.paragrafos.slice(0,4).join('\n\n'),genero:GEN},$('ouvirTrecho'));
+  desenharModo();
+}
+function tipo(p){return /^\s*\[\s*pausa/i.test(p)?'pausa':(/\{[^}]+\}/.test(p)?'cmd':'fala');}
+const limpa=t=>esc(t).replace(/\{([^}]+)\}/g,'<b style="color:var(--ambar2)">$1</b>').replace(/\[\s*pausa\s*([0-9.,]+)\s*s?\s*\]/gi,'<span class="etq">pausa $1 s</span>');
+function desenharModo(){
+  const v=$('ver'),ps=RIT.paragrafos;v.className='ver';
+  if(MODO==='pagina'){v.classList.add('pagina-v');v.innerHTML=ps.map(p=>`<p>${limpa(p)}</p>`).join('');}
+  else if(MODO==='cartoes'){v.classList.add('cartoes');v.innerHTML=ps.map((p,i)=>`<div><small>${i+1} · ${tipo(p)}</small>${limpa(p)}</div>`).join('');}
+  else if(MODO==='trilha'){v.classList.add('trilha');v.innerHTML=ps.map(p=>`<div class="${tipo(p)}">${limpa(p)}</div>`).join('');}
+  else{v.classList.add('roda');const n=ps.length,R=200,W=480;
+    let s=`<svg viewBox="0 0 ${W} ${W}" style="width:100%;max-width:480px"><circle cx="${W/2}" cy="${W/2}" r="${R}" fill="none" stroke="rgba(255,255,255,.18)"/><circle cx="${W/2}" cy="${W/2}" r="${R*0.45}" fill="none" stroke="rgba(226,201,143,.25)"/>`;
+    ps.forEach((p,i)=>{const a=i/n*6.2832-1.5708,x=W/2+R*Math.cos(a),y=W/2+R*Math.sin(a),t=tipo(p),cor=t==='pausa'?'#98a7cc':t==='cmd'?'#e2c98f':'#b9a7e6';
+      s+=`<line x1="${W/2}" y1="${W/2}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,.07)"/><circle cx="${x}" cy="${y}" r="9" fill="${cor}"><title>${esc(p.slice(0,220))}</title></circle><text x="${x}" y="${y+4}" text-anchor="middle" font-size="9" fill="#231d33">${i+1}</text>`;});
+    s+=`<text x="${W/2}" y="${W/2+6}" text-anchor="middle" fill="#f0dfb6" font-family="Georgia" font-size="18">${esc(RIT.titulo.slice(0,26))}</text></svg>`;
+    v.innerHTML=s+'<div class="suave" style="text-align:center">Passe o mouse num ponto para ler a fala. Lilás = fala, azul = pausa, dourado = comando.</div>';}
+}
+carregar();
+</script></body></html>

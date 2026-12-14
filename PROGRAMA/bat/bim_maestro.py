@@ -1,0 +1,348 @@
+# -*- coding: utf-8 -*-
+"""bim_maestro.py — o MAESTRO da conversa do BIM (Claude, 16/11/2026, comportamento tirado do vídeo 488).
+
+Recebe o que o doug FALOU (o áudio vira texto só por dentro, nunca aparece na tela), pensa com o modelo local do
+Ollama e devolve a resposta já dividida em FALAS curtas, como o Jarvis do 488. Para cada fala:
+  - "fala": a frase que a voz diz (curta, natural, sem markdown);
+  - "palavra": a palavra-chave que vira a palavra gigante de partículas na tela (do jeito do vídeo: GOVERNA, TERRÍVEL...);
+  - "tom": calmo | grave | enfatico | curioso | caloroso  -> velocidade e temperatura da voz;
+  - "imagens": 1 a 3 descrições curtas EM INGLÊS para o SD-Turbo criar as imagens das paredes;
+  - "cartao": {"titulo","texto"} para a mesa (o assunto da frase, curto).
+Também tira a palavra-chave da fala DO DOUG (no vídeo, as frases dos dois viram palavra gigante).
+O jeito de conversar é socrático quando cabe (perguntar, esperar, mostrar a falha, levar à conclusão).
+
+Medidas reais devolvidas para a tela mostrar o processamento: modelo, tokens, tokens/s, tempo de carregar e de pensar.
+Cada pedido vira episódio no grafo GEP (bim_gep.turno_inicio/turno_resposta) com as palavras-chave das falas.
+"""
+import json
+import re
+import time
+import urllib.request
+
+OLLAMA = 'http://127.0.0.1:11434'
+MODELOS = ['gemma4:latest', 'qwen2.5:latest', 'llama3.1:8b', 'gemma3:4b']   # 16/11: gemma4 foi o melhor no teste (socrático, 73 tokens/s); cabem na RTX 3060
+import os as _os
+# 22/11 (ordem do doug: "quero que o BIM use o modelo de linguagem sem censura que tem instalado no meu computador"):
+# o modelo preferido fica em bat\bim_config.json {"modelo": "..."}. Se ele não estiver no Ollama, o BIM cai sozinho
+# para os de sempre (gemma4, qwen2.5, llama3.1, gemma3): nada do que funciona é desligado.
+CONFIG = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'bim_config.json')
+
+
+def _modelo_da_config():
+    try:
+        with open(CONFIG, 'r', encoding='utf-8') as fh:
+            m = json.load(fh).get('modelo')
+        return m.strip() if isinstance(m, str) and m.strip() else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def _pensar_na_conversa():
+    if _os.environ.get('BIM_PENSAR') in ('0', '1'):
+        return _os.environ['BIM_PENSAR'] == '1'
+    try:
+        with open(CONFIG, 'r', encoding='utf-8') as fh:
+            return json.load(fh).get('pensar_na_conversa') is True
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+_PENSA = {}
+
+
+def sem_pensar(modelo):
+    """{'think': False} só para modelo que pensa escondido (gemma4, qwen3.x); nos outros o campo não vai (alguns recusam)."""
+    if modelo not in _PENSA:
+        try:
+            q = urllib.request.Request(OLLAMA + '/api/show', data=json.dumps({'model': modelo}).encode(), headers={'Content-Type': 'application/json'})
+            with urllib.request.urlopen(q, timeout=10) as r:
+                _PENSA[modelo] = 'thinking' in (json.loads(r.read().decode('utf-8')).get('capabilities') or [])
+        except Exception:
+            return {}                      # não deu para saber agora: não manda o campo e pergunta de novo na próxima
+    return {'think': False} if _PENSA[modelo] else {}
+
+
+if _os.environ.get('BIM_MODELO'):                               # testes: forçar um modelo (ex.: comparar qwen x llama)
+    MODELOS = [_os.environ['BIM_MODELO']] + [m for m in MODELOS if m != _os.environ['BIM_MODELO']]
+TONS = {'calmo': (0.95, 0.55), 'grave': (0.9, 0.5), 'enfatico': (1.05, 0.7), 'curioso': (1.0, 0.65),
+        'caloroso': (0.98, 0.6)}
+
+SISTEMA = (
+    'Você é o BIM, o assistente de voz do Douglas, no estilo do Jarvis. Você CONVERSA POR VOZ: nada de markdown, listas, '
+    'símbolos ou emojis. Responda em português do Brasil. Fale em frases curtas, como gente fala (no máximo 18 palavras '
+    'por frase), calmo e seguro. Quando o assunto pedir reflexão, conduza como um professor socrático: faça UMA pergunta '
+    'de cada vez, espere a resposta do Douglas, mostre a falha do raciocínio e leve-o até a conclusão sem entregar tudo '
+    'pronto, e use o que o Douglas já disse na conversa. Quando for um pedido simples, responda direto em 1 a 3 frases. Fale com firmeza e substância: dê exemplos concretos, não perguntas vazias como "como você se sente?". Nunca invente que fez algo que não fez.\n'
+    'Responda SÓ com JSON no formato pedido. Para cada frase: "fala" (o que a voz diz), "palavra" (UMA palavra da '
+    'própria frase, a mais forte, em maiúsculas, pode terminar com ? ou .), "tom" (calmo, grave, enfatico, curioso ou '
+    'caloroso), "imagens" (SEMPRE 2 descrições curtas e concretas em inglês de fotos reais que ilustram a ideia da frase, por exemplo "crowd arguing in a street", "newspaper with censored headline") e "cartao" '
+    '(titulo de 1 a 3 palavras e texto de até 12 palavras sobre o assunto). Em "palavra_do_usuario" ponha a palavra mais '
+    'forte do que o Douglas disse.\n'
+    # 16/11: a 1ª e a 2ª rodada com o modelo deram respostas rasas ("Como você se sente?"). O jeito do Jarvis do vídeo 488
+    # vai como EXEMPLO DE ESTILO (não de assunto): ele tem uma tese, propõe um experimento mental, faz a pergunta que
+    # obriga a pessoa a pensar, aproveita a resposta dela para mostrar a falha e propõe a próxima tentativa.
+    # 02/12 (doug): sem roteiro combinado. O diálogo do vídeo 488 que ficava aqui como exemplo foi tirado: ele puxava o modelo
+    # para um cenário onde o Douglas sempre concorda. Fica só a descrição do jeito, e a regra de tratar o "não" de verdade.
+    'JEITO DE CONDUZIR: tenha uma tese, proponha um experimento mental concreto sobre o assunto do Douglas, faça a pergunta que obriga a pensar, '
+    'use a resposta dele para mostrar a consequência e proponha a próxima tentativa. Nunca use frases prontas nem um roteiro decorado.\n'
+    'O Douglas PODE discordar, responder "não", mudar de assunto ou dizer algo inesperado. Nunca finja que ele concordou: se ele disse "não", '
+    'leve o "não" a sério, pergunte ou mostre o que muda com essa resposta, ou mude de caminho. Se a resposta não fizer sentido para a pergunta, diga isso com calma.\n'
+    'Regras do jeito: nunca responda pergunta com pergunta vaga; cada pergunta sua leva o raciocínio um passo adiante; '
+    'quando o Douglas acertar, diga o que ele descobriu em uma frase forte; não repita o que ele disse.')
+
+ESQUEMA = {
+    'type': 'object',
+    'properties': {
+        'palavra_do_usuario': {'type': 'string'},
+        'falas': {'type': 'array', 'items': {'type': 'object', 'properties': {
+            'fala': {'type': 'string'}, 'palavra': {'type': 'string'}, 'tom': {'type': 'string'},
+            'imagens': {'type': 'array', 'items': {'type': 'string'}},
+            'cartao': {'type': 'object', 'properties': {'titulo': {'type': 'string'}, 'texto': {'type': 'string'}}}},
+            'required': ['fala', 'palavra', 'tom', 'imagens']}},
+    },
+    'required': ['falas'],
+}
+
+
+def _get(url, timeout=5):
+    with urllib.request.urlopen(url, timeout=timeout) as r:
+        return json.loads(r.read().decode('utf-8'))
+
+
+def modelo_disponivel():
+    try:
+        nomes = [m['name'] for m in _get(OLLAMA + '/api/tags').get('models', [])]
+    except Exception:
+        return None
+    pref = None if _os.environ.get('BIM_MODELO') else _modelo_da_config()      # teste com BIM_MODELO manda no teste
+    for m in ([pref] if pref else []) + MODELOS:
+        if m in nomes:
+            return m
+    return None
+
+
+# ------------------------------------------------------------------ MODO PROFUNDO (26/11/2026, decisão do doug)
+# gemma4 na FALA (conversa normal, ações, tela, conselho); o 27B só no MODO PROFUNDO, que o doug liga e desliga pela voz.
+# O modo vale enquanto o programa está aberto; o BIM sempre abre no modo NORMAL (BIM_MODO=profundo força, só para testes).
+MODELO_PROFUNDO_PADRAO = 'mridiot918/qwen3.6-27b-uncensored:latest'
+_MODO = {'profundo': _os.environ.get('BIM_MODO') == 'profundo'}
+
+
+def _config(chave):
+    try:
+        with open(CONFIG, 'r', encoding='utf-8') as fh:
+            v = json.load(fh).get(chave)
+        return v.strip() if isinstance(v, str) and v.strip() else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def modelo_profundo():
+    """O 27B do modo profundo, se estiver no Ollama; senão None."""
+    m = _config('modelo_profundo') or MODELO_PROFUNDO_PADRAO
+    try:
+        nomes = [x['name'] for x in _get(OLLAMA + '/api/tags').get('models', [])]
+    except Exception:
+        return None
+    return m if m in nomes else None
+
+
+def modo():
+    return 'profundo' if _MODO['profundo'] else 'normal'
+
+
+def definir_modo(profundo):
+    _MODO['profundo'] = bool(profundo)
+    return modo()
+
+
+def modelo_da_conversa():
+    """Modelo da conversa principal: o 27B no modo profundo (se existir), senão o da fala (gemma4)."""
+    if _MODO['profundo']:
+        return modelo_profundo() or modelo_disponivel()
+    return modelo_disponivel()
+
+
+def _sem_acento(s):
+    import unicodedata
+    return ''.join(c for c in unicodedata.normalize('NFD', str(s or '').lower()) if unicodedata.category(c) != 'Mn')
+
+
+_ENTRAR_FORTE = re.compile(r'\b(entra|entrar|entre|liga|ligar|ligue|ativa|ativar|ative|vai|vamos|volta|voltar|volte|usa|usar|use)\b'
+                           r'.{0,12}\bmodo profundo\b')
+_SAIR = re.compile(r'\b(sai|sair|saia|saindo|desliga|desligar|desligue|fecha|fechar|chega|deixa|deixar|parar|pare|encerra|encerrar)\b'
+                   r'.{0,25}\b(modo )?profundo\b|\bmodo (normal|rapido|leve)\b|\bvolta(r)? (pro|para o|ao) (normal|modo normal)\b')
+_ENTRAR = re.compile(r'\b(modo profundo|pensa(r)? (mais )?fundo|pense (mais )?fundo|pensamento profundo)\b')
+_QUAL = re.compile(r'\b(qual|em que|que) modo (voce|vc|tu|a gente|nos)? ?(esta|ta|estamos|tamos)\b|\bqual (e )?o (seu )?modo\b')   # "de que modo eu faço" NÃO é pergunta de modo
+
+
+def comando_de_modo(texto):
+    """'sair' | 'entrar' | 'qual' | None. Quem decide é o CÓDIGO (palavras faladas), nunca o modelo."""
+    t = _sem_acento(texto)
+    if _ENTRAR_FORTE.search(t) and not re.search(r'\b(sai|sair|saia|desliga|desligue|desligar)\b', t):
+        return 'entrar'
+    if _SAIR.search(t):
+        return 'sair'
+    if _ENTRAR.search(t):
+        return 'entrar'
+    if _QUAL.search(t) and len(t) < 60:
+        return 'qual'
+    return None
+
+
+def descricao_modo():
+    """Para a tela: qual modo, qual modelo e como trocar."""
+    if _MODO['profundo']:
+        m = modelo_profundo() or modelo_disponivel()
+        return {'modo': 'profundo', 'modelo': m, 'rotulo': 'MODO PROFUNDO (27B) · pode levar ~2 min · diga "sair do modo profundo"'}
+    return {'modo': 'normal', 'modelo': modelo_disponivel(), 'rotulo': 'modo normal (gemma4) · diga "modo profundo" para pensar fundo'}
+
+
+def _fala_pronta(texto, palavra, tom='calmo'):
+    vel, temp = TONS[tom]
+    return {'fala': texto, 'palavra': palavra, 'tom': tom, 'velocidade': vel, 'temperatura': temp, 'imagens': [],
+            'cartao': {'titulo': 'Modo', 'texto': texto[:120]}}
+
+
+def trocar_modo(cmd):
+    """Executa o comando de modo e devolve as falas que o BIM diz (sem modelo: resposta instantânea)."""
+    if cmd == 'entrar':
+        if not modelo_profundo():
+            return [_fala_pronta('Não achei o modelo grande no Ollama. Continuo no modo normal.', 'NORMAL', 'grave')]
+        definir_modo(True)
+        return [_fala_pronta('Modo profundo ligado. Agora eu penso com o modelo grande, de vinte e sete bilhões.', 'PROFUNDO', 'grave'),
+                _fala_pronta('Cada resposta pode levar uns dois minutos. Para voltar, diga: sair do modo profundo.', 'SAIR', 'calmo')]
+    if cmd == 'sair':
+        definir_modo(False)
+        return [_fala_pronta('Modo normal. Voltei para o gemma quatro, respostas rápidas.', 'NORMAL', 'calmo'),
+                _fala_pronta('Para pensar fundo de novo, diga: modo profundo.', 'PROFUNDO', 'calmo')]
+    if _MODO['profundo']:
+        return [_fala_pronta('Estou no modo profundo, com o modelo grande. Para voltar, diga: sair do modo profundo.', 'PROFUNDO', 'calmo')]
+    return [_fala_pronta('Estou no modo normal, com o gemma quatro. Para pensar fundo, diga: modo profundo.', 'NORMAL', 'calmo')]
+
+
+def placa():
+    """O que está na placa de vídeo agora (Ollama /api/ps): nome e GB de cada modelo carregado."""
+    try:
+        return [{'nome': m['name'], 'gb': round(m.get('size_vram', 0) / 2 ** 30, 2)} for m in _get(OLLAMA + '/api/ps').get('models', [])]
+    except Exception:
+        return None
+
+
+def _limpar_fala(s):
+    s = re.sub(r'[*_#`>\[\]{}|~]', '', str(s or '')).strip()
+    return re.sub(r'\s+', ' ', s)[:400]
+
+
+def _palavra(s, fala=''):
+    p = re.sub(r'[^\wÀ-ÿ?.!-]', '', str(s or '').split()[0] if str(s or '').split() else '').upper()[:24]
+    if not p and fala:
+        ps = [w for w in re.findall(r'[\wÀ-ÿ]+', fala) if len(w) > 4]
+        p = (max(ps, key=len) if ps else (fala.split() or [''])[0]).upper()
+    return p
+
+
+def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema=''):
+    """ouvido = o que o doug falou (já transcrito por dentro). historico = [{'quem': 'doug'|'bim', 'fala': ...}].
+    extra_sistema = instruções da habilidade escolhida (bim_habilidades.instrucoes), 18/11."""
+    import bim_provedores
+    st_provedor = bim_provedores.status()
+    provedor_ativo = st_provedor.get('ativo', 'ollama')
+    externo = next((p for p in st_provedor.get('provedores', []) if p.get('ativo') and not p.get('local')), None)
+    modelo = modelo or (externo or {}).get('modelo') or modelo_disponivel()
+    if not modelo and provedor_ativo == 'ollama':
+        return {'ok': False, 'erro': 'nenhum modelo local disponível no Ollama'}
+    msgs = [{'role': 'system', 'content': SISTEMA + (str(extra_sistema)[:3600] if extra_sistema else '')}]
+    for h in (historico or [])[-12:]:                          # contexto curto: rápido e cabe na placa
+        msgs.append({'role': 'user' if h.get('quem') == 'doug' else 'assistant', 'content': str(h.get('fala', ''))[:600]})
+    msgs.append({'role': 'user', 'content': str(ouvido)[:1500]})
+    corpo = {'model': modelo, 'messages': msgs, 'stream': False, 'format': ESQUEMA, 'keep_alive': '30m',
+             'options': {'num_ctx': 4096, 'temperature': 0.6, 'num_predict': 700}}
+    corpo.update(sem_pensar(modelo))
+    # 22/11 (meu feedback da 5ª rodada): sem pensar o gemma4 ficou rápido (2 s) mas RASO ("Poderia ser mais específico?").
+    # Com BIM_PENSAR=1 (ou "pensar_na_conversa": true no bim_config.json) a conversa principal volta a pensar, com folga
+    # de tokens para o pensamento não comer a resposta. Só a conversa; conselho, tela e ações continuam sem pensar.
+    if corpo.get('think') is False and _pensar_na_conversa():
+        corpo['think'] = True
+        corpo['options']['num_predict'] = 1800
+    t0 = time.time()
+    d = {}
+    for tentativa in (1, 2):
+        try:
+            if provedor_ativo == 'ollama':
+                q = urllib.request.Request(OLLAMA + '/api/chat', data=json.dumps(corpo).encode(), headers={'Content-Type': 'application/json'})
+                with urllib.request.urlopen(q, timeout=timeout) as r:
+                    d = json.loads(r.read().decode('utf-8'))
+                bruto = (d.get('message') or {}).get('content') or ''
+            else:
+                bruto = bim_provedores.conversar(corpo['messages'], provedor=provedor_ativo,
+                                                  timeout=timeout, formato=ESQUEMA,
+                                                  num_predict=corpo['options']['num_predict'])
+        except Exception as e:
+            return {'ok': False, 'erro': 'o modelo não respondeu: ' + str(e)[:200], 'placa': placa()}
+        # 3ª rodada (16/11): às vezes o modelo devolvia {"falas": []} e o BIM ficava mudo. Uma 2ª tentativa com aviso.
+        if tentativa == 1 and re.search(r'"falas"\s*:\s*\[\s*\]', bruto):
+            corpo['messages'] = msgs + [{'role': 'assistant', 'content': bruto},
+                                        {'role': 'user', 'content': 'Você devolveu nenhuma fala. Responda ao que o Douglas disse com pelo menos uma fala.'}]
+            corpo['options']['temperature'] = 0.8
+            continue
+        break
+    try:
+        # 3ª rodada com o gemma4 (16/11): às vezes vem com cercas ```json ou texto em volta -> pega só o objeto {...}
+        limpo = re.sub(r'^```(?:json)?|```$', '', bruto.strip(), flags=re.M).strip()
+        if not limpo.startswith('{') and '{' in limpo and '}' in limpo:
+            limpo = limpo[limpo.index('{'):limpo.rindex('}') + 1]
+        j = json.loads(limpo)
+    except ValueError:
+        j = None
+        achadas = re.findall(r'"fala"\s*:\s*"([^"]{2,400})"', bruto)
+        if achadas:                               # JSON quebrado mas com as falas dentro: pega cada uma com a palavra/tom/imagem dela
+            pals = re.findall(r'"palavra"\s*:\s*"([^"]{0,40})"', bruto)
+            tons = re.findall(r'"tom"\s*:\s*"([^"]{0,20})"', bruto)
+            imgs = re.findall(r'"imagens"\s*:\s*"([^"]{2,160})"', bruto)
+            j = {'falas': [{'fala': f, 'palavra': pals[k] if k < len(pals) else '', 'tom': tons[k] if k < len(tons) else 'calmo',
+                            'imagens': [imgs[k]] if k < len(imgs) else []} for k, f in enumerate(achadas)]}
+    if j is None:
+        j = {'falas': [{'fala': s, 'palavra': '', 'tom': 'calmo', 'imagens': []}
+                       for s in re.split(r'(?<=[.!?])\s+', _limpar_fala(bruto)) if s][:6]}
+    falas = []
+    for f in (j.get('falas') or [])[:8]:
+        fala = _limpar_fala(f.get('fala'))
+        if not fala:
+            continue
+        tom = str(f.get('tom') or 'calmo').lower().replace('ê', 'e')
+        tom = tom if tom in TONS else 'calmo'
+        vel, temp = TONS[tom]
+        imgs = [re.sub(r'[^\w ,.-]', '', str(x))[:160] for x in (f.get('imagens') or []) if str(x).strip()][:3]
+        cart = f.get('cartao') or {}
+        falas.append({'fala': fala, 'palavra': _palavra(f.get('palavra'), fala), 'tom': tom, 'velocidade': vel,
+                      'temperatura': temp, 'imagens': imgs,
+                      'cartao': {'titulo': _limpar_fala(cart.get('titulo'))[:40], 'texto': _limpar_fala(cart.get('texto'))[:120]}})
+    if not falas:
+        # último recurso (3ª rodada com o llama, 16/11: mesmo com o aviso ele devolveu lista vazia): pede texto simples,
+        # sem o formato JSON, e corta em frases. O BIM nunca fica mudo.
+        try:
+            simples = {'model': modelo, 'stream': False, 'keep_alive': '30m', **sem_pensar(modelo), 'options': {'num_ctx': 4096, 'temperature': 0.7, 'num_predict': 160},
+                       'messages': [{'role': 'system', 'content': 'Você é o BIM, assistente de voz do Douglas. Responda em português, '
+                                     'em 1 a 3 frases curtas, sem markdown, conduzindo o raciocínio com uma pergunta concreta.'}] + msgs[1:]}
+            if provedor_ativo == 'ollama':
+                q = urllib.request.Request(OLLAMA + '/api/chat', data=json.dumps(simples).encode(), headers={'Content-Type': 'application/json'})
+                with urllib.request.urlopen(q, timeout=timeout) as r:
+                    d = json.loads(r.read().decode('utf-8'))
+                txt = str((d.get('message') or {}).get('content') or '').strip()
+            else:
+                txt = bim_provedores.conversar(simples['messages'], provedor=provedor_ativo,
+                                                timeout=timeout, num_predict=160).strip()
+            for s in ([] if txt.startswith(('{', '[')) else re.split(r'(?<=[.!?])\s+', _limpar_fala(txt))[:4]):
+                if s.strip() and re.search(r'[A-Za-zÀ-ÿ]{2}', s):
+                    falas.append({'fala': s.strip(), 'palavra': _palavra('', s), 'tom': 'calmo', 'velocidade': TONS['calmo'][0],
+                                  'temperatura': TONS['calmo'][1], 'imagens': [], 'cartao': {'titulo': '', 'texto': ''}})
+        except Exception:
+            pass
+    ns = d.get('eval_duration') or 0
+    return {'ok': bool(falas), 'falas': falas, 'palavra_do_usuario': _palavra(j.get('palavra_do_usuario'), str(ouvido)),
+            'medidas': {'modelo': (provedor_ativo + ' · ' + str(modelo)), 'segundos': round(time.time() - t0, 2),
+                        'carregar_s': round((d.get('load_duration') or 0) / 1e9, 2),
+                        'tokens_entrada': d.get('prompt_eval_count'), 'tokens_saida': d.get('eval_count'),
+                        'tokens_por_s': round((d.get('eval_count') or 0) / (ns / 1e9), 1) if ns else None},
+            'placa': placa(), 'erro': None if falas else 'o modelo não devolveu nenhuma fala'}

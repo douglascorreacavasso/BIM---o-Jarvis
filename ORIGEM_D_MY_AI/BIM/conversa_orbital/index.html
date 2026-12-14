@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>BIM · Conversa orbital</title>
+  <link rel="stylesheet" href="orbital.css?v=20261213-1">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topo">
+      <button class="icone" id="alternarMenu" aria-label="Recolher menu" aria-expanded="true">☰</button>
+      <div class="marca"><span class="mini-orbe"></span><strong>BIM</strong><small>núcleo operacional</small></div>
+      <div class="estado-geral"><span class="ponto"></span><span id="estadoTopo">ligando</span></div>
+      <button class="icone" id="abrirProvedores" aria-label="Configurar modelos e equipe" title="Modelos e equipe">⚙</button>
+      <button class="icone" id="textoMaior" aria-label="Aumentar texto">A+</button>
+      <div class="controles-janela" aria-label="Controles da janela">
+        <button class="controle-janela" id="minimizarJanela" type="button" aria-label="Minimizar BIM" title="Minimizar">—</button>
+        <button class="controle-janela" id="maximizarJanela" type="button" aria-label="Restaurar ou maximizar BIM" title="Restaurar ou maximizar">□</button>
+        <button class="controle-janela fechar" id="fecharJanela" type="button" aria-label="Fechar BIM" title="Fechar">×</button>
+      </div>
+    </header>
+
+    <aside class="lateral esquerda" id="lateralEsquerda">
+      <button class="acao-principal" id="novaConversa">＋ Nova conversa</button>
+      <label class="busca"><span>⌕</span><input id="buscar" placeholder="Pesquisar nesta conversa" aria-label="Pesquisar nesta conversa"></label>
+      <nav aria-label="Áreas do BIM">
+        <button class="nav ativo" data-nav="conversa">◉ Conversa</button><button class="nav" data-nav="projetos">▣ Projetos</button>
+        <button class="nav" data-nav="artefatos">◇ Artefatos</button><button class="nav" data-nav="ferramentas">⌘ Ferramentas</button>
+      </nav>
+      <div class="secao arvore"><span>PROJETOS E CONVERSAS</span><div id="arvoreProjetos"><div class="carregando-arvore">Lendo a árvore real…</div></div></div>
+      <div class="rodape-lateral"><span class="avatar">D</span><div><b>Douglas</b><small>perfil local</small></div></div>
+    </aside>
+
+    <main class="principal">
+      <section class="cabecalho-conversa"><div><small>CONVERSA ATUAL</small><h1>BIM — Núcleo e projetos</h1></div><button class="icone" id="limpar" title="Limpar visualização">↻</button></section>
+      <section class="conversa" id="conversa" aria-live="polite">
+        <div class="boas-vindas" id="boasVindas">
+          <div class="orbe-palco" id="orbePalco" data-estado="repouso">
+            <canvas id="orbe" aria-label="Esfera animada do BIM"></canvas>
+            <div class="anel-interface"></div>
+          </div>
+          <div class="saudacao"><span>BIM</span><h2>Como posso ajudar agora?</h2><p>A esfera reage enquanto escuto, penso e falo.</p></div>
+        </div>
+        <div class="mensagens" id="mensagens"></div>
+      </section>
+      <form class="compositor" id="formulario">
+        <button type="button" class="anexar" id="anexar" aria-label="Anexar arquivo de texto">＋</button><input type="file" id="arquivoAnexo" hidden accept=".txt,.md,.py,.js,.json,.csv,.html,.css,.bat,.log">
+        <textarea id="entrada" rows="1" placeholder="Mensagem para o BIM…" aria-label="Mensagem para o BIM"></textarea>
+        <button type="button" class="microfone" id="microfone" aria-label="Falar uma vez com o BIM" title="Falar uma vez">♩</button>
+        <button type="button" class="modo-voz" id="modoVoz" aria-label="Ligar modo de conversa por voz" aria-pressed="false" title="Conversa contínua por voz">Voz</button>
+        <button class="enviar" id="enviar" aria-label="Enviar mensagem">➤</button>
+      </form>
+      <div class="linha-estado"><span id="estado">Preparando o núcleo…</span><span id="modelo">modelo local</span></div>
+    </main>
+
+    <aside class="lateral direita" id="lateralDireita">
+      <div class="abas"><button class="ativa" data-painel="threads">THREADS</button><button data-painel="conselho">CONSELHO</button><button data-painel="contexto">CONTEXTO</button></div>
+      <div id="painelThreads"><div class="filtros"><button class="ativo" data-filtro="todas">Todas</button><button data-filtro="ativas">Ativas</button><button data-filtro="aguardando">Aguardando</button></div>
+        <section class="grupo"><h3><span class="azul"></span> Em andamento <b id="qtdFila">0</b></h3><div id="threadsAtivas"><article><span class="giro"></span><div><b>Carregando atividades</b><small>Lendo a fila persistente…</small></div></article></div></section>
+        <section class="grupo"><h3><span class="amarelo"></span> Aguardando <b id="qtdAguardando">0</b></h3><div id="threadsAguardando"><article><span class="espera">◌</span><div><b>Decisões do Douglas</b><small>Aparecem aqui sem bloquear as demais</small></div></article></div></section>
+        <section class="grupo"><h3><span class="verde"></span> Concluídas recentemente <b id="qtdConcluidas">0</b></h3><div id="threadsConcluidas"></div></section>
+        <section class="grupo"><h3><span class="verde"></span> Recursos ativos</h3><article><span class="feito">✓</span><div><b>Memória e agenda</b><small>Persistência local conectada</small></div></article><article><span class="feito">✓</span><div><b>Executor e Triângulo</b><small>Monitoramento habilitado</small></div></article></section>
+      </div>
+      <div id="painelConselho" hidden>
+        <section class="cartao-contexto"><div class="contexto-topo"><span>Conselho de agentes</span><button class="liga-conselho" id="ligaConselho" aria-pressed="true">ligado</button></div>
+          <small id="conselhoTema">Os seis agentes discutem o assunto da conversa e me avisam quando têm uma ideia.</small></section>
+        <section class="grupo"><h3><span class="azul"></span> Últimas falas <b id="conselhoVolta">volta 0</b></h3><div id="conselhoFalas"><article><span class="espera">◌</span><div><b>Esperando o conselho</b><small>Ele começa a falar sozinho depois de uma conversa</small></div></article></div></section>
+      </div>
+      <div id="painelContexto" hidden>
+        <section class="cartao-contexto"><div class="contexto-topo"><span>Janela desta conversa</span><b id="contextoPct">0%</b></div><div class="barra-contexto"><i id="contextoBarra"></i></div><small id="contextoTokens">0 de 32.768 tokens estimados</small></section>
+        <section class="cartao-contexto"><h3>Camadas preservadas</h3><p><span>Histórico integral</span><b id="ctxMensagens">0 mensagens</b></p><p><span>Contexto ativo</span><b>últimas 12</b></p><p><span>Memória do projeto</span><b>persistente</b></p><p><span>Estado de execução</span><b>ligado</b></p></section>
+        <section class="cartao-contexto"><h3>Capacidade local</h3><p><span>Limite semanal</span><b>sem cota artificial</b></p><p><span>Modelo atual</span><b id="ctxModelo">verificando</b></p><small>O limite real depende da memória, placa de vídeo e modelo carregado.</small></section>
+      </div>
+    </aside>
+  </div>
+  <dialog class="modal-provedores" id="modalProvedores" aria-labelledby="tituloProvedores">
+    <form method="dialog" class="modal-cabecalho"><div><small>MODELOS E EQUIPE</small><h2 id="tituloProvedores">Cérebro do BIM</h2></div><button class="icone" value="cancel" aria-label="Fechar">×</button></form>
+    <p>O Ollama funciona localmente e permanece como padrão gratuito. Serviços externos exigem uma chave de API própria e podem cobrar pelo uso.</p>
+    <label>Provedor<select id="provedorEscolhido"><option value="ollama">Ollama local</option><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="anthropic">Anthropic Claude</option></select></label>
+    <label>Modelo<input id="modeloEscolhido" autocomplete="off" placeholder="Nome exato do modelo"></label>
+    <label id="linhaChave">Chave de API<input id="chaveProvedor" type="password" autocomplete="new-password" placeholder="Não será exibida novamente"></label>
+    <div class="status-provedores" id="statusProvedores">Verificando configurações locais…</div>
+    <div class="acoes-provedores"><button type="button" class="secundario" id="testarProvedor">Testar conexão</button><button type="button" class="acao-principal" id="salvarProvedor">Salvar e usar</button></div>
+    <small class="nota-seguranca">A chave é cifrada pelo Windows para este usuário e fica fora da pasta do projeto e do GitHub.</small>
+  </dialog>
+  <script src="orbital_webgl.js?v=20261206-5"></script>
+  <script src="orbital.js?v=20261213-4"></script>
+  <script src="../js/tour.js"></script>
+  <script src="orbital_tour.js?v=20261207-1"></script>
+</body>
+</html>

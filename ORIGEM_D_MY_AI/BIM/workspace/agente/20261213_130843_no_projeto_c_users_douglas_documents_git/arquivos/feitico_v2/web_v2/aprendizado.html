@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feitiço Guiado · Aprendizado</title><link rel="stylesheet" href="/static/feitico_v2.css">
+<style>svg{width:100%;height:420px;background:var(--painel2);border-radius:10px}svg text{fill:#b9a98f;font:11px Segoe UI,sans-serif}</style></head><body>
+<script src="/static/nav.js"></script>
+<div class="pagina">
+ <div class="cx"><h2>O que o programa aprendeu com o que você marcou</h2>
+  <div class="suave" id="resumo"></div></div>
+ <div class="grade2" style="margin-top:16px">
+  <div class="cx"><h2>Grafo do que você monta</h2><svg id="g" viewBox="0 0 600 420"></svg>
+   <div class="suave">Centro = você. Anéis: entradas, núcleos, saídas, vozes, fundos, categorias e horas. Tamanho = quantas práticas (N). Cor âmbar = acima da sua média, azul-acinzentado = abaixo, cinza = sem tendência ainda (N &lt; 5).</div></div>
+  <div class="cx"><h2>Pesos</h2><table class="t"><thead><tr><th>Parte do feitiço</th><th>N</th><th>Média</th><th>Peso</th><th>Por quê</th></tr></thead><tbody id="tb"></tbody></table></div>
+ </div>
+</div>
+<div class="pagina" style="padding-top:0"><div class="cx" id="gep" data-dica="O grafo do Feitiço no formato GEP, o contrato dos programas do doug">
+ <h2>Grafo GEP (o que o programa guarda para o cérebro do Nerael)</h2>
+ <div id="gepTxt" class="suave">carregando…</div>
+ <div style="margin-top:10px"><button class="btn" id="gepSinc" data-dica="Confere as práticas novas e grava no grafo (acontece sozinho a cada geração e a cada ficha)">Sincronizar agora</button> <span id="gepMsg" class="suave"></span></div>
+</div></div>
+<div class="selo">Peso = diferença para a SUA média, só com N ≥ 5. Prática sem ficha, "adormeci" e "Pular" não mudam peso. Nada é apagado. Este grafo é do programa (origem: uso do programa e seu feedback); o grafo é gravado no formato GEP (acima); a ida dele para o cérebro do Nerael só acontece por ordem do doug, pelo importador, e ainda não foi feita.</div>
+<script>
+const $=id=>document.getElementById(id);const esc=s=>(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+(async()=>{
+  const a=await (await fetch('/api/v2/aprendizado')).json();const T=Object.entries(a.tijolos);
+  $('resumo').innerHTML=a.n_praticas?`${a.n_praticas} prática(s), ${a.n_com_nota} com nota. Média geral: ${a.media_geral==null?'—':a.media_geral.toFixed(2)}.`:'Ainda não há práticas. Pratique um áudio e preencha a ficha.';
+  T.sort((x,y)=>(y[1].peso??-9)-(x[1].peso??-9));
+  $('tb').innerHTML=T.map(([k,v])=>`<tr><td class="mono">${esc(k)}</td><td>${v.n}</td><td>${v.media.toFixed(2)}</td><td>${v.peso==null?'—':(v.peso>0?'+':'')+v.peso.toFixed(2)}</td><td class="suave">${esc(v.motivo)}</td></tr>`).join('');
+  const tipos=['tij.entrada','tij.nucleo','tij.saida','tij.sono','voz','fundo','cat','hora'];const por={};T.forEach(([k,v])=>{const t=tipos.find(x=>k.startsWith(x+'.'));(por[t]=por[t]||[]).push([k,v]);});
+  let s='<circle cx="300" cy="210" r="14" fill="#d9b36c"/><text x="300" y="214" text-anchor="middle" style="fill:#241a0c;font-size:10px">você</text>';
+  Object.keys(por).forEach((t,ti)=>{const r=60+ti*22+(ti>2?10:0),lst=por[t];lst.forEach(([k,v],i)=>{const ang=(i/lst.length)*6.283+ti;const x=300+r*1.9*Math.cos(ang)*0.9,y=210+r*Math.sin(ang)*1.05;
+    const cor=v.peso==null?'#6b6256':(v.peso>=0?'#d9b36c':'#7d8aa5');
+    s+=`<line x1="300" y1="210" x2="${x}" y2="${y}" stroke="#4a3d2e"/><circle cx="${x}" cy="${y}" r="${4+Math.min(10,v.n*1.5)}" fill="${cor}"><title>${esc(k)} N=${v.n}</title></circle>`;});});
+  $('g').innerHTML=s;
+})();
+
+(async()=>{
+  const R=async()=>{const g=await (await fetch('/api/v2/gep')).json();const c=g.contagens||{};
+    document.getElementById('gepTxt').innerHTML=g.existe?`Arquivo: <span class="mono">${(g.arquivo||'').replace(/[&<>]/g,'')}</span><br>Nós: <b>${c.nos??'—'}</b> · Arestas: <b>${c.arestas??'—'}</b> · Episódios: <b>${c.episodios??'—'}</b> · Validador do contrato: <b>${g.valido?'passou':'REPROVADO'}</b>${(g.erros||[]).length?'<br>'+g.erros.join('; '):''}<br>Origens: estrutura (claude_infraestrutura, não é aprendizado), uso do programa e feedback seu. Nome de pessoa nunca entra.`:'O grafo ainda não foi criado: ele nasce na primeira geração de áudio ou ao sincronizar.';};
+  document.getElementById('gepSinc').onclick=async()=>{const r=await (await fetch('/api/v2/gep/sincronizar',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();
+    document.getElementById('gepMsg').textContent=r.erro?('Erro: '+r.erro):('Pronto: '+(r.praticas_novas||0)+' prática(s) nova(s) no grafo.');R();};
+  R();
+})();
+</script></body></html>

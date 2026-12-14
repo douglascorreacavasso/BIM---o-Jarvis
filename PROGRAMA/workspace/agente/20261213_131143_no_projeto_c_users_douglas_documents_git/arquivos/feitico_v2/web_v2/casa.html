@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feitiço Guiado · Outra pessoa e casa</title><link rel="stylesheet" href="/static/feitico_v2.css">
+<style>.modos{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.modo{cursor:pointer}.modo.on{border-color:var(--ambar)}
+.fogo{border-left:4px solid var(--aviso);background:var(--painel2);border-radius:0 8px 8px 0;padding:10px 14px;margin:10px 0}
+#previa{white-space:pre-wrap;font-family:Georgia,serif;background:var(--painel2);border-radius:8px;padding:12px;max-height:320px;overflow:auto}
+@media(max-width:900px){.modos{grid-template-columns:1fr}}</style></head><body>
+<script src="/static/nav.js"></script>
+<div class="pagina">
+ <div class="cx"><h2>Outra pessoa e casa</h2>
+  <div class="suave">Para quem ouve, para quem pratica em favor de alguém, e para a casa. Aqui nada é gerado sem o que a regra pede, e o Feitiço Guiado <b>não gera pedido de dominar, obrigar ou prender uma pessoa</b>, com ou sem consentimento.</div>
+  <div class="modos" id="modos" style="margin-top:12px"></div></div>
+ <div class="grade2" style="margin-top:16px" id="blocoPessoa">
+  <div class="cx"><h2>Consentimento (obrigatório)</h2>
+   <div class="suave">A outra pessoa precisa saber e concordar. O nome real dela não é guardado: use só um apelido neutro.</div>
+   <label class="c">Apelido neutro</label><input id="alias" value="pessoa_1">
+   <label class="suave" style="display:block;margin:10px 0"><input type="checkbox" id="consente" style="width:auto"> Esta pessoa sabe deste áudio e concordou.</label>
+   <button class="btn ambar" id="registrar">Registrar e seguir para Montar</button> <div id="cmsg" class="suave" style="margin-top:8px"></div></div>
+  <div class="cx"><h2>Como fica</h2><div class="suave">Registrado o consentimento, você monta o texto em "Montar" como sempre. Para o modo <b>para ela ouvir</b>, a voz fala com "você". Para o modo <b>por ela, à distância</b>, escreva o alvo em terceira pessoa. O áudio exportado sai sem nenhuma informação do seu computador (aba abaixo).</div></div>
+ </div>
+ <div class="grade2" style="margin-top:16px" id="blocoCasa">
+  <div class="cx"><h2>Percurso pela casa</h2>
+   <div class="fogo" id="fogo"></div>
+   <label class="c">Cômodos (na ordem em que você andaria)</label><div class="chips" id="comodos"></div>
+   <label class="c">Intenção (opcional, uma frase curta)</label><input id="intencao" placeholder="ex.: que esta casa seja leve e acolhedora">
+   <div style="margin-top:12px"><button class="btn" id="montar">Montar percurso</button> <button class="btn ambar" id="enviar" disabled>Enviar para Revisar e gerar</button></div>
+   <div id="cm" class="suave" style="margin-top:8px"></div></div>
+  <div class="cx"><h2>Texto do percurso</h2><div id="previa" class="suave">Escolha os cômodos e monte.</div></div>
+ </div>
+ <div class="cx" style="margin-top:16px"><h2>Exportar áudio sem metadados</h2>
+  <div class="suave">Copia o áudio sem título, comentário nem caminho do computador, para mandar a outra pessoa.</div>
+  <select id="item" style="margin:8px 0"></select> <a class="btn" id="exp" style="text-decoration:none;display:inline-block" href="#">Baixar sem metadados</a></div>
+</div>
+<div class="selo">Prática simbólica e de imaginação guiada; não promete efeito sobre outra pessoa. Velas e defumador: nunca deixe aceso sem supervisão.</div>
+<script>
+const $=id=>document.getElementById(id);const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let modo='casa', escolhidos=new Set(), ultimo=null;
+async function get(u){return (await fetch(u)).json();}
+async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});return r.json();}
+function modoUI(){document.querySelectorAll('.modo').forEach(m=>m.classList.toggle('on',m.dataset.m===modo));$('blocoPessoa').style.display=modo==='casa'?'none':'grid';$('blocoCasa').style.display=modo==='casa'?'grid':'none';}
+(async()=>{
+  const d=await get('/api/v2/casa');$('fogo').textContent=d.aviso_fogo;
+  $('modos').innerHTML=Object.entries(d.modos).map(([k,v])=>`<div class="cx modo" data-m="${k}"><h2>${k==='casa'?'Casa':(k==='para_ela_ouvir'?'Para ela ouvir':'Por ela, à distância')}</h2><div class="suave">${esc(v)}</div></div>`).join('');
+  document.querySelectorAll('.modo').forEach(m=>m.onclick=()=>{modo=m.dataset.m;modoUI();});
+  $('comodos').innerHTML=d.comodos.map(c=>`<span class="chip" data-c="${c}">${c}</span>`).join('');
+  document.querySelectorAll('#comodos .chip').forEach(c=>c.onclick=()=>{c.classList.toggle('on');c.classList.contains('on')?escolhidos.add(c.dataset.c):escolhidos.delete(c.dataset.c);});
+  modoUI();
+  const e=await get('/api/estado');const b=e.biblioteca.slice().reverse();$('item').innerHTML=b.map(x=>`<option value="${x.id}">${esc(x.titulo)}</option>`).join('');
+  if(new URLSearchParams(location.search).get('demo')){['entrada','sala','quarto'].forEach(c=>document.querySelector('#comodos .chip[data-c="'+c+'"]').click());$('intencao').value='que esta casa seja leve e acolhedora';await $('montar').onclick();}
+  const att=()=>{$('exp').href='/api/v2/exportar?item='+encodeURIComponent($('item').value);};$('item').onchange=att;att();
+})();
+$('registrar').onclick=async()=>{const r=await post('/api/v2/casa/consentimento',{modo,alias:$('alias').value,consentiu:$('consente').checked});
+  if(r.ok){$('cmsg').innerHTML='Consentimento registrado. <a href="/montar" style="color:var(--ambar)">Ir para Montar →</a>';}else{$('cmsg').innerHTML='<span style="color:var(--erro)">'+esc(r.erro)+'</span>';}};
+$('montar').onclick=async()=>{const r=await post('/api/v2/casa/percurso',{modo:'casa',comodos:[...escolhidos],intencao:$('intencao').value});
+  if(r.erro){$('cm').innerHTML='<span style="color:var(--erro)">'+esc(r.erro)+'</span>';return;}ultimo=r;$('previa').textContent=r.texto;
+  $('cm').textContent=r.bloqueios.length?'Bloqueios: '+r.bloqueios.map(b=>b.codigo).join(', '):'Sem bloqueios · '+(r.resumo.duracao_estimada_s/60).toFixed(1)+' min estimados';$('enviar').disabled=r.bloqueios.length>0;};
+$('enviar').onclick=()=>{sessionStorage.setItem('feitico_montar',JSON.stringify({texto:ultimo.texto,titulo:'Percurso pela casa',categoria:'Limpeza energética'}));location.href='/revisar';};
+</script></body></html>

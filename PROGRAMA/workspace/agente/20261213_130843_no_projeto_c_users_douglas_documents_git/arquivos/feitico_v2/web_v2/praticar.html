@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feitiço Guiado · Praticar</title><link rel="stylesheet" href="/static/feitico_v2.css">
+<style>
+.sala{max-width:760px;margin:0 auto;text-align:center;padding:10px 0 110px}
+#circuloBox{height:300px;display:flex;align-items:center;justify-content:center}
+#circulo{width:240px;height:240px;border-radius:50%;background:radial-gradient(circle at 50% 45%,rgba(240,223,182,.55) 0,rgba(185,167,230,.35) 45%,rgba(60,50,100,.2) 100%);transform:scale(.6);box-shadow:0 0 0 1px rgba(255,255,255,.18),0 0 60px rgba(185,167,230,.25)}
+#legendaBox{min-height:120px;display:flex;align-items:center;justify-content:center;padding:10px 18px;margin:6px 0 4px}
+#legenda{font-family:'Cormorant Garamond',Georgia,serif;font-size:30px;line-height:1.35;color:#f6ecd2;text-shadow:0 0 18px rgba(226,201,143,.55),0 0 42px rgba(185,167,230,.35);transition:opacity .9s ease;max-width:720px}
+#legenda.some{opacity:0}
+body.grande #legenda{font-size:36px}
+#sinoBox{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--suave);margin:6px 0}
+#sinoBox select{width:auto}#sinoBox input[type=range]{width:140px}
+#fase{font-family:Georgia,serif;font-size:26px;color:var(--ambar2);min-height:38px}
+#contagem{color:var(--suave);font-size:15px;min-height:22px}
+audio{width:100%;margin:12px 0}
+.marcas{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+#esc{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;background:#8a4b3d;color:#fff;border:0;border-radius:99px;padding:14px 28px;font-size:17px;cursor:pointer;box-shadow:0 2px 12px #0008}
+#esc small{opacity:.8}
+#terra{position:fixed;inset:0;background:rgba(14,13,30,.96);z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#terra.ativo{display:flex}
+#terra h2{font-size:34px;color:var(--ambar2);max-width:700px}
+#terra .num{font-size:60px;color:var(--suave);margin:18px 0}
+.aviso{background:var(--painel2);border-left:4px solid var(--aviso);border-radius:0 8px 8px 0;padding:8px 12px;margin:8px 0;text-align:left;font-size:14px}
+.quieto #circulo{transition:none}
+</style></head><body>
+<script src="/static/nav.js"></script>
+<div class="pagina"><div class="sala">
+ <div class="cx" style="text-align:left;margin-bottom:12px">
+  <label class="c" style="margin-top:0">Áudio para praticar</label><select id="item"></select>
+  <div id="avisos"></div>
+ </div>
+ <div id="circuloBox"><div id="circulo"></div></div>
+ <div id="anexoBox" class="cx" style="display:none;margin:8px auto;max-width:300px" data-dica="Sigilo ou gráfico das Mesas ligado a este áudio"><img id="anexoImg" alt="" style="width:100%;max-width:240px;aspect-ratio:1;object-fit:contain;background:#1a1510;border-radius:10px"><div class="suave" id="anexoTitulo"></div><a class="suave" id="anexoTrocar" href="/mesas">trocar nas Mesas</a></div>
+ <div id="fase">Respiração 4 · 2 · 6</div><div id="contagem"></div>
+ <div id="legendaBox" class="cx" data-dica="Legenda: a frase que a voz está dizendo, para ler enquanto ouve"><div id="legenda">A legenda aparece aqui quando o áudio começar.</div></div>
+ <div id="sinoBox" data-dica="Som de fundo para concentrar, com volume separado do áudio">
+  <label><input type="checkbox" id="legOn" checked style="width:auto"> legenda</label>
+  <span>Som de concentração:</span><select id="somFundo"><option value="sino">Sino tibetano (a cada 20 s)</option><option value="zumbido">Zumbido grave (om)</option><option value="ambos">Sino + zumbido</option><option value="nada">Nenhum</option></select>
+  <input type="range" id="somVol" min="0" max="100" value="35"> <button class="btn" id="somTeste" data-dica="Toca o sino uma vez para testar o volume">Tocar o sino</button></div>
+ <label class="suave"><input type="checkbox" id="parado" style="width:auto"> reduzir movimento (só texto, sem círculo se mexendo)</label>
+ <audio id="player" controls></audio>
+ <audio id="fundoAudio" preload="auto" style="display:none"></audio>
+ <div id="vols" class="cx" style="display:none;text-align:left;margin-top:8px" data-dica="Volume da voz e do fundo, cada um no seu controle">
+  <div style="display:grid;grid-template-columns:90px 1fr 50px;gap:8px;align-items:center"><label for="volVoz">Voz</label><input type="range" id="volVoz" min="0" max="1" step="0.05" value="1"><span id="vvVoz" class="suave">100%</span>
+   <label for="volFundo">Fundo</label><input type="range" id="volFundo" min="0" max="1" step="0.05" value="1"><span id="vvFundo" class="suave">100%</span></div>
+ </div>
+ <div class="suave" id="volNota" style="margin-top:8px"></div>
+ <div class="marcas">
+  <button class="btn" data-m="forte">Parte forte</button><button class="btn" data-m="incomodou">Algo incomodou</button><button class="btn" data-m="sono">Estou ficando com sono</button>
+ </div>
+ <div class="suave" id="marcasLog" style="margin-top:8px"></div>
+</div></div>
+<button id="esc"><b>Voltar ao corpo agora</b> <small>(Esc)</small></button>
+<div id="terra"><h2 id="terraTxt"></h2><div class="num" id="terraNum"></div><div class="suave">Olhe para fora, respire devagar. Você pode parar a qualquer momento.</div>
+ <button class="btn ambar" id="irFicha" style="margin-top:22px">Ir para a ficha</button></div>
+<div class="selo">Prática simbólica e de imaginação guiada: ferramenta de bem-estar, não substitui profissional de saúde. Se algo incomodar muito, aperte "Voltar ao corpo agora". Se o incômodo continuar, procure um profissional.</div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let BIB=[], atual=null, pratica=null, marcas=[], resp=null, encerrou=false;
+const reduz=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('parado').checked=reduz;
+async function post(u,b){return (await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).json();}
+/* respiração 4-2-6: devagar e contínua; nunca pisca (muda de tamanho em segundos, não em frações de segundo) */
+function respirar(){
+  clearTimeout(resp);
+  const fases=[['Inspire',4,1],['Segure',2,1],['Solte',6,.6]];let k=0;
+  const passo=()=>{
+    const [nome,seg,esc_]=fases[k%3];k++;
+    $('fase').textContent=nome;
+    if(!$('parado').checked){$('circulo').style.transition=`transform ${seg}s ease-in-out`;$('circulo').style.transform=`scale(${esc_})`;}
+    else{$('circulo').style.transition='none';$('circulo').style.transform='scale(.8)';}
+    let r=seg;$('contagem').textContent=r;const iv=setInterval(()=>{r--;$('contagem').textContent=r>0?r:'';if(r<=0)clearInterval(iv);},1000);
+    resp=setTimeout(passo,seg*1000);
+  };
+  passo();
+}
+function parar(){clearTimeout(resp);$('fase').textContent='Respiração 4 · 2 · 6';$('contagem').textContent='';}
+function pos(){const a=$('player');return a.duration?a.currentTime/a.duration:null;}
+/* feitico_anexo (06/12/2026) */
+async function carregarAnexo(){
+  const box=$('anexoBox');box.style.display='none';if(!atual)return;
+  try{const r=await (await fetch('/api/v2/anexo?item='+encodeURIComponent(atual.id))).json();const a=r.anexo;if(!a||!a.svg)return;
+    $('anexoImg').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(a.svg);$('anexoTitulo').textContent=a.nome;$('anexoTrocar').href='/mesas?item='+encodeURIComponent(atual.id);box.style.display='block';}catch(e){}
+}
+async function iniciar(){
+  if(pratica)return;
+  const r=await post('/api/v2/pratica/iniciar',{item:$('item').value});pratica=r.pratica;
+}
+async function encerrar(ateOFim,voltou){
+  if(encerrou)return;encerrou=true;
+  await post('/api/v2/pratica/fim',{pratica,ate_o_fim:ateOFim,voltou_ao_corpo:voltou,posicao_frac:pos(),marcas});
+}
+const F=()=>$('fundoAudio'), temPistas=()=>F().dataset.on==='1';
+$('player').addEventListener('play',()=>{if(temPistas()){F().currentTime=$('player').currentTime;F().play().catch(()=>{});}});
+$('player').addEventListener('pause',()=>{if(temPistas())F().pause();});
+$('player').addEventListener('seeked',()=>{if(temPistas())F().currentTime=$('player').currentTime;});
+$('player').addEventListener('timeupdate',()=>{if(temPistas()&&Math.abs(F().currentTime-$('player').currentTime)>0.15)F().currentTime=$('player').currentTime;});
+$('volVoz').oninput=()=>{$('player').volume=+$('volVoz').value;$('vvVoz').textContent=Math.round($('volVoz').value*100)+'%';};
+$('volFundo').oninput=()=>{F().volume=+$('volFundo').value;$('vvFundo').textContent=Math.round($('volFundo').value*100)+'%';};
+$('player').addEventListener('play',async()=>{await iniciar();respirar();Som.ligar();});
+$('player').addEventListener('pause',()=>{if(!$('player').ended){parar();Som.desligar();}});
+$('player').addEventListener('timeupdate',legendar);
+$('player').addEventListener('ended',async()=>{parar();Som.desligar();await encerrar(true,false);location.href='/sentiu?pratica='+pratica;});
+document.querySelectorAll('.marcas .btn').forEach(b=>b.onclick=()=>{const a=$('player');marcas.push({t:Math.round(a.currentTime),tipo:b.dataset.m});
+  $('marcasLog').textContent='Marcas: '+marcas.map(m=>m.tipo+' em '+m.t+'s').join(' · ');});
+$('parado').onchange=()=>{if(!$('player').paused)respirar();};
+/* Esc = Voltar ao corpo agora: para tudo, aterra por 40 s e vai para a ficha; a falha fica só no tijolo desse momento */
+let tIv=null;
+async function voltarAoCorpo(){
+  if(document.getElementById('terra').classList.contains('ativo'))return;
+  $('player').pause();if(temPistas())F().pause();parar();Som.desligar();
+  if(!pratica)await iniciar();
+  await encerrar(false,true);
+  const passos=['Olhe ao redor e diga 5 coisas que você vê.','Toque 4 coisas e sinta a textura.','Escute 3 sons ao redor.','Perceba 2 cheiros.','Respire fundo uma vez e sinta os pés no chão.'];
+  $('terra').classList.add('ativo');let s=40;
+  const tela=()=>{$('terraTxt').textContent=passos[Math.min(4,Math.floor((40-s)/8))];$('terraNum').textContent=s>0?s:'';};
+  tela();tIv=setInterval(()=>{s--;tela();if(s<=0){clearInterval(tIv);ir();}},1000);
+}
+function ir(){clearInterval(tIv);location.href='/sentiu?pratica='+pratica+'&esc=1';}
+$('esc').onclick=voltarAoCorpo;$('irFicha').onclick=ir;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')voltarAoCorpo();});
+
+/* LEGENDA (02/12, pedido do doug): o áudio não guarda o tempo de cada fala, então o tempo é estimado pelo texto
+   (palavras na velocidade da voz + pausas marcadas + pausa entre falas) e esticado para a duração real do arquivo. */
+let LEG=[];
+function montarLegendas(){
+  LEG=[];legAtual=-1;const t=(atual&&atual.texto)||'';if(!t){$('legenda').textContent='Este áudio não tem o texto guardado; só a voz.';return;}
+  const vel=(atual.velocidade||115)/60,entre=atual.pausa_entre||2.5;
+  const ps=t.replace(/\r/g,'').split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+  let tot=0;const peso=ps.map(p=>{const so=p.match(/^\[\s*pausa\s+([0-9.,]+)/i);let d;
+    if(so&&p.replace(/\[[^\]]*\]/g,'').trim()==='')d=parseFloat(so[1].replace(',','.'));
+    else{const pal=p.replace(/\[[^\]]*\]/g,' ').split(/\s+/).filter(Boolean).length;d=pal/vel+[...p.matchAll(/\[\s*pausa\s+([0-9.,]+)/gi)].reduce((a,m)=>a+parseFloat(m[1].replace(',','.')),0)+(p.match(/\.\.\./g)||[]).length*1.2;}
+    d+=entre;tot+=d;return d;});
+  const k=(atual.duracao_s||tot)/(tot+3||1);let acc=3*k;
+  ps.forEach((p,i)=>{const txt=p.replace(/\[[^\]]*\]/g,' ').replace(/[{}]/g,'').replace(/\s+/g,' ').trim();LEG.push({ini:acc,fim:acc+peso[i]*k,txt});acc+=peso[i]*k;});
+  $('legenda').textContent='A legenda acompanha a voz quando o áudio começar.';
+}
+let legAtual=-1;
+function legendar(){
+  if(!$('legOn').checked){$('legenda').textContent='';return;}
+  const tm=$('player').currentTime;const i=LEG.findIndex(l=>tm>=l.ini&&tm<l.fim);
+  if(i===legAtual)return;legAtual=i;const el=$('legenda');el.classList.add('some');
+  setTimeout(()=>{el.textContent=i>=0&&LEG[i].txt?LEG[i].txt:'· · ·';el.classList.remove('some');},450);
+}
+$('legOn').onchange=()=>{legAtual=-2;legendar();};
+/* SOM DE CONCENTRAÇÃO: sino tibetano e zumbido grave sintetizados na hora (Web Audio), sem arquivo de fora.
+   Sino = parciais inarmônicas de uma tigela (1; 2,71; 5,15; 8,1) com batimento lento e decaimento longo. Zumbido = 136,1 Hz (om) + oitava. */
+const Som=(()=>{let ctx=null,mestre=null,drone=[],tSino=null,ligado=false;
+  const vol=()=>(+$('somVol').value)/100;
+  function base(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();mestre=ctx.createGain();mestre.connect(ctx.destination);}mestre.gain.value=vol()*0.6;if(ctx.state==='suspended')ctx.resume();}
+  function sino(){base();const f=196,agora=ctx.currentTime;
+    [[1,1,13],[2.71,.5,9],[5.15,.25,6],[8.1,.12,4]].forEach(([m,a,dec],j)=>{[0,1.6+j*.4].forEach(bat=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f*m+bat;
+      g.gain.setValueAtTime(0,agora);g.gain.linearRampToValueAtTime(a*0.18,agora+0.02);g.gain.exponentialRampToValueAtTime(0.0001,agora+dec);o.connect(g);g.connect(mestre);o.start(agora);o.stop(agora+dec+0.1);});});
+    window.Aula&&Aula.missao('ouviu');}
+  function ligarDrone(){base();if(drone.length)return;[[136.1,.08],[272.2,.03],[136.6,.05]].forEach(([f,a])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;
+      g.gain.setValueAtTime(0,ctx.currentTime);g.gain.linearRampToValueAtTime(a,ctx.currentTime+4);o.connect(g);g.connect(mestre);o.start();drone.push([o,g]);});}
+  function pararDrone(){drone.forEach(([o,g])=>{try{g.gain.linearRampToValueAtTime(0,ctx.currentTime+1.5);o.stop(ctx.currentTime+1.6);}catch(e){}});drone=[];}
+  function ligar(){const m=$('somFundo').value;ligado=true;try{localStorage.setItem('feitico_som',m);}catch(e){}if(m==='nada'){desligar();return;}base();
+    if(m==='sino'||m==='ambos'){clearInterval(tSino);sino();tSino=setInterval(()=>{if(ligado)sino();},20000);}else clearInterval(tSino);
+    if(m==='zumbido'||m==='ambos')ligarDrone();else pararDrone();}
+  function desligar(){ligado=false;clearInterval(tSino);if(ctx)pararDrone();}
+  $('somVol').oninput=()=>{if(mestre)mestre.gain.value=vol()*0.6;};
+  $('somFundo').onchange=()=>{if(!$('player').paused)ligar();};
+  $('somTeste').onclick=()=>{sino();};
+  try{const g=localStorage.getItem('feitico_som');if(g)$('somFundo').value=g;}catch(e){}
+  return {ligar,desligar,sino,ativo:()=>ligado};})();
+function escolher(){
+  atual=BIB.find(x=>x.id===$('item').value);if(!atual)return;
+  pratica=null;encerrou=false;marcas=[];$('marcasLog').textContent='';
+  const pt=atual.pistas||{};F().pause();F().removeAttribute('src');F().dataset.on='0';
+  if(pt.voz&&pt.fundo){$('player').src='/audio/'+encodeURIComponent(pt.voz);F().src='/audio/'+encodeURIComponent(pt.fundo);F().dataset.on='1';$('vols').style.display='block';
+    $('volNota').textContent='Voz e fundo são duas pistas: ajuste cada uma acima. O play, a pausa e o avanço do player comandam as duas.';}
+  else{$('player').src='/audio/'+encodeURIComponent(atual.arquivo);$('vols').style.display='none';$('volNota').textContent='Este áudio é anterior às pistas separadas e sai mixado. Gere de novo em "Revisar e gerar" para ter voz e fundo à parte.';}
+  $('volVoz').value=1;$('volFundo').value=1;$('player').volume=1;F().volume=1;
+  montarLegendas();
+  carregarAnexo();
+  const bin=['theta','delta','templo','alfa_iso'].includes(atual.fundo);
+  $('avisos').innerHTML=(bin?'<div class="aviso">Este áudio tem batida binaural ou pulso de fundo: use fones de ouvido (alfa isocrônico funciona em caixa de som).</div>':'')+
+    '<div class="aviso">Não ouça dirigindo, operando máquina ou em lugar onde você precise ficar alerta.</div>';
+}
+(async()=>{
+  const e=await (await fetch('/api/estado')).json();BIB=e.biblioteca.slice().reverse();
+  $('item').innerHTML=BIB.map(x=>`<option value="${x.id}">${esc(x.titulo)} — ${esc(x.categoria)} (${Math.round(x.duracao_s/60)} min)</option>`).join('');
+  const q=new URLSearchParams(location.search).get('item');if(q)$('item').value=q;
+  $('item').onchange=escolher;escolher();
+  if(new URLSearchParams(location.search).get('demo_terra'))setTimeout(voltarAoCorpo,1200);
+})();
+</script></body></html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feitiço Guiado · Vozes</title><link rel="stylesheet" href="/static/feitico_v2.css">
+<style>.ab{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ab .cx{background:var(--painel2)}.ab h3{color:var(--ambar2);margin-bottom:6px}
+.pron input{width:100%}.pron td{padding:3px 6px}</style></head><body>
+<script src="/static/nav.js"></script>
+<div class="pagina">
+ <div class="cx" style="margin-bottom:16px"><h2>As vozes do HIPNO·LAB</h2>
+  <div class="suave">Clique em Ouvir para escutar cada voz lendo a frase abaixo. As vozes do Windows e Piper tocam na hora; as neurais (XTTS) tocam primeiro com a reserva do Windows do mesmo gênero e trocam sozinhas para a neural quando a placa de vídeo ficar livre (respeitando a vaga pesada).</div>
+  <div id="listaVozes" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;margin-top:10px"></div></div>
+ <div class="cx"><h2>Teste às cegas: qual voz soa melhor?</h2>
+  <div class="suave">Duas vozes lêem a mesma frase, sem nome. Você escolhe. Só depois do voto aparecem os nomes. O voto vira feedback seu (origem: douglas_feedback).</div>
+  <label class="c">Frase</label><input id="frase">
+  <label class="suave"><input type="checkbox" id="xtts" style="width:auto"> incluir as vozes neurais (XTTS): usam a placa de vídeo e podem esperar a vez</label>
+  <div style="margin:10px 0"><button class="btn ambar" id="novo">Novo par</button> <span class="suave" id="estado"></span></div>
+  <div class="ab" id="ab" style="display:none">
+   <div class="cx"><h3>Voz A</h3><audio id="aA" controls style="width:100%"></audio></div>
+   <div class="cx"><h3>Voz B</h3><audio id="aB" controls style="width:100%"></audio></div>
+  </div>
+  <div id="votar" style="display:none;margin-top:10px"><button class="btn" data-e="A">Prefiro A</button> <button class="btn" data-e="empate">Empate</button> <button class="btn" data-e="B">Prefiro B</button></div>
+  <div id="revela" class="suave" style="margin-top:8px"></div></div>
+ <div class="grade2" style="margin-top:16px">
+  <div class="cx"><h2>Ranking dos seus votos</h2><table class="t"><thead><tr><th>Voz</th><th>Vitórias</th><th>Derrotas</th><th>Empates</th><th>N</th><th>Taxa</th></tr></thead><tbody id="rk"></tbody></table>
+   <div class="suave">A taxa só aparece com 5 ou mais votos; o N sempre aparece.</div></div>
+  <div class="cx pron"><h2>Dicionário de pronúncia</h2>
+   <div class="suave">A voz lê a grafia da direita; a tela e o texto guardado ficam com a palavra original. Escreva como se fala (ex.: nome → grafia silabada). Ouça no teste acima antes de confiar.</div>
+   <table class="t"><tbody id="pr"></tbody></table>
+   <div style="margin-top:8px"><button class="btn" id="mais">+ linha</button> <button class="btn ambar" id="salvarPr">Salvar</button> <span class="suave" id="prMsg"></span></div>
+   <div class="suave" style="margin-top:8px">Sugeridas: <span id="sug"></span></div></div>
+ </div>
+ <div class="cx" style="margin-top:16px"><h2>Licença por voz</h2><table class="t"><thead><tr><th>Voz</th><th>Tipo</th><th>Licença (como a pesquisa leu)</th><th>Aviso</th></tr></thead><tbody id="lic"></tbody></table></div>
+</div>
+<script>
+(async()=>{const d=await (await fetch('/api/v2/vozes')).json();const L=document.getElementById('listaVozes');
+ const e2=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ L.innerHTML=d.vozes.map(v=>`<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>${e2(v.rotulo.split(' - ')[0])}</b><br><span class="suave">${e2(v.tipo)}${v.ranking&&v.ranking.n?' · '+v.ranking.n+' votos':''}</span></div><button class="btn ouvirVoz" data-v="${e2(v.id)}" data-dica="Ouvir ${e2(v.rotulo)}">▶ Ouvir</button></div>`).join('');
+ L.querySelectorAll('.ouvirVoz').forEach(b=>b.onclick=()=>Guia.falar({texto:document.getElementById('frase').value||d.frase,genero:b.dataset.v},b));
+})();
+</script>
+<div class="selo">Vozes neurais externas (XTTS/Coqui) só são chamadas pelo HIPNO·LAB; nenhum modelo é baixado dentro do Feitiço Guiado. Não vender nem distribuir áudio gerado com a XTTS.</div>
+<script>
+const $=id=>document.getElementById(id);const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let par=null, nomes={};
+async function get(u){return (await fetch(u)).json();}
+async function post(u,b){return (await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).json();}
+function linha(k,v){const tr=document.createElement('tr');tr.innerHTML=`<td><input value="${esc(k)}" placeholder="palavra"></td><td><input value="${esc(v)}" placeholder="como falar"></td>`;$('pr').appendChild(tr);}
+async function carregar(){
+  const d=await get('/api/v2/vozes');$('frase').value=$('frase').value||d.frase;
+  d.vozes.forEach(v=>nomes[v.id]=v.rotulo);
+  $('lic').innerHTML=d.vozes.map(v=>`<tr><td>${esc(v.rotulo)}</td><td>${v.tipo}</td><td>${esc(v.licenca.licenca)}</td><td class="suave">${esc(v.licenca.aviso)}</td></tr>`).join('');
+  const rk=d.vozes.filter(v=>v.ranking).sort((a,b)=>(b.ranking.taxa??-1)-(a.ranking.taxa??-1));
+  $('rk').innerHTML=rk.length?rk.map(v=>`<tr><td>${esc(v.rotulo)}</td><td>${v.ranking.vitorias}</td><td>${v.ranking.derrotas}</td><td>${v.ranking.empates}</td><td>${v.ranking.n}</td><td>${v.ranking.taxa==null?'—':Math.round(v.ranking.taxa*100)+'%'}</td></tr>`).join(''):'<tr><td colspan="6" class="suave">Nenhum voto ainda.</td></tr>';
+  $('pr').innerHTML='';Object.entries(d.pronuncia).forEach(([k,v])=>linha(k,v));if(!Object.keys(d.pronuncia).length)linha('','');
+  $('sug').innerHTML=d.sugeridas.map(s=>`<span class="chip" data-s="${s}">${s}</span>`).join(' ');
+  document.querySelectorAll('#sug .chip').forEach(c=>c.onclick=()=>linha(c.dataset.s,''));
+}
+$('mais').onclick=()=>linha('','');
+$('salvarPr').onclick=async()=>{const o={};document.querySelectorAll('#pr tr').forEach(tr=>{const i=tr.querySelectorAll('input');if(i[0].value.trim()&&i[1].value.trim())o[i[0].value.trim()]=i[1].value.trim();});
+  const r=await post('/api/v2/pronuncia',{pronuncia:o});$('prMsg').textContent=r.ok?'Salvo ('+Object.keys(r.pronuncia).length+' palavras).':r.erro;};
+async function esperar(id,el){for(let i=0;i<400;i++){const s=await get('/api/v2/amostra/'+id);if(s.estado==='pronta'){el.src='/api/v2/amostra/'+id+'/audio';return true;}if(s.estado==='erro'){$('estado').textContent='Falhou: '+s.erro;return false;}$('estado').textContent=s.xtts?'Voz neural esperando a placa de vídeo…':'Gerando as amostras…';await new Promise(r=>setTimeout(r,1500));}return false;}
+$('novo').onclick=async()=>{
+  $('revela').textContent='';$('votar').style.display='none';$('ab').style.display='none';$('estado').textContent='Sorteando…';
+  const r=await post('/api/v2/ab/novo',{frase:$('frase').value,com_xtts:$('xtts').checked});par=r.par;
+  const ok=await Promise.all([esperar(r.amostraA,$('aA')),esperar(r.amostraB,$('aB'))]);
+  if(ok[0]&&ok[1]){$('estado').textContent='Ouça as duas e escolha.';$('ab').style.display='grid';$('votar').style.display='block';}
+};
+document.querySelectorAll('#votar .btn').forEach(b=>b.onclick=async()=>{
+  const r=await post('/api/v2/ab/voto',{par,escolha:b.dataset.e});if(!r.ok){$('revela').textContent=r.erro;return;}
+  $('votar').style.display='none';$('revela').innerHTML=`Voto salvo. A era <b>${esc(nomes[r.A])}</b>; B era <b>${esc(nomes[r.B])}</b>.`;carregar();
+});
+carregar();
+</script></body></html>

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feitiço Guiado</title>
+<style>
+:root{
+  --fundo:#0d0a14; --painel:#16111f; --painel2:#1e1729; --linha:#2e2440;
+  --texto:#e9e2f2; --suave:#a69bb8; --ouro:#d6b46a; --ouro2:#f0d89a; --roxo:#8f6ad6; --erro:#e07a7a; --ok:#7ec99a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#2a1a44 0,transparent 60%),var(--fundo);color:var(--texto);
+  font:15px/1.5 "Segoe UI",system-ui,sans-serif;min-height:100vh}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:normal;letter-spacing:.02em;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:14px;padding:18px 24px;border-bottom:1px solid var(--linha)}
+header h1{font-size:26px;color:var(--ouro2)}
+header .sub{color:var(--suave);font-size:13px}
+header .esp{flex:1}
+.btn{background:var(--painel2);border:1px solid var(--linha);border-radius:8px;padding:8px 14px;cursor:pointer}
+.btn:hover{border-color:var(--ouro)}
+.btn.ouro{background:linear-gradient(180deg,#e2c27c,#b8924a);color:#1a1208;border:0;font-weight:600}
+.btn.ouro:hover{filter:brightness(1.08)}
+main{display:grid;grid-template-columns:230px 1fr;gap:0;min-height:calc(100vh - 70px)}
+nav{border-right:1px solid var(--linha);padding:16px 10px}
+nav .cat{display:flex;justify-content:space-between;padding:8px 12px;border-radius:8px;cursor:pointer;color:var(--suave)}
+nav .cat:hover{background:var(--painel)}
+nav .cat.ativa{background:var(--painel2);color:var(--ouro2)}
+nav .cat span:last-child{font-size:12px;opacity:.7}
+section.conteudo{padding:20px 24px;max-width:1100px}
+.busca{width:100%;background:var(--painel);border:1px solid var(--linha);border-radius:8px;padding:10px 12px;margin-bottom:16px}
+.item{background:var(--painel);border:1px solid var(--linha);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.item .topo{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.item h3{font-size:18px;color:var(--ouro2)}
+.etq{font-size:12px;color:var(--suave);border:1px solid var(--linha);border-radius:99px;padding:1px 9px}
+.item audio{width:100%;margin-top:10px;filter:invert(.88) hue-rotate(200deg)}
+.item .acoes{display:flex;gap:8px;margin-top:8px}
+.item .acoes .btn{padding:4px 10px;font-size:13px}
+.item pre{white-space:pre-wrap;font-family:Georgia,serif;color:var(--suave);background:var(--painel2);padding:12px;border-radius:8px;display:none;max-height:340px;overflow:auto}
+.item.aberto pre{display:block}
+.vazio{color:var(--suave);padding:40px 0;text-align:center}
+.trabalhos{margin-bottom:16px}
+.trab{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--suave);padding:6px 10px;border-left:3px solid var(--roxo);background:var(--painel);margin-bottom:6px;border-radius:0 8px 8px 0}
+.trab.pronto{border-color:var(--ok)} .trab.erro{border-color:var(--erro);color:var(--erro)}
+.trab b{color:var(--texto)}
+/* painel de criação */
+.veu{position:fixed;inset:0;background:#0008;display:none;align-items:flex-start;justify-content:center;padding:30px 16px;overflow:auto;z-index:5}
+.veu.ativo{display:flex}
+.form{background:var(--painel);border:1px solid var(--ouro);border-radius:14px;padding:20px 22px;width:min(860px,100%)}
+.form h2{color:var(--ouro2);margin-bottom:12px}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:13px;color:var(--suave);margin-bottom:4px}
+.campo input,.campo select,.campo textarea{width:100%;background:var(--painel2);border:1px solid var(--linha);border-radius:8px;padding:9px 10px}
+.campo textarea{min-height:300px;font-family:Georgia,serif;line-height:1.6}
+.dica{font-size:12px;color:var(--suave);margin:6px 0 0}
+.dica code{color:var(--ouro2)}
+.rodape{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;align-items:center}
+.rodape .info{flex:1;font-size:12px;color:var(--suave)}
+a.btn{color:var(--texto);text-decoration:none;display:inline-block}
+nav{scrollbar-color:var(--linha) transparent}
+@media (max-width:760px){main{grid-template-columns:1fr;align-content:start} nav{border-right:0;border-bottom:1px solid var(--linha);display:flex;overflow-x:auto;align-items:center;gap:4px;padding:8px}
+  nav .cat{white-space:nowrap;flex:0 0 auto;gap:6px} .grade{grid-template-columns:1fr} header{flex-wrap:wrap} section.conteudo{padding:16px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>✦ Feitiço Guiado</h1>
+    <div class="sub">biblioteca de áudios guiados · rituais, meditações e visualizações</div>
+  </div>
+  <div class="esp"></div>
+  <button class="btn ouro" id="novo">✦ Novo áudio guiado</button>
+</header>
+<main>
+  <nav id="cats"></nav>
+  <section class="conteudo">
+    <div class="trabalhos" id="trabalhos"></div>
+    <input class="busca" id="busca" placeholder="Procurar na biblioteca (título ou texto)…">
+    <div id="lista"></div>
+  </section>
+</main>
+
+<div class="veu" id="veu">
+  <div class="form">
+    <h2>Novo áudio guiado</h2>
+    <div class="grade">
+      <div class="campo"><label>Título</label><input id="f_titulo" placeholder="Ex.: Círculo de proteção ao anoitecer"></div>
+      <div class="campo"><label>Categoria (escolha ou escreva uma nova)</label><input id="f_cat" list="lista_cats" placeholder="Proteção"><datalist id="lista_cats"></datalist></div>
+      <div class="campo"><label>Voz</label><select id="f_voz"></select></div>
+      <div class="campo"><label>Fundo sonoro</label><select id="f_fundo"></select></div>
+      <div class="campo"><label>Velocidade da fala: <span id="v_vel">118</span> palavras/min</label><input id="f_vel" type="range" min="90" max="160" value="118"></div>
+      <div class="campo"><label>Pausa entre parágrafos: <span id="v_pausa">2.5</span> s</label><input id="f_pausa" type="range" min="1" max="8" step="0.5" value="2.5"></div>
+    </div>
+    <div class="campo" style="margin-top:12px">
+      <label>Texto guiado</label>
+      <textarea id="f_texto" placeholder="Feche os olhos devagar...&#10;&#10;Respire fundo [pausa 3] e solte o ar pela boca.&#10;&#10;[pausa 15]&#10;&#10;Agora imagine uma luz {dourada} acima da sua cabeça..."></textarea>
+      <p class="dica">Linha em branco = nova fala · <code>...</code> = pausa curta · <code>[pausa 5]</code> = 5 segundos · <code>[pausa 20]</code> sozinho num parágrafo = silêncio para visualizar · <code>{palavra}</code> = falada mais lenta e grave</p>
+    </div>
+    <div class="rodape">
+      <div class="info" id="f_info"></div>
+      <button class="btn" id="cancelar">Cancelar</button>
+      <button class="btn ouro" id="gerar">Gerar áudio</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let E = {biblioteca:[],categorias:[],vozes:[],fundos:{},trabalhos:[]}, catAtiva = "Todas", aberto = new Set();
+const $ = s => document.querySelector(s);
+const esc = s => (s||"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mmss = s => `${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}`;
+
+async function carregar(){
+  try{ E = await (await fetch("/api/estado")).json(); }catch(e){ return; }
+  desenharCats(); desenharTrab(); desenharLista(); preencherForm();
+}
+function desenharCats(){
+  const cont = {}; E.biblioteca.forEach(i => cont[i.categoria]=(cont[i.categoria]||0)+1);
+  const cats = ["Todas", ...E.categorias.filter(c => cont[c]), ...E.categorias.filter(c => !cont[c])];
+  $("#cats").innerHTML = cats.map(c => `<div class="cat ${c===catAtiva?"ativa":""}" data-c="${esc(c)}"><span>${esc(c)}</span><span>${c==="Todas"?E.biblioteca.length:(cont[c]||"")}</span></div>`).join("");
+  document.querySelectorAll(".cat").forEach(d => d.onclick = () => { catAtiva = d.dataset.c; desenharCats(); desenharLista(); });
+}
+function desenharTrab(){
+  const ativos = E.trabalhos.filter(t => t.estado!=="pronto" || (Date.now()-(t._visto||Date.now()))<1);
+  $("#trabalhos").innerHTML = E.trabalhos.slice(0,6).map(t =>
+    `<div class="trab ${t.estado==="pronto"?"pronto":t.estado==="erro"?"erro":""}"><b>${esc(t.titulo)}</b> — ${esc(t.estado)}: ${esc(t.msg||"")}</div>`).join("");
+}
+function desenharLista(){
+  const q = ($("#busca").value||"").toLowerCase();
+  const itens = E.biblioteca.filter(i => (catAtiva==="Todas"||i.categoria===catAtiva) && (!q || (i.titulo+" "+i.texto).toLowerCase().includes(q))).reverse();
+  if(!itens.length){ $("#lista").innerHTML = `<div class="vazio">Nada aqui ainda. Clique em <b>✦ Novo áudio guiado</b> para criar.</div>`; return; }
+  const tocando = [...document.querySelectorAll("audio")].find(a => !a.paused);
+  if(tocando) return; // não redesenha enquanto toca
+  $("#lista").innerHTML = itens.map(i => `
+    <div class="item ${aberto.has(i.id)?"aberto":""}" data-id="${esc(i.id)}">
+      <div class="topo"><h3>${esc(i.titulo)}</h3><span class="etq">${esc(i.categoria)}</span>
+        <span class="etq">${mmss(i.duracao_s)}</span><span class="etq">${esc((E.fundos[i.fundo]||i.fundo).split(":")[0])}</span></div>
+      <audio controls preload="none" src="/audio/${encodeURIComponent(i.arquivo)}"></audio>
+      <div class="acoes">
+        <button class="btn" data-a="texto">Ver texto</button>
+        <button class="btn" data-a="refazer">Refazer com outra voz</button>
+        <a class="btn" href="/audio/${encodeURIComponent(i.arquivo)}" download>Baixar</a>
+        <button class="btn" data-a="mover">Mudar categoria</button>
+        <button class="btn" data-a="remover">Tirar da biblioteca</button>
+      </div>
+      <pre>${esc(i.texto)}\n\n— voz: ${esc(i.voz_usada||i.voz)} · criado ${esc(i.criado)}</pre>
+    </div>`).join("");
+  document.querySelectorAll(".item button").forEach(b => b.onclick = () => acao(b.closest(".item").dataset.id, b.dataset.a));
+}
+async function acao(id, a){
+  const i = E.biblioteca.find(x => x.id===id); if(!i) return;
+  if(a==="texto"){ aberto.has(id)?aberto.delete(id):aberto.add(id); desenharLista(); }
+  if(a==="refazer"){ abrir(i); }
+  if(a==="mover"){ const c = prompt("Nova categoria:", i.categoria); if(c){ await post("/api/editar",{id, categoria:c}); carregar(); } }
+  if(a==="remover"){ if(confirm(`Tirar "${i.titulo}" da biblioteca? (o arquivo vai para a pasta removidos)`)){ await post("/api/remover",{id}); carregar(); } }
+}
+function preencherForm(){
+  $("#lista_cats").innerHTML = E.categorias.map(c => `<option value="${esc(c)}">`).join("");
+  if(!$("#f_voz").options.length){
+    $("#f_voz").innerHTML = E.vozes.map(v => `<option value="${v.id}">${esc(v.rotulo)}</option>`).join("");
+    $("#f_voz").value = E.vozes.some(v=>v.id==="xtts_ana") ? "xtts_ana" : "feminina_suave";
+    $("#f_fundo").innerHTML = Object.entries(E.fundos).map(([k,v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+    $("#f_fundo").value = "theta";
+  }
+}
+function abrir(base){
+  $("#f_titulo").value = base ? base.titulo : ""; $("#f_cat").value = base ? base.categoria : (catAtiva!=="Todas"?catAtiva:"");
+  $("#f_texto").value = base ? base.texto : "";
+  if(base){ $("#f_fundo").value = base.fundo; $("#f_vel").value = base.velocidade; $("#f_pausa").value = base.pausa_entre; }
+  $("#v_vel").textContent = $("#f_vel").value; $("#v_pausa").textContent = $("#f_pausa").value;
+  $("#f_info").textContent = ""; $("#veu").classList.add("ativo"); $("#f_titulo").focus();
+}
+async function post(u, d){ const r = await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}); return r.json(); }
+$("#novo").onclick = () => abrir(null);
+$("#cancelar").onclick = () => $("#veu").classList.remove("ativo");
+$("#f_vel").oninput = e => $("#v_vel").textContent = e.target.value;
+$("#f_pausa").oninput = e => $("#v_pausa").textContent = e.target.value;
+$("#busca").oninput = desenharLista;
+$("#gerar").onclick = async () => {
+  const d = {titulo:$("#f_titulo").value, categoria:$("#f_cat").value, voz:$("#f_voz").value, fundo:$("#f_fundo").value,
+             velocidade:+$("#f_vel").value, pausa_entre:+$("#f_pausa").value, texto:$("#f_texto").value};
+  if(!d.texto.trim()){ $("#f_info").textContent = "Escreva o texto guiado."; return; }
+  const r = await post("/api/criar", d);
+  if(r.erro){ $("#f_info").textContent = r.erro; return; }
+  $("#veu").classList.remove("ativo"); carregar();
+};
+carregar(); setInterval(carregar, 3000);
+</script>
+</body>
+</html>

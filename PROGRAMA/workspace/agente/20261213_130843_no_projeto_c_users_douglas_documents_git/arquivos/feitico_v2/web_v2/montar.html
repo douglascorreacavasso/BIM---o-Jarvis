@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feitiço Guiado · Montar</title><link rel="stylesheet" href="/static/feitico_v2.css">
+<style>
+.trilho{display:flex;gap:6px;margin:8px 0}
+.trilho div{flex:1;border-radius:8px;padding:8px 10px;background:var(--painel2);border:1px solid var(--linha);font-size:13px;min-height:58px}
+.trilho .e{border-top:4px solid var(--fala)} .trilho .n{border-top:4px solid var(--cmd)} .trilho .s{border-top:4px solid var(--pausa)}
+.lista{max-height:520px;overflow:auto}
+#previa{white-space:pre-wrap;font-family:Georgia,serif;background:var(--painel2);border-radius:8px;padding:12px;max-height:340px;overflow:auto;color:var(--texto)}
+</style></head><body>
+<script src="/static/nav.js"></script>
+<div class="pagina">
+ <div class="cx" style="margin-bottom:16px">
+  <h2>Montar feitiço</h2>
+  <div class="suave">Todo ritual é <b>entrada → núcleo → saída</b>. Escolha uma opção de cada coluna, preencha o alvo, a frase e a imagem, e confira o resultado. Nada é gerado aqui: o texto vai para "Revisar e gerar".</div>
+  <div class="trilho" id="trilho"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+   <button class="btn" id="sugerir">Sugerir pelo grafo</button>
+   <label class="suave"><input type="checkbox" id="sono" style="width:auto"> áudio de sono (saída de dormir)</label>
+   <span class="suave" id="motivo"></span>
+  </div>
+ </div>
+ <div class="grade3">
+  <div class="cx"><h2>1 · Entrada</h2><div class="lista" id="entradas"></div></div>
+  <div class="cx"><h2>2 · Núcleo (técnica)</h2>
+   <input id="busca" placeholder="Buscar técnica…" style="margin-bottom:8px">
+   <div class="lista" id="nucleos"></div></div>
+  <div class="cx"><h2>3 · Saída</h2><div class="lista" id="saidas"></div></div>
+ </div>
+ <div class="grade2" style="margin-top:16px">
+  <div class="cx"><h2>Preencher as marcas do núcleo</h2>
+   <label class="c">Pronto para usar (intenção da biblioteca)</label><select id="intencao"><option value="">— escrever do meu jeito —</option></select>
+   <label class="c">«ALVO» — o que você quer</label><input id="alvo" placeholder="ex.: coragem para falar na reunião">
+   <label class="c">«FRASE» — frase de poder</label><input id="frase" placeholder="ex.: Eu tenho coragem de sobra.">
+   <label class="c">«IMAGEM» — a cena</label><textarea id="imagem" rows="3" placeholder="ex.: Você vê a sala, a mesa, e você falando com calma."></textarea>
+   <div id="anexoMontar" class="cx" style="margin:10px 0;background:var(--painel2)" data-dica="Sigilo, ponto (estudo) ou gráfico de radiestesia das Mesas do Laboratório, que vai junto com este feitiço"><b>Sigilo ou gráfico (opcional)</b> <span class="suave" id="anexoNome">nenhum escolhido</span>
+    <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="/mesas">Escolher nas Mesas</a><button class="btn mini" id="anexoTirar" type="button">tirar</button></div></div>
+   <label class="c">Título</label><input id="titulo" placeholder="Nome do áudio">
+   <label class="c">Categoria</label><select id="categoria"></select>
+   <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn" id="montar">Montar e conferir</button>
+    <button class="btn" id="rascunho">Guardar rascunho</button>
+    <button class="btn" id="abrirR">Abrir rascunho</button>
+   </div>
+   <div class="suave" style="margin-top:8px">Trocar uma escolha ou o alvo e montar de novo é imediato: nada é regerado em áudio.</div>
+  </div>
+  <div class="cx"><h2>Resultado</h2><div id="conf"></div><div id="previa"></div>
+   <div style="margin-top:12px"><button class="btn ambar" id="enviar" disabled>Enviar para Revisar e gerar</button></div></div>
+ </div>
+</div>
+<div class="selo" id="selo"></div>
+<script>
+const $=id=>document.getElementById(id);
+let TJ=null, escolha={entrada:null,nucleo:null,saida:null}, ultimo=null;
+const esc=s=>(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+async function get(u){return (await fetch(u)).json();}
+async function post(u,b){return (await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).json();}
+function min(s){return (s/60).toFixed(1)+' min';}
+function trilho(){
+  const e=TJ.entradas.find(x=>x.id===escolha.entrada), n=TJ.nucleos.find(x=>x.id===escolha.nucleo), s=[...TJ.saidas,...TJ.sono].find(x=>x.id===escolha.saida);
+  $('trilho').innerHTML=`<div class="e"><b>Entrada</b><br>${e?min(e.duracao_s)+' · '+e.id:'—'}</div><div class="n"><b>Núcleo</b><br>${n?esc(n.tecnica).slice(0,60)+' · '+min(n.duracao_s):'—'}</div><div class="s"><b>Saída</b><br>${s?min(s.duracao_s)+' · '+s.id:'—'}</div>`;
+}
+function selo(x){return x.peso!=null?` · peso ${x.peso>0?'+':''}${x.peso.toFixed(2)} (N=${x.n})`:(x.n?` · N=${x.n}, sem tendência ainda`:'');}
+function desenhar(){
+  const card=(x,tipo)=>`<div class="item ${escolha[tipo]===x.id?'sel':''}" data-t="${tipo}" data-id="${x.id}"><b>${x.id}</b> <span class="suave">${min(x.duracao_s)}${selo(x)}</span><pre>${esc(x.texto.slice(0,260))}</pre><button class="btn">Usar</button></div>`;
+  $('entradas').innerHTML=TJ.entradas.map(x=>card(x,'entrada')).join('');
+  const sono=$('sono').checked;
+  $('saidas').innerHTML=(sono?TJ.sono:TJ.saidas).map(x=>card(x,'saida')).join('');
+  const q=$('busca').value.toLowerCase();
+  $('nucleos').innerHTML=TJ.nucleos.filter(n=>!q||(n.tecnica+n.fonte).toLowerCase().includes(q)).map(n=>`<div class="item ${escolha.nucleo===n.id?'sel':''}" data-t="nucleo" data-id="${n.id}"><b>${esc(n.tecnica)}</b><div class="suave">${esc(n.grupo)} · ${min(n.duracao_s)}${selo({peso:n.peso,n:n.n_praticas})}</div><div class="suave" style="font-size:12px">${esc(n.fonte).slice(0,110)}</div><button class="btn">Usar</button></div>`).join('');
+  document.querySelectorAll('.item .btn').forEach(b=>b.onclick=()=>{const it=b.closest('.item');escolha[it.dataset.t]=it.dataset.id;if(it.dataset.t==='nucleo')carregarIntencoes();desenhar();trilho();});
+  trilho();
+}
+function carregarIntencoes(){
+  const n=TJ.nucleos.find(x=>x.id===escolha.nucleo);
+  $('intencao').innerHTML='<option value="">— escrever do meu jeito —</option>'+(n?n.intencoes.map((i,k)=>`<option value="${k}">${esc(i.titulo)} (${esc(i.categoria)})</option>`).join(''):'');
+}
+$('intencao').onchange=()=>{const n=TJ.nucleos.find(x=>x.id===escolha.nucleo);const i=n&&n.intencoes[+$('intencao').value];if(!i)return;
+  $('alvo').value=i.alvo||'';$('frase').value=i.frase||'';$('imagem').value=i.imagem||'';$('titulo').value=i.titulo||'';if(i.categoria)$('categoria').value=i.categoria;};
+$('sono').onchange=()=>{escolha.saida=null;desenhar();};
+$('busca').oninput=desenhar;
+$('sugerir').onclick=async()=>{
+  const r=await get('/api/v2/sugerir?sono='+($('sono').checked?1:0));
+  escolha.entrada=r.entrada.id;escolha.saida=r.saida.id;
+  $('motivo').textContent='Entrada: '+r.entrada.motivo+' | Saída: '+r.saida.motivo;desenhar();
+};
+$('montar').onclick=async()=>{
+  if(!escolha.nucleo){$('conf').innerHTML='<div class="prob">Escolha um núcleo.</div>';return;}
+  const r=await post('/api/v2/montar',{entrada:escolha.entrada,nucleo:escolha.nucleo,saida:escolha.saida,alvo:$('alvo').value,frase:$('frase').value,imagem:$('imagem').value});
+  if(r.erro){$('conf').innerHTML=`<div class="prob">${esc(r.erro)}</div>`;return;}
+  ultimo=r;$('previa').textContent=r.texto;
+  $('conf').innerHTML=r.bloqueios.length?r.bloqueios.map(b=>`<div class="prob"><b>BLOQUEIA · ${b.codigo} · linha ${b.linha}</b>${esc(b.mensagem)}</div>`).join(''):`<div class="ok">Sem bloqueios · ${min(r.resumo.duracao_estimada_s)} estimados · fonte: ${esc(r.fonte).slice(0,90)}</div>`;
+  $('enviar').disabled=false;
+};
+$('enviar').onclick=()=>{sessionStorage.setItem('feitico_montar',JSON.stringify({texto:ultimo.texto,titulo:$('titulo').value,categoria:$('categoria').value,tecnica:ultimo.tecnica}));location.href='/revisar';};
+$('rascunho').onclick=()=>{localStorage.setItem('feitico_rascunho',JSON.stringify({escolha,alvo:$('alvo').value,frase:$('frase').value,imagem:$('imagem').value,titulo:$('titulo').value}));$('motivo').textContent='Rascunho guardado neste computador.';};
+$('abrirR').onclick=()=>{const r=JSON.parse(localStorage.getItem('feitico_rascunho')||'null');if(!r){$('motivo').textContent='Não há rascunho.';return;}
+  escolha=r.escolha;$('alvo').value=r.alvo;$('frase').value=r.frase;$('imagem').value=r.imagem;$('titulo').value=r.titulo;carregarIntencoes();desenhar();};
+(async()=>{TJ=await get('/api/v2/tijolos');const e=await get('/api/v2/estado');$('selo').textContent=e.selo;
+  $('categoria').innerHTML=e.categorias.map(c=>`<option>${esc(c)}</option>`).join('');desenhar();
+  const q=new URLSearchParams(location.search);if(q.get('demo')){escolha.entrada='tij.entrada.07';escolha.nucleo=TJ.nucleos[0].id;escolha.saida='tij.saida.05';carregarIntencoes();$('intencao').value='0';$('intencao').onchange();desenhar();await $('montar').onclick();}
+})();
+/* feitico_anexo (06/12/2026): o desenho escolhido nas Mesas vai junto com o feitiço */
+function anexoAtual(){try{return JSON.parse(sessionStorage.getItem('feitico_anexo')||'null');}catch(e){return null;}}
+function mostrarAnexo(){const a=anexoAtual();$('anexoNome').textContent=a?a.nome:'nenhum escolhido';}
+$('anexoTirar').onclick=()=>{sessionStorage.removeItem('feitico_anexo');mostrarAnexo();};mostrarAnexo();
+</script></body></html>

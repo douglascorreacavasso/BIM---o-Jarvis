@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feitiço Guiado · Configurações</title><link rel="stylesheet" href="/static/feitico_v2.css"></head><body>
+<script src="/static/nav.js"></script>
+<div class="pagina">
+ <div class="grade2">
+  <div class="cx"><h2>Som</h2>
+   <div class="suave">Valores usados na mixagem de cada áudio novo. Fora da faixa, o programa recusa.</div>
+   <div id="campos"></div>
+   <div style="margin-top:12px"><button class="btn ambar" id="salvar">Salvar</button> <button class="btn" id="padrao">Voltar ao padrão</button> <span id="msg" class="suave"></span></div></div>
+  <div>
+   <div class="cx"><h2>Segurança (sempre ligada)</h2>
+    <div class="ok">Aviso de cuidado em toda tela e no rodapé</div><div class="ok" style="margin-top:6px">Botão fixo "Voltar ao corpo agora" (Esc) na prática</div>
+    <div class="ok" style="margin-top:6px">Conferência que bloqueia antes de gerar</div><div class="ok" style="margin-top:6px">Selo "não vender" nas vozes XTTS (licença CPML)</div>
+    <div class="suave" style="margin-top:8px">Estas proteções não têm botão de desligar.</div></div>
+   <div class="cx" style="margin-top:16px"><h2>Motor de voz</h2><div id="motor" class="suave"></div></div>
+   <div class="cx" style="margin-top:16px"><h2>Lote noturno</h2><div id="lote" class="suave"></div></div>
+  </div>
+ </div>
+ <div class="grade2" style="margin-top:16px">
+  <div class="cx"><h2>Pastas</h2><table class="t"><tbody id="pastas"></tbody></table></div>
+  <div class="cx"><h2>Cópias</h2><div class="suave">Copia o catálogo, o diário, as configurações, as categorias, os votos e a pronúncia para uma pasta com a data.</div>
+   <div style="margin-top:10px"><button class="btn ambar" id="copia">Fazer cópia agora</button></div><div id="cm" class="suave" style="margin-top:8px"></div></div>
+ </div>
+</div>
+<div class="selo">Prática simbólica e de imaginação guiada; ferramenta de bem-estar, não substitui profissional.</div>
+<script>
+const $=id=>document.getElementById(id);const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ROT={alvo_lufs:'Volume final (LUFS)',teto_dbtp:'Teto do pico (dBTP)',ducking_db:'Queda do fundo quando a voz fala (dB)',ataque_ms:'Ducking: ataque (ms)',soltura_ms:'Ducking: soltura (ms)',fade_entrada_s:'Fade de entrada do fundo (s)',fade_saida_s:'Fade de saída (s)',velocidade:'Velocidade da fala (palavras/min)',pausa_entre:'Pausa entre falas (s)'};
+let PAD=null;
+async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});return r.json();}
+async function carregar(){
+  const d=await (await fetch('/api/v2/config')).json();PAD=PAD||d.config;
+  $('campos').innerHTML=Object.entries(d.faixas).map(([k,[lo,hi]])=>`<label class="c">${ROT[k]} <span class="suave">(${lo} a ${hi})</span></label><input data-k="${k}" type="number" step="any" value="${d.config[k]}">`).join('');
+  $('motor').innerHTML=`XTTS (neural, placa de vídeo): <b>${d.motor.xtts?'disponível':'indisponível'}</b><br>Piper (experimental): <b>${d.motor.piper?'disponível':'indisponível'}</b><br>Voz do Windows: <b>sempre</b><br>FFmpeg (MP3 e medidas): <b>${d.ffmpeg?'achado':'não achado'}</b>`;
+  const f=d.ficha_308;$('lote').innerHTML=`Os 308 áudios dos roteiros entram pela fila do executor (uma geração por vez, respeitando a trava de processo pesado), nunca por um processo próprio. Estado da ficha agora: <b>${esc(f.status||'—')}</b> — ${esc(f.motivo||'')}. Sem a placa livre o lote espera a trava.`;
+  $('pastas').innerHTML=Object.entries(d.pastas).map(([k,v])=>`<tr><td>${k}</td><td class="mono">${esc(v)}</td></tr>`).join('');
+}
+$('salvar').onclick=async()=>{const o={};document.querySelectorAll('#campos input').forEach(i=>o[i.dataset.k]=i.value);const r=await post('/api/v2/config',o);$('msg').textContent=r.ok?'Salvo.':r.erros.join('; ');carregar();};
+$('padrao').onclick=async()=>{const r=await post('/api/v2/config',{alvo_lufs:-16,teto_dbtp:-1,ducking_db:6,ataque_ms:80,soltura_ms:600,fade_entrada_s:2,fade_saida_s:5,velocidade:112,pausa_entre:3});$('msg').textContent=r.ok?'Padrão restaurado.':r.erros.join('; ');carregar();};
+$('copia').onclick=async()=>{const r=await post('/api/v2/copia',{});$('cm').textContent=r.ok?`Cópia feita (${r.arquivos} arquivos) em ${r.pasta}`:r.erro;};
+carregar();
+</script></body></html>
