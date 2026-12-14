@@ -24,3 +24,4 @@ jobs:
       - run: python PROGRAMA/test_fluxo_interno.py
       - run: node PROGRAMA/testes/teste_contexto_orbital.mjs
       - run: node PROGRAMA/testes/teste_audio_orbital.mjs
+      - run: node PROGRAMA/testes/teste_ndjson_orbital.mjs

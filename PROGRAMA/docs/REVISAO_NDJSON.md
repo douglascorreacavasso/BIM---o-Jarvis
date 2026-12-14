@@ -1,0 +1,2 @@
+# Robustez dos eventos da ponte
+A leitura usa decodificação UTF-8 incremental estrita, incluindo caracteres partidos entre pacotes, e limite de 16 Mi caracteres por registro. Recusa registros inválidos, duplicação de resultado e resultado sem indicador booleano de sucesso. Não repete pedidos automaticamente. O teste cobre fragmentação byte a byte, fechamento, tamanho e UTF-8 inválido. A análise sintática foi executada; a bateria Node integra o CI. Nenhum motor, voz ou modelo foi substituído.

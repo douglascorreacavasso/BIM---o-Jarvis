@@ -117,7 +117,7 @@
   setInterval(function(){if(ocupado)return;get('/api/ui/comando').then(function(r){if(r&&r.ok&&r.texto)enviar(r.texto)}).catch(function(){})},1000);
   function validarEventoInterno(anterior,e){
     if(!e||typeof e!=='object')throw Error('Evento inválido da ponte');
-    if(e.tipo==='resultado'){if(anterior<0||anterior===3||!e.resultado||typeof e.resultado!=='object'||Array.isArray(e.resultado))throw Error('Resultado inválido ou duplicado');if(e.etapas!==undefined&&(!Array.isArray(e.etapas)||e.etapas.length!==anterior+1||e.etapas.some(function(x,i){return x!==['pedido','plano','execucao'][i]})))throw Error('Resumo de etapas divergente');return 3}
+    if(e.tipo==='resultado'){if(anterior<0||anterior===3||!e.resultado||typeof e.resultado!=='object'||Array.isArray(e.resultado)||typeof e.resultado.ok!=='boolean')throw Error('Resultado inválido ou duplicado');if(e.etapas!==undefined&&(!Array.isArray(e.etapas)||e.etapas.length!==anterior+1||e.etapas.some(function(x,i){return x!==['pedido','plano','execucao'][i]})))throw Error('Resumo de etapas divergente');return 3}
     if(e.tipo!=='etapa'||anterior>=2||e.etapa!==['pedido','plano','execucao'][anterior+1]||typeof e.detalhe!=='string')throw Error('Evento interno fora de ordem');
     return anterior+1;
   }
@@ -131,13 +131,26 @@
       if(estados[i]==='nao-confirmado')li.querySelector('small').textContent='Não informada nesta rota';
     });
   }
+  // Leitura incremental: UTF-8 estrito, limites por registro e resultado único.
+  function criarLeitorNDJSON(aoEvento,limite=16*1024*1024){
+    var decoder=new TextDecoder('utf-8',{fatal:true}),pendente='',encerrado=false;
+    function linha(s){if(s.length>limite)throw Error('Registro da ponte excede o limite');if(s.trim())aoEvento(JSON.parse(s))}
+    return {receber:function(bytes,final=false){
+      if(encerrado)throw Error('Fluxo já encerrado');
+      pendente+=decoder.decode(bytes,{stream:!final});
+      var linhas=pendente.split('\n');pendente=linhas.pop();linhas.forEach(linha);
+      if(pendente.length>limite)throw Error('Registro da ponte excede o limite');
+      if(final){encerrado=true;linha(pendente);pendente=''}
+    }};
+  }
   async function postFluxo(obj){
     var res=await fetch(PONTE+'/api/conversa/texto/fluxo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)});
     if(!res.ok){var erro=await res.json();throw Error(erro.erro||'Ponte indisponível')}
     if(!res.body||!(res.headers.get('Content-Type')||'').includes('application/x-ndjson'))throw Error('Ponte sem fluxo compatível. Atualize o programa.');
-    var reader=res.body.getReader(),decoder=new TextDecoder(),pendente='',indice=-1,resultado=null;
-    function linha(s){if(!s.trim())return;var e=JSON.parse(s),ultimo=indice;indice=validarEventoInterno(indice,e);if(e.tipo==='resultado'){resultado=e.resultado;pintarEtapasNucleo(ultimo,true,resultado.ok===true);$('#fluxoInterno').textContent='Núcleo retornou'+(Number.isFinite(e.ms)?' · '+(e.ms/1000).toFixed(2)+' s':'');return}pintarEtapasNucleo(indice,false,false);var detalhe=e.detalhe+(Number.isFinite(e.ms)?' · '+(e.ms/1000).toFixed(2)+' s':'');document.querySelectorAll('#etapasNucleo li')[indice].querySelector('small').textContent=detalhe;$('#fluxoInterno').textContent=e.etapa.toUpperCase()+' · '+detalhe}
-    try{while(true){var r=await reader.read();pendente+=decoder.decode(r.value,{stream:!r.done});var linhas=pendente.split('\n');pendente=linhas.pop();linhas.forEach(linha);if(r.done)break}if(pendente.trim())linha(pendente);if(indice!==3)throw Error('Ponte encerrou sem resultado final');return resultado}catch(e){if(indice!==3)pintarEtapasNucleo(indice,true,false);throw e}finally{try{await reader.cancel()}catch(e){}}
+    var reader=res.body.getReader(),indice=-1,resultado=null;
+    function evento(e){var ultimo=indice;indice=validarEventoInterno(indice,e);if(e.tipo==='resultado'){resultado=e.resultado;pintarEtapasNucleo(ultimo,true,resultado.ok===true);$('#fluxoInterno').textContent='Núcleo retornou'+(Number.isFinite(e.ms)?' · '+(e.ms/1000).toFixed(2)+' s':'');return}pintarEtapasNucleo(indice,false,false);var detalhe=e.detalhe+(Number.isFinite(e.ms)?' · '+(e.ms/1000).toFixed(2)+' s':'');document.querySelectorAll('#etapasNucleo li')[indice].querySelector('small').textContent=detalhe;$('#fluxoInterno').textContent=e.etapa.toUpperCase()+' · '+detalhe}
+    var leitor=criarLeitorNDJSON(evento);
+    try{while(true){var r=await reader.read();leitor.receber(r.value,r.done);if(r.done)break}if(indice!==3)throw Error('Ponte encerrou sem resultado final');return resultado}catch(e){if(indice!==3)pintarEtapasNucleo(indice,true,false);throw e}finally{try{await reader.cancel()}catch(e){}}
   }
   async function enviar(texto){texto=String(texto||'').trim();if(!texto)return;
     /* 07/12: antes, uma mensagem escrita enquanto eu falava um aviso (agenda, Claude, conselho) era jogada fora calada. Agora ela espera a vez (até 60 s). */

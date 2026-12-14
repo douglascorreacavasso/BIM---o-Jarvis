@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const src=fs.readFileSync(new URL('../conversa_orbital/orbital.js',import.meta.url),'utf8');
+const criarLeitorNDJSON=Function(src.slice(src.indexOf('  function criarLeitorNDJSON'),src.indexOf('  async function postFluxo'))+';return criarLeitorNDJSON')();
+const enc=new TextEncoder(),dados=[],leitor=criarLeitorNDJSON(e=>dados.push(e));
+const bytes=enc.encode('{"texto":"ação 🌀"}\n{"ok":true}');
+for(const b of bytes)leitor.receber(Uint8Array.of(b));
+leitor.receber(undefined,true);assert.equal(dados.length,2);assert.equal(dados[0].texto,'ação 🌀');assert.equal(dados[1].ok,true);
+assert.throws(()=>leitor.receber(undefined,true));
+assert.throws(()=>criarLeitorNDJSON(()=>{},4).receber(enc.encode('12345')));
+assert.throws(()=>criarLeitorNDJSON(()=>{},4).receber(enc.encode('12345\n')));
+assert.throws(()=>criarLeitorNDJSON(()=>{}).receber(Uint8Array.of(255),true));
+assert.throws(()=>criarLeitorNDJSON(()=>{}).receber(enc.encode('{bad}'),true));
+console.log('8 verificações NDJSON aprovadas');
