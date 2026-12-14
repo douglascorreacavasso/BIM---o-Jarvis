@@ -307,7 +307,7 @@ def turno_inicio(texto, rota='conversa', modelo='', especialista='', ferramentas
                         nos.append(fid)
                     g.aresta(intn, fid, 'usa', 0.5)
                 for chave, valor, camada, rot in (('especialista_', especialista, 'especialistas', 'especialista: '),
-                                                  ('modelo_', modelo, 'modelos', 'modelo local: '),
+                                                  ('modelo_', modelo, 'modelos', 'modelo: '),
                                                   ('projeto_', projeto, 'projetos', 'projeto: ')):
                     v = _limpo(valor, ROTULO_MAX).strip()
                     if v and _norm(v):

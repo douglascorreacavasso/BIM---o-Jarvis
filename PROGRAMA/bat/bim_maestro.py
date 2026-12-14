@@ -278,17 +278,30 @@ def _medidas_modelo(dado, provedor, modelo, inicio):
             'tokens_por_s': round(saida / (ns / 1e9), 1) if ns and saida is not None else None}
 
 
-def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema=''):
+def selecionar_rota_modelo(modelo=None):
+    """Captura provedor e modelo juntos, antes de registrar e executar o turno."""
+    import bim_provedores
+    st = bim_provedores.status()
+    provedor = st.get('ativo', 'ollama')
+    escolhido = next((p.get('modelo') for p in st.get('provedores', [])
+                     if p.get('ativo')), None)
+    if provedor == 'ollama':
+        if modelo:
+            escolhido = modelo
+        elif modo() == 'profundo':
+            profundo = _config('modelo_profundo') or MODELO_PROFUNDO_PADRAO
+            if profundo in st.get('modelos_locais', []):
+                escolhido = profundo
+    return provedor, escolhido
+
+
+def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema='', rota_modelo=None):
     """ouvido = o que o doug falou (já transcrito por dentro). historico = [{'quem': 'doug'|'bim', 'fala': ...}].
     extra_sistema = instruções da habilidade escolhida (bim_habilidades.instrucoes), 18/11."""
     import bim_provedores
-    st_provedor = bim_provedores.status()
-    provedor_ativo = st_provedor.get('ativo', 'ollama')
-    externo = next((p for p in st_provedor.get('provedores', []) if p.get('ativo') and not p.get('local')), None)
-    # A conversa pode trazer um modelo local explícito; não o envie a um provedor externo.
-    modelo = (externo or {}).get('modelo') if provedor_ativo != 'ollama' else (modelo or modelo_da_conversa())
-    if not modelo and provedor_ativo == 'ollama':
-        return {'ok': False, 'erro': 'nenhum modelo local disponível no Ollama'}
+    provedor_ativo, modelo = rota_modelo if rota_modelo is not None else selecionar_rota_modelo(modelo)
+    if not modelo:
+        return {'ok': False, 'erro': 'nenhum modelo disponível para o provedor ' + provedor_ativo}
     msgs = [{'role': 'system', 'content': SISTEMA + (str(extra_sistema)[:3600] if extra_sistema else '')}]
     for h in (historico if isinstance(historico, list) else [])[-12:]:
         if not isinstance(h, dict) or h.get('quem') not in ('doug', 'bim') or not _texto_modelo(h.get('fala')):

@@ -59,6 +59,34 @@ class MaestroRobustez(unittest.TestCase):
         self.assertIsNone(externo["contexto_solicitado"])
         self.assertIsNone(local["tokens_entrada"])
 
+    def test_rota_externa_nao_usa_modelo_local(self):
+        status = {"ativo": "gemini", "provedores": [{"ativo": True, "modelo": "externo-teste"}]}
+        with patch.dict(sys.modules, {"bim_provedores": SimpleNamespace(status=lambda: status)}):
+            self.assertEqual(m.selecionar_rota_modelo("local"), ("gemini", "externo-teste"))
+
+    def test_rota_local_normal_e_profunda(self):
+        status = {"ativo": "ollama", "provedores": [{"ativo": True, "modelo": "normal"}],
+                  "modelos_locais": ["normal", "profundo"]}
+        with patch.dict(sys.modules, {"bim_provedores": SimpleNamespace(status=lambda: status)}), patch.object(m, "_config", return_value="profundo"), patch.object(m, "modo", return_value="profundo"):
+            self.assertEqual(m.selecionar_rota_modelo(), ("ollama", "profundo"))
+            status["modelos_locais"] = ["normal"]
+            self.assertEqual(m.selecionar_rota_modelo(), ("ollama", "normal"))
+            self.assertEqual(m.selecionar_rota_modelo("explicitado"), ("ollama", "explicitado"))
+
+    def test_rota_capturada_nao_rele_configuracao(self):
+        provedor = SimpleNamespace(status=Mock(side_effect=AssertionError("não reler")),
+                                   conversar=Mock(return_value='{"falas":[{"fala":"Resposta."}]}'))
+        with patch.dict(sys.modules, {"bim_provedores": provedor}), patch.object(m, "placa", return_value=[]):
+            r = m.pensar("Pergunta", rota_modelo=("gemini", "modelo-capturado"))
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["medidas"]["modelo"], "gemini · modelo-capturado")
+        self.assertEqual(provedor.conversar.call_args.kwargs["modelo"], "modelo-capturado")
+        provedor.status.assert_not_called()
+
+    def test_sem_modelo_nao_faz_chamada(self):
+        with patch.dict(sys.modules, {"bim_provedores": SimpleNamespace()}):
+            self.assertFalse(m.pensar("Pergunta", rota_modelo=("ollama", None))["ok"])
+
     def test_conteudo_ollama(self):
         for valor in (None, [], {"message": []}, {"message": {"content": 42}}):
             self.assertEqual(m._conteudo_ollama(valor), "")

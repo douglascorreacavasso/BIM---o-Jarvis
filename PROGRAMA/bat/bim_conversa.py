@@ -221,11 +221,10 @@ def _ouvir_e_pensar(wav_b64, historico=None, projeto='', tour_ativo=False, texto
         hab, extra = None, ''
     # 26/11: a conversa principal usa o modelo do MODO: gemma4 no normal, o 27B no profundo (com mais tempo de espera)
     import bim_fluxo
-    modelo_conv = bim_maestro.modelo_da_conversa() or modelo
+    rota_modelo = bim_maestro.selecionar_rota_modelo()
+    provedor_conv, modelo_conv = rota_modelo
+    rotulo_modelo = (provedor_conv + ' · ' + modelo_conv) if modelo_conv else ''
     profundo = bim_maestro.modo() == 'profundo'
-    ep = bim_gep.turno_inicio(texto, rota='conversa_voz_profunda' if profundo else 'conversa_voz', modelo=modelo_conv or '', especialista=(hab or {}).get('id', ''),
-                              ferramentas=['voz_entrada', 'conversa', 'voz_saida', 'imagens_tema'] + (['especialista'] if hab else []) + (['arquivo_local'] if acao_ctx else []),
-                              projeto=projeto)
     if acao_ctx:                           # leu um arquivo: a resposta sai do conteúdo lido, não do especialista
         hab, extra, lembranca = {'id': 'acao', 'nome': 'Ação no computador', 'por': 'ler_arquivo'}, acao_ctx, ''
     if pesquisa_ctx:                       # 07/12: pesquisou (internet ou dados): a resposta sai SÓ dos trechos achados
@@ -234,10 +233,22 @@ def _ouvir_e_pensar(wav_b64, historico=None, projeto='', tour_ativo=False, texto
         extra = bim_saber.contexto_fixo() + (extra or '')   # 07/12: o modelo sabe que tela tem e o que sabe fazer
     except Exception:
         pass
-    bim_fluxo.emitir("plano", "Rota de conversa definida; contexto e recursos preparados.")
-    bim_fluxo.emitir("execucao", "Maestro chamado para gerar a resposta.")
-    p = bim_maestro.pensar(texto, hist, modelo_conv, timeout=480 if profundo else 240, extra_sistema=(lembranca + extra)[:7200])
     avisos_registro = []
+    try:
+        ep = bim_gep.turno_inicio(texto, rota='conversa_voz_profunda' if profundo else 'conversa_voz',
+                                  modelo=rotulo_modelo, especialista=(hab or {}).get('id', ''),
+                                  ferramentas=['voz_entrada', 'conversa', 'voz_saida', 'imagens_tema'] + (['especialista'] if hab else []) + (['arquivo_local'] if acao_ctx else []),
+                                  projeto=projeto)
+        if not isinstance(ep, dict) or not ep.get('ok'):
+            ep = {}
+            avisos_registro.append('O grafo não confirmou o início do pedido.')
+    except Exception:
+        ep = {}
+        avisos_registro.append('O grafo não pôde registrar o início do pedido.')
+    bim_fluxo.emitir("plano", "Rota de conversa definida; contexto e recursos preparados.")
+    bim_fluxo.emitir("execucao", "Maestro chamado: " + (rotulo_modelo or "modelo indisponível"))
+    p = bim_maestro.pensar(texto, hist, timeout=480 if profundo else 240,
+                           extra_sistema=(lembranca + extra)[:7200], rota_modelo=rota_modelo)
     if _memoria_ligada() and p.get('falas'):
         try:
             bim_memoria.guardar(texto, p['falas'], projeto or 'geral')
@@ -245,7 +256,7 @@ def _ouvir_e_pensar(wav_b64, historico=None, projeto='', tour_ativo=False, texto
             avisos_registro.append('A resposta foi gerada, mas a memória não pôde registrá-la.')
     if ep.get('ok') and p.get('falas'):
         try:
-            registro = bim_gep.turno_resposta(ep['ep'], '\n'.join(f['fala'] for f in p['falas']), (p.get('medidas') or {}).get('modelo') or modelo_conv or '')
+            registro = bim_gep.turno_resposta(ep['ep'], '\n'.join(f['fala'] for f in p['falas']), (p.get('medidas') or {}).get('modelo') or rotulo_modelo)
             if not isinstance(registro, dict) or not registro.get('ok'):
                 avisos_registro.append('O grafo não confirmou o registro da resposta.')
         except Exception:
