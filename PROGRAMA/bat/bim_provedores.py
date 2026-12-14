@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
+from threading import RLock
 from pathlib import Path
 import urllib.error
 import urllib.parse
@@ -13,6 +15,7 @@ import bim_segredos
 
 PASTA = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "BIM"
 CONFIG = PASTA / "provedores_config.json"
+_CONFIG_LOCK = RLock()
 _OLLAMA_ENV = os.environ.get("OLLAMA_HOST", "").strip().rstrip("/")
 if _OLLAMA_ENV in ("", "0.0.0.0", "127.0.0.1", "localhost"):
     OLLAMA = "http://127.0.0.1:11434"
@@ -45,9 +48,19 @@ def _config() -> dict:
 
 def _salvar_config(c: dict) -> None:
     PASTA.mkdir(parents=True, exist_ok=True)
-    tmp = CONFIG.with_suffix(".tmp")
-    tmp.write_text(json.dumps(c, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(tmp, CONFIG)
+    # Cada gravação tem seu próprio arquivo temporário, no mesmo volume.
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=CONFIG.parent,
+                                         prefix=CONFIG.name + ".", suffix=".tmp", delete=False) as f:
+            tmp = Path(f.name)
+            json.dump(c, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, CONFIG)
+    finally:
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)
 
 
 def _nomes_modelos(dado: dict) -> list[str]:
@@ -128,18 +141,19 @@ def configurar(provedor: str, modelo: str = "", chave: str = "", remover_chave: 
     modelo = modelo.strip()
     if provedor == "ollama" and modelo and modelo not in _ollama_modelos():
         raise ValueError("modelo não encontrado no Ollama; confira a lista instalada")
-    if remover_chave and provedor != "ollama":
-        bim_segredos.remover(provedor)
-    elif chave and provedor != "ollama":
-        bim_segredos.salvar(provedor, chave)
-    c = _config()
-    if modelo.strip():
-        c["modelos"][provedor] = modelo.strip()
-    if ativar:
-        if provedor != "ollama" and not bim_segredos.configurado(provedor):
-            raise ValueError("adicione a chave antes de ativar este provedor")
-        c["ativo"] = provedor
-    _salvar_config(c)
+    with _CONFIG_LOCK:
+        if remover_chave and provedor != "ollama":
+            bim_segredos.remover(provedor)
+        elif chave and provedor != "ollama":
+            bim_segredos.salvar(provedor, chave)
+        c = _config()
+        if modelo.strip():
+            c["modelos"][provedor] = modelo.strip()
+        if ativar:
+            if provedor != "ollama" and not bim_segredos.configurado(provedor):
+                raise ValueError("adicione a chave antes de ativar este provedor")
+            c["ativo"] = provedor
+        _salvar_config(c)
     return status()
 
 

@@ -33,5 +33,34 @@ class ModelosDesktopTests(unittest.TestCase):
         self.assertEqual(p.escolher_modelo_local(nomes, "gemma4:latest", forçado="dolphin:latest"), "dolphin:latest")
         self.assertEqual(p.escolher_modelo_local([]), "")
 
+    def test_configuracao_concorrente_preserva_campos(self):
+        from concurrent.futures import ThreadPoolExecutor
+        with tempfile.TemporaryDirectory() as d:
+            pasta = Path(d)
+            with patch.object(p, "PASTA", pasta), patch.object(p, "CONFIG", pasta/"config.json"), patch.object(p, "_ollama_modelos", return_value=["local:latest"]), patch.object(p.bim_segredos, "configurado", return_value=False):
+                for i in range(20):
+                    with ThreadPoolExecutor(max_workers=2) as ex:
+                        a = ex.submit(p.configurar, "ollama", "local:latest", ativar=False)
+                        b = ex.submit(p.configurar, "openai", "modelo-" + str(i), ativar=False)
+                        a.result()
+                        b.result()
+                    c = p._config()
+                    self.assertEqual(c["modelos"]["ollama"], "local:latest")
+                    self.assertEqual(c["modelos"]["openai"], "modelo-" + str(i))
+                    self.assertEqual(c["ativo"], "ollama")
+                    self.assertEqual(list(pasta.glob("*.tmp")), [])
+
+    def test_falha_na_gravacao_preserva_config_anterior(self):
+        with tempfile.TemporaryDirectory() as d:
+            pasta = Path(d)
+            with patch.object(p, "PASTA", pasta), patch.object(p, "CONFIG", pasta/"config.json"):
+                original = p._config()
+                p._salvar_config(original)
+                with patch.object(p.os, "replace", side_effect=OSError("falha simulada")):
+                    with self.assertRaises(OSError):
+                        p._salvar_config({"ativo":"openai"})
+                self.assertEqual(p._config(), original)
+                self.assertEqual(list(pasta.glob("*.tmp")), [])
+
 if __name__ == "__main__":
     unittest.main()
