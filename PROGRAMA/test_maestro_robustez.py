@@ -52,6 +52,13 @@ class MaestroRobustez(unittest.TestCase):
         self.assertEqual(d["tokens_por_s"], 10)
         self.assertIsNone(d["carregar_s"])
 
+    def test_contexto_solicitado_nao_inventado(self):
+        local = m._medidas_modelo({}, "ollama", "teste", time.monotonic())
+        externo = m._medidas_modelo({}, "externo", "teste", time.monotonic())
+        self.assertEqual(local["contexto_solicitado"], m.CONTEXTO_OLLAMA)
+        self.assertIsNone(externo["contexto_solicitado"])
+        self.assertIsNone(local["tokens_entrada"])
+
     def test_conteudo_ollama(self):
         for valor in (None, [], {"message": []}, {"message": {"content": 42}}):
             self.assertEqual(m._conteudo_ollama(valor), "")

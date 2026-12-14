@@ -11,3 +11,14 @@ assert.equal(anterior.at(-1).fala,'14');
 assert.equal(hist.at(-1).fala,'pedido novo');
 assert.equal(registrar([],'primeiro').length,0);
 console.log('5 verificações de contexto aprovadas.');
+
+const resumo=Function(js.slice(js.indexOf('  function resumoContexto('),js.indexOf('  function atualizarContexto('))+';return resumoContexto')();
+assert.equal(resumo(null).pct,null);
+assert.equal(resumo({tokens_entrada:1000,tokens_saida:24,contexto_solicitado:4096}).pct,25);
+assert.equal(resumo({tokens_entrada:0,tokens_saida:0,contexto_solicitado:4096}).pct,0);
+assert.equal(resumo({tokens_entrada:4096,tokens_saida:200,contexto_solicitado:4096}).pct,100);
+assert.equal(resumo({tokens_entrada:1000,contexto_solicitado:4096}).pct,null);
+assert.equal(resumo({tokens_entrada:'100',tokens_saida:30,contexto_solicitado:4096}).pct,null);
+assert.equal(resumo({tokens_entrada:100,tokens_saida:30,contexto_solicitado:0}).pct,null);
+assert.equal(resumo({tokens_entrada:100,tokens_saida:30}).total,130);
+console.log('8 verificações de métricas de contexto aprovadas.');

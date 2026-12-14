@@ -65,6 +65,7 @@ def sem_pensar(modelo):
 
 if _os.environ.get('BIM_MODELO'):                               # testes: forçar um modelo (ex.: comparar qwen x llama)
     MODELOS = [_os.environ['BIM_MODELO']] + [m for m in MODELOS if m != _os.environ['BIM_MODELO']]
+CONTEXTO_OLLAMA = 4096
 TONS = {'calmo': (0.95, 0.55), 'grave': (0.9, 0.5), 'enfatico': (1.05, 0.7), 'curioso': (1.0, 0.65),
         'caloroso': (0.98, 0.6)}
 
@@ -273,6 +274,7 @@ def _medidas_modelo(dado, provedor, modelo, inicio):
     return {'modelo': provedor + ' · ' + str(modelo), 'segundos': round(time.monotonic() - inicio, 2),
             'carregar_s': round(carregar / 1e9, 2) if carregar is not None else None,
             'tokens_entrada': entrada, 'tokens_saida': saida,
+            'contexto_solicitado': CONTEXTO_OLLAMA if provedor == 'ollama' else None,
             'tokens_por_s': round(saida / (ns / 1e9), 1) if ns and saida is not None else None}
 
 
@@ -294,7 +296,7 @@ def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema=''):
         msgs.append({'role': 'user' if h['quem'] == 'doug' else 'assistant', 'content': h['fala'][:600]})
     msgs.append({'role': 'user', 'content': str(ouvido)[:1500]})
     corpo = {'model': modelo, 'messages': msgs, 'stream': False, 'format': ESQUEMA, 'keep_alive': '30m',
-             'options': {'num_ctx': 4096, 'temperature': 0.6, 'num_predict': 700}}
+             'options': {'num_ctx': CONTEXTO_OLLAMA, 'temperature': 0.6, 'num_predict': 700}}
     if provedor_ativo == 'ollama':
         corpo.update(sem_pensar(modelo))
     # 22/11 (meu feedback da 5ª rodada): sem pensar o gemma4 ficou rápido (2 s) mas RASO ("Poderia ser mais específico?").
@@ -366,7 +368,7 @@ def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema=''):
         # último recurso (3ª rodada com o llama, 16/11: mesmo com o aviso ele devolveu lista vazia): pede texto simples,
         # sem o formato JSON, e corta em frases. O BIM nunca fica mudo.
         try:
-            simples = {'model': modelo, 'stream': False, 'keep_alive': '30m', **(sem_pensar(modelo) if provedor_ativo == 'ollama' else {}), 'options': {'num_ctx': 4096, 'temperature': 0.7, 'num_predict': 160},
+            simples = {'model': modelo, 'stream': False, 'keep_alive': '30m', **(sem_pensar(modelo) if provedor_ativo == 'ollama' else {}), 'options': {'num_ctx': CONTEXTO_OLLAMA, 'temperature': 0.7, 'num_predict': 160},
                        'messages': [{'role': 'system', 'content': 'Você é o BIM, assistente de voz do Douglas. Responda em português, '
                                      'em 1 a 3 frases curtas, sem markdown, conduzindo o raciocínio com uma pergunta concreta.'}] + msgs[1:]}
             if provedor_ativo == 'ollama':

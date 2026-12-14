@@ -1,0 +1,3 @@
+# Métricas de contexto verificáveis
+
+Removida a indicação fixa de 32.768 tokens, que não correspondia à janela solicitada ao Ollama. A interface apresenta os tokens de entrada e saída retornados pelo modelo, velocidade e duração da última geração, e a janela solicitada pelo Maestro (não é prova do limite real do modelo). A porcentagem soma entrada e saída quando ambas são informadas, limitada a 100% na barra. Métricas externas ausentes, rotas diretas e conversas novas não exibem valores fabricados. O histórico da tela é separado das até 12 mensagens elegíveis ao próximo pedido; o núcleo pode acrescentar memória e instruções. Preservados os limites e a animação original. Treze verificações JS executadas isoladamente; um novo teste Python integrado ao CI existente.
