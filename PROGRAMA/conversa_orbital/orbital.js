@@ -118,11 +118,26 @@
 
   /* 06/12: o que já existia na tela 488 e faltava aqui. (a) o tour guiado fala cada balão com a voz do BIM; (b) lembrete da agenda quando a hora chega;
      (c) resumo periódico do gerente do desenvolvimento (bim_config.json, gerente.aviso_horas). Nada disso fala por cima de uma conversa em andamento. */
-  window.BIMVivo={falar:function(texto,tom){texto=String(texto||'').trim();if(!texto||ocupado||audioAtual)return Promise.resolve();ocupado=true;return falar(texto,tom||'calmo').finally(function(){ocupado=false;estado('repouso','Pronto para conversar')})},
+  async function aguardarVozLivre(livre,valido,esperar,limite=2400){
+    for(var i=0;i<=limite;i++){
+      if(!valido())return false;
+      if(livre())return true;
+      if(i<limite)await esperar(250);
+    }
+    return false;
+  }
+  window.BIMVivo={falar:async function(texto,tom,valido){
+    texto=String(texto||'').trim();valido=typeof valido==='function'?valido:function(){return true};
+    if(!texto)return false;
+    var livre=await aguardarVozLivre(function(){return !ocupado&&!audioAtual},valido,function(ms){return new Promise(function(ok){setTimeout(ok,ms)})});
+    if(!livre||!valido()||ocupado||audioAtual)return false;
+    ocupado=true;
+    try{return await falar(texto,tom||'calmo')}finally{ocupado=false;estado('repouso','Pronto para conversar');if(modoVoz)setTimeout(function(){if(modoVoz)iniciarEscuta()},550)}
+  },
     ocupado:function(){return ocupado||estadoOrb==='falando'||estadoOrb==='pensando'}};
   function falarAvisos(fs){return fs.reduce(function(p,f){return p.then(function(){historico.push({quem:'bim',fala:f.fala});var m=mensagem('bim',f.fala);return falar(f.fala,f.tom||'calmo').then(function(reproduzida){if(reproduzida)m.classList.add('falada')})})},Promise.resolve())}
   function avisosAutomaticos(){
-    if(ocupado||estadoOrb!=='repouso'||(window.Tour&&window.Tour.ativo()))return;
+    if(ocupado||audioAtual||estadoOrb!=='repouso'||(window.Tour&&window.Tour.ativo()))return;
     ocupado=true;
     post('/api/agenda/vencidos',{}).then(function(a){
       if(a&&a.ok&&a.vencidos&&a.vencidos.length){$('#conversa').classList.add('com-mensagens');return falarAvisos(a.vencidos.slice(0,3).map(function(v){return{fala:'Lembrete: '+v.texto+'.',tom:'curioso'}}))}

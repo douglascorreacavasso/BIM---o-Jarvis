@@ -55,8 +55,8 @@
       texto: 'Seis agentes (Socrático, Cético, Pesquisador, Criativo, Executor e Juiz) discutem o assunto da conversa. Aqui você vê as falas deles e liga ou desliga. Quando têm uma ideia, eu falo, no máximo a cada 3 minutos.',
       fala: 'Esta é a aba do conselho. Seis agentes discutem o assunto da nossa conversa. Você vê as falas deles e pode ligar ou desligar. Quando eles têm uma ideia, eu te conto.' },
     { alvo: vis('.abas'), titulo: 'Contexto',
-      texto: 'Na aba Contexto você vê quanto da memória desta conversa está em uso, o modelo atual e as camadas que o BIM guarda: histórico inteiro, projeto e estado de execução.',
-      fala: 'Na aba Contexto você vê quanto da memória desta conversa está em uso, qual modelo estou usando e as camadas que eu guardo: o histórico inteiro, o projeto e o estado de execução.' },
+      texto: 'Na aba Contexto você vê os tokens informados na última geração, a janela solicitada ao Ollama e o histórico elegível. Quando não há métricas, os campos ficam sem valor.',
+      fala: 'Na aba Contexto você vê as métricas da última geração, o modelo utilizado e o histórico elegível. Quando não recebo uma métrica, não invento o valor.' },
     { alvo: vis('#textoMaior'), titulo: 'Letra maior',
       texto: 'Aumenta o tamanho do texto, para ler com conforto.',
       fala: 'Este botão aumenta a letra, para você ler com conforto.' },
@@ -77,20 +77,27 @@
   ];
   var raiz = document.documentElement.style;          // cores suaves (visão sensível do doug)
   raiz.setProperty('--tour-bg', '#f6f2ea'); raiz.setProperty('--tour-fg', '#24262d'); raiz.setProperty('--tour-acc', '#c9d6f2');
-  var auto = true, temporizador = null, PAUSA = 5000;
-  function agendar(i) {
+  var auto = true, temporizador = null, PAUSA = 5000, geracao = 0;
+  function passoValido(token, atual, ativo, passo, esperado) {
+    return token === atual && ativo && passo === esperado;
+  }
+  function vigente(token, i) { return passoValido(token, geracao, window.Tour.ativo(), window.Tour.passo(), i); }
+  function agendar(i, token) {
+    if (!vigente(token, i) || !auto) return;
     clearTimeout(temporizador);
-    temporizador = setTimeout(function () { if (auto && window.Tour.ativo() && window.Tour.passo() === i) window.Tour.proximo(); }, PAUSA);
+    temporizador = setTimeout(function () { if (auto && vigente(token, i)) window.Tour.proximo(); }, PAUSA);
   }
   window.Tour.registrar({
     nome: 'bim', titulo: 'Tour do BIM', passos: PASSOS,
     aoMostrar: function (p, i) {
       clearTimeout(temporizador);
-      var fim = function () { if (auto) agendar(i); };
-      var pr = (window.BIMVivo && window.BIMVivo.falar) ? window.BIMVivo.falar(p.fala || p.texto) : null;
-      if (pr && pr.then) pr.then(fim, fim); else if (auto) agendar(i);
+      var token = ++geracao;
+      var valido = function () { return vigente(token, i); };
+      var fim = function () { if (auto && valido()) agendar(i, token); };
+      var pr = (window.BIMVivo && window.BIMVivo.falar) ? window.BIMVivo.falar(p.fala || p.texto, 'calmo', valido) : null;
+      if (pr && pr.then) pr.then(fim, fim); else fim();
     },
-    aoSair: function () { clearTimeout(temporizador); }
+    aoSair: function () { ++geracao; clearTimeout(temporizador); }
   });
   document.addEventListener('keydown', function (e) {            // F1 abre (ou repete); R repete com o tour aberto, fora dos campos de texto
     var campo = /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '');
@@ -106,7 +113,7 @@
       else if (c === 'voltar') window.Tour.voltar();
       else if (c === 'repetir') window.Tour.repetir();
       else if (c === 'pausar') { auto = false; clearTimeout(temporizador); }
-      else if (c === 'continuar') { auto = true; if (window.Tour.ativo()) agendar(window.Tour.passo()); }
+      else if (c === 'continuar') { auto = true; if (window.Tour.ativo()) agendar(window.Tour.passo(), geracao); }
       else if (c === 'sair') window.Tour.sair();
     },
     _passos: PASSOS

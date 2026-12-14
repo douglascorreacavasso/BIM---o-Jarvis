@@ -1,0 +1,3 @@
+# Tour e voz orbital
+
+Corrigida a condição em que o tour chamado durante uma conversa descartava a narração, pois o motor de voz ainda estava ocupado. A narração agora aguarda a liberação do motor; passos antigos ou fechados são invalidados antes de começar. A conclusão atrasada de um passo não cancela o avanço de outro. O avanço automático permanece com cinco segundos após a conclusão da narração ou tentativa. A espera é limitada a dez minutos; não cancela uma narração já iniciada. O modo de voz volta a tentar escutar após a fala do guia. Atualizado o texto sobre as métricas de contexto. Testes isolados JS e CI; reprodução física ainda não homologada.
