@@ -29,3 +29,10 @@ assert.equal(resumo({tentativas_modelo:-1}).tentativas,null);
 assert.equal(resumo({tentativas_modelo:1.5}).tentativas,null);
 assert.equal(resumo({tentativas_modelo:'2'}).tentativas,null);
 assert.equal(resumo(null).tentativas,null);
+
+const rotulo=Function(js.slice(js.indexOf('  function rotuloModoInformado('),js.indexOf('  function atualizarModoInformado('))+';return rotuloModoInformado')();
+assert.equal(rotulo(null),'Não informado');
+assert.equal(rotulo({rotulo:'Modo normal'}),'Modo normal');
+assert.equal(rotulo({rotulo:'Modo profundo solicitado; não ativo'}),'Modo profundo solicitado; não ativo');
+assert.equal(rotulo({rotulo:42}),'Não informado');
+assert.equal(rotulo({rotulo:'a'.repeat(300)}).length,220);

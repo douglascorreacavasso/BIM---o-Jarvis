@@ -192,13 +192,25 @@ def comando_de_modo(texto):
     return None
 
 
-def descricao_modo():
-    """Para a tela: qual modo, qual modelo e como trocar."""
-    if _MODO['profundo']:
-        m = modelo_profundo() or modelo_disponivel()
-        return {'modo': 'profundo', 'modelo': m, 'rotulo': 'MODO PROFUNDO (27B) · pode levar ~2 min · diga "sair do modo profundo"'}
-    m = modelo_disponivel()
-    return {'modo': 'normal', 'modelo': m, 'rotulo': 'modo normal (' + (m or 'indisponível') + ') · diga "modo profundo" para pensar fundo'}
+def descricao_modo(status=None):
+    """Modo solicitado e rota disponível, sem afirmar que um 27B está ativo."""
+    if status is None:
+        import bim_provedores
+        status = bim_provedores.status()
+    provedor, modelo = selecionar_rota_modelo(status=status)
+    solicitado = modo()
+    especial = _config('modelo_profundo') or MODELO_PROFUNDO_PADRAO
+    profundo_ativo = solicitado == 'profundo' and provedor == 'ollama' and modelo == especial and bool(modelo)
+    efetivo = 'profundo' if profundo_ativo else 'normal' if modelo else 'indisponível'
+    if solicitado == 'profundo' and not profundo_ativo:
+        motivo = 'provedor externo selecionado' if provedor != 'ollama' else 'modelo especializado indisponível'
+        rotulo = 'Modo profundo solicitado; não ativo (' + motivo + ')'
+    elif profundo_ativo:
+        rotulo = 'Modo profundo · ' + modelo
+    else:
+        rotulo = 'Modo normal' if modelo else 'Modelo indisponível'
+    return {'modo': solicitado, 'modo_efetivo': efetivo, 'provedor': provedor, 'modelo': modelo,
+            'rotulo': rotulo, 'profundo_ativo': profundo_ativo}
 
 
 def _fala_pronta(texto, palavra, tom='calmo'):
@@ -208,20 +220,29 @@ def _fala_pronta(texto, palavra, tom='calmo'):
 
 
 def trocar_modo(cmd):
-    """Executa o comando de modo e devolve as falas que o BIM diz (sem modelo: resposta instantânea)."""
+    """Não troca o provedor implicitamente nem anuncia um modelo não disponível."""
     if cmd == 'entrar':
-        if not modelo_profundo():
-            return [_fala_pronta('Não achei o modelo grande no Ollama. Continuo no modo normal.', 'NORMAL', 'grave')]
+        import bim_provedores
+        st = bim_provedores.status()
+        if st.get('ativo', 'ollama') != 'ollama':
+            return [_fala_pronta('O provedor selecionado é externo. Para usar o modo profundo local, selecione o Ollama primeiro.', 'MODELO', 'grave')]
+        especial = _config('modelo_profundo') or MODELO_PROFUNDO_PADRAO
+        if especial not in st.get('modelos_locais', []):
+            return [_fala_pronta('O modelo especializado não está disponível no Ollama. Não alterei o modo.', 'MODELO', 'grave')]
         definir_modo(True)
-        return [_fala_pronta('Modo profundo ligado. Agora eu penso com o modelo grande, de vinte e sete bilhões.', 'PROFUNDO', 'grave'),
-                _fala_pronta('Cada resposta pode levar uns dois minutos. Para voltar, diga: sair do modo profundo.', 'SAIR', 'calmo')]
+        return [_fala_pronta('Modo profundo ligado. O modelo especializado está disponível para os próximos pedidos.', 'PROFUNDO', 'grave'),
+                _fala_pronta('A duração depende do modelo e do computador. Para voltar, diga: sair do modo profundo.', 'SAIR', 'calmo')]
     if cmd == 'sair':
         definir_modo(False)
-        return [_fala_pronta('Modo normal. Voltei para o modelo normal selecionado.', 'NORMAL', 'calmo'),
-                _fala_pronta('Para pensar fundo de novo, diga: modo profundo.', 'PROFUNDO', 'calmo')]
-    if _MODO['profundo']:
-        return [_fala_pronta('Estou no modo profundo, com o modelo grande. Para voltar, diga: sair do modo profundo.', 'PROFUNDO', 'calmo')]
-    return [_fala_pronta('Estou no modo normal, com o modelo selecionado. Para pensar fundo, diga: modo profundo.', 'NORMAL', 'calmo')]
+        return [_fala_pronta('Modo normal. Os próximos pedidos usarão o provedor e o modelo normal selecionados.', 'NORMAL', 'calmo')]
+    d = descricao_modo()
+    if d['profundo_ativo']:
+        return [_fala_pronta('Estou no modo profundo, com o modelo especializado disponível. Para voltar, diga: sair do modo profundo.', 'PROFUNDO', 'calmo')]
+    if d['modo'] == 'profundo':
+        return [_fala_pronta('O modo profundo foi solicitado, mas não está ativo com a configuração atual.', 'MODELO', 'calmo')]
+    if not d['modelo']:
+        return [_fala_pronta('Estou no modo normal, mas nenhum modelo foi confirmado para a configuração atual.', 'MODELO', 'calmo')]
+    return [_fala_pronta('Estou no modo normal, com o modelo selecionado. Para pensar fundo localmente, diga: modo profundo.', 'NORMAL', 'calmo')]
 
 
 def placa():
@@ -278,10 +299,10 @@ def _medidas_modelo(dado, provedor, modelo, inicio):
             'tokens_por_s': round(saida / (ns / 1e9), 1) if ns and saida is not None else None}
 
 
-def selecionar_rota_modelo(modelo=None):
+def selecionar_rota_modelo(modelo=None, status=None):
     """Captura provedor e modelo juntos, antes de registrar e executar o turno."""
     import bim_provedores
-    st = bim_provedores.status()
+    st = status if status is not None else bim_provedores.status()
     provedor = st.get('ativo', 'ollama')
     escolhido = next((p.get('modelo') for p in st.get('provedores', [])
                      if p.get('ativo')), None)

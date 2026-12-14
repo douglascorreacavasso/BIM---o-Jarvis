@@ -120,6 +120,41 @@ class MaestroRobustez(unittest.TestCase):
         self.assertIn("prazo", r["erro"])
         self.assertEqual(r["tentativas_modelo"], 2)
 
+    def test_descricao_modo_nao_confunde_configuracao_e_disponibilidade(self):
+        st = {"ativo": "ollama", "provedores": [{"ativo": True, "modelo": "normal"}],
+              "modelos_locais": ["normal", "especial"]}
+        with patch.object(m, "_config", return_value="especial"), patch.object(m, "_MODO", {"profundo": True}):
+            d = m.descricao_modo(st)
+            self.assertTrue(d["profundo_ativo"])
+            self.assertEqual(d["modelo"], "especial")
+            st["modelos_locais"] = ["normal"]
+            d = m.descricao_modo(st)
+            self.assertEqual(d["modo"], "profundo")
+            self.assertEqual(d["modo_efetivo"], "normal")
+            self.assertFalse(d["profundo_ativo"])
+            self.assertNotIn("27B", d["rotulo"])
+
+    def test_modo_profundo_nao_troca_provedor_externo(self):
+        st = {"ativo": "gemini", "provedores": [{"ativo": True, "modelo": "externo"}]}
+        with patch.dict(sys.modules, {"bim_provedores": SimpleNamespace(status=lambda: st)}), patch.object(m, "_MODO", {"profundo": False}):
+            falas = m.trocar_modo("entrar")
+            self.assertIn("externo", falas[0]["fala"])
+            self.assertEqual(m.modo(), "normal")
+            m.definir_modo(True)
+            d = m.descricao_modo(st)
+            self.assertEqual(d["provedor"], "gemini")
+            self.assertEqual(d["modelo"], "externo")
+            self.assertFalse(d["profundo_ativo"])
+
+    def test_modo_profundo_com_modelo_configurado(self):
+        st = {"ativo": "ollama", "provedores": [{"ativo": True, "modelo": "normal"}],
+              "modelos_locais": ["normal", "especial"]}
+        with patch.dict(sys.modules, {"bim_provedores": SimpleNamespace(status=lambda: st)}), patch.object(m, "_MODO", {"profundo": False}), patch.object(m, "_config", return_value="especial"):
+            self.assertIn("ligado", m.trocar_modo("entrar")[0]["fala"])
+            self.assertEqual(m.modo(), "profundo")
+            m.trocar_modo("sair")
+            self.assertEqual(m.modo(), "normal")
+
     def test_conteudo_ollama(self):
         for valor in (None, [], {"message": []}, {"message": {"content": 42}}):
             self.assertEqual(m._conteudo_ollama(valor), "")

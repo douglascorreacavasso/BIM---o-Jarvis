@@ -71,7 +71,7 @@
       <div id="painelContexto" hidden>
         <section class="cartao-contexto"><div class="contexto-topo"><span>Última geração · uso informado</span><b id="contextoPct">—</b></div><div class="barra-contexto"><i id="contextoBarra"></i></div><small id="contextoTokens">Janela solicitada não informada</small><p><span>Tokens de entrada</span><b id="ctxEntrada">—</b></p><p><span>Tokens de saída</span><b id="ctxSaida">—</b></p><p><span>Velocidade</span><b id="ctxVelocidade">—</b></p><p><span>Tempo da geração</span><b id="ctxTempo">—</b></p><p><span>Tentativas do modelo</span><b id="ctxTentativas">—</b></p><small>Valores retornados pelo motor, não uma estimativa do histórico integral. Em rotas sem métricas, aparece —.</small></section>
         <section class="cartao-contexto"><h3>Camadas preservadas</h3><p><span>Histórico da tela</span><b id="ctxMensagens">0 mensagens</b></p><p><span>Histórico elegível</span><b id="ctxAtivo">0 de até 12 mensagens anteriores</b></p><p><span>Memória do projeto</span><b>conforme configuração</b></p><p><span>Estado de execução</span><b>consulte o fluxo</b></p></section>
-        <section class="cartao-contexto"><h3>Capacidade local</h3><p><span>Limite semanal</span><b>sem cota artificial</b></p><p><span>Modelo da última resposta</span><b id="ctxModelo">—</b></p><small>O limite real depende da memória, placa de vídeo e modelo carregado.</small></section>
+        <section class="cartao-contexto"><h3>Capacidade local</h3><p><span>Limite semanal</span><b>sem cota artificial</b></p><p><span>Modelo da última resposta</span><b id="ctxModelo">—</b></p><p><span>Modo informado pelo núcleo</span><b id="ctxModo">Não informado</b></p><small>O limite real depende da memória, placa de vídeo e modelo carregado.</small></section>
       </div>
     </aside>
   </div>
@@ -81,14 +81,14 @@
     <label>Provedor<select id="provedorEscolhido"><option value="ollama">Ollama local</option><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="anthropic">Anthropic Claude</option></select></label>
     <label>Modelo<input id="modeloEscolhido" autocomplete="off" placeholder="Nome exato do modelo"></label>
     <label id="linhaModelosLocais">Modelos instalados<select id="listaModelosLocais" aria-label="Escolher modelo local"></select></label>
-    <small id="avisoModoModelo">No modo profundo, o modelo especializado mantém prioridade. No modo normal, o modelo salvo é usado nos próximos pedidos.</small>
+    <small id="avisoModoModelo">Com Ollama ativo, o modo profundo usa o modelo especializado se instalado. Um provedor externo permanece selecionado até você alterá-lo.</small>
     <label id="linhaChave">Chave de API<input id="chaveProvedor" type="password" autocomplete="new-password" placeholder="Não será exibida novamente"></label>
     <div class="status-provedores" id="statusProvedores" role="status" aria-live="polite">Verificando configurações locais…</div>
     <div class="acoes-provedores"><button type="button" class="secundario" id="atualizarModelos">Atualizar modelos</button><button type="button" class="secundario" id="testarProvedor" disabled>Testar conexão</button><button type="button" class="acao-principal" id="salvarProvedor" disabled>Salvar e usar</button></div>
     <small class="nota-seguranca">A chave é cifrada pelo Windows para este usuário e fica fora da pasta do projeto e do GitHub.</small>
   </dialog>
   <script src="orbital_webgl.js?v=20261206-5"></script>
-  <script src="orbital.js?v=20261214-24"></script>
+  <script src="orbital.js?v=20261214-25"></script>
   <script src="../js/tour.js"></script>
   <script src="orbital_tour.js?v=20261214-15"></script>
 </body>
