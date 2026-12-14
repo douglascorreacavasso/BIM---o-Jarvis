@@ -186,7 +186,13 @@
   setInterval(avisosAutomaticos,15000);
   /* Entrada local usada por atalhos e pela prova assistida. O texto aparece
      como mensagem do Douglas e percorre exatamente o mesmo enviar(). */
-  var consultaComando=false;setInterval(function(){if(ocupado||audioAtual||consultaComando)return;consultaComando=true;get('/api/ui/comando').then(function(r){if(r&&r.ok&&r.texto)return enviar(r.texto)}).catch(function(){}).finally(function(){consultaComando=false})},1000);
+  // Vincula a consulta assíncrona ao contexto existente quando ela começou.
+  function receberComandoConsultado(r,sessao,atual,enviar,recuperar){
+    if(!r||r.ok!==true||typeof r.texto!=='string'||!r.texto.trim())return;
+    if(sessao!==atual)return recuperar(r.texto);
+    return enviar(r.texto);
+  }
+  var consultaComando=false;setInterval(function(){if(ocupado||audioAtual||consultaComando)return;consultaComando=true;var sessao=geracaoConversa;get('/api/ui/comando').then(function(r){return receberComandoConsultado(r,sessao,geracaoConversa,enviar,function(texto){pedidoNaoEnviado(texto,'A conversa mudou durante a consulta do comando. ')})}).catch(function(){}).finally(function(){consultaComando=false})},1000);
   function validarEventoInterno(anterior,e){
     if(!e||typeof e!=='object')throw Error('Evento inválido da ponte');
     if(e.tipo==='resultado'){if(anterior<0||anterior===3||!e.resultado||typeof e.resultado!=='object'||Array.isArray(e.resultado)||typeof e.resultado.ok!=='boolean')throw Error('Resultado inválido ou duplicado');if(e.etapas!==undefined&&(!Array.isArray(e.etapas)||e.etapas.length!==anterior+1||e.etapas.some(function(x,i){return x!==['pedido','plano','execucao'][i]})))throw Error('Resumo de etapas divergente');return 3}
@@ -267,11 +273,11 @@
     }
   }
   function recuperarRascunho(atual,texto){return String(atual||'').trim()?String(atual):String(texto||'')}
-  function pedidoNaoEnviado(texto){
+  function pedidoNaoEnviado(texto,motivo){
     var campo=$('#entrada'),anterior=campo.value;
     campo.value=recuperarRascunho(anterior,texto);
     campo.dispatchEvent(new Event('input'));
-    mensagem('bim','Pedido não enviado. '+(anterior.trim()?'Seu rascunho foi preservado; copie o pedido abaixo para reenviar.':'O pedido foi devolvido ao campo de digitação.')+'\n'+texto,true);
+    mensagem('bim','Pedido não enviado. '+(motivo||'')+(anterior.trim()?'Seu rascunho foi preservado; copie o pedido abaixo para reenviar.':'O pedido foi devolvido ao campo de digitação.')+'\n'+texto,true);
   }
   // A espera pertence à conversa que originou o pedido.
   // Reserva síncrona: o turno não pode ser tomado por outra promessa após a confirmação.
@@ -293,7 +299,7 @@
   var comandoInicial=new URLSearchParams(location.search).get('comando');
   if(comandoInicial)setTimeout(function(){enviar(comandoInicial)},1200);
   $('#formulario').addEventListener('submit',function(e){e.preventDefault();var v=$('#entrada').value;if(!v.trim())return;if(!pedidoCabe(v)){mensagem('bim','O texto ultrapassa 1.500 caracteres; ele foi mantido no campo para você dividir.',true);return}$('#entrada').value='';$('#entrada').style.height='44px';enviar(v)});$('#entrada').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('#formulario').requestSubmit()}});$('#entrada').addEventListener('input',function(){this.style.height='44px';this.style.height=Math.min(150,this.scrollHeight)+'px'});
-  $('#alternarMenu').onclick=function(){var fechado=$('#app').classList.toggle('menu-fechado');this.setAttribute('aria-expanded',String(!fechado))};if(matchMedia('(max-width:680px), (max-height:500px) and (orientation:landscape)').matches){$('#app').classList.add('menu-fechado');$('#alternarMenu').setAttribute('aria-expanded','false')}$('#textoMaior').onclick=function(){var n=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--escala'))||1;n=n>=1.2?1:Math.round((n+.1)*10)/10;document.documentElement.style.setProperty('--escala',n)};$('#novaConversa').onclick=function(){if(ocupado||audioAtual){mensagem('bim','Finalize a consulta atual antes de mudar de conversa.',true);return}geracaoConversa++;ocultarPrevia();$('.cabecalho-conversa h1').textContent='BIM — Núcleo e projetos';document.querySelectorAll('.conversa-arvore.ativa').forEach(function(x){x.classList.remove('ativa')});historico=[];limparMedidas();reiniciarFluxo();document.querySelectorAll('#fluxoReal li').forEach(function(li){li.dataset.estado='aguarda'});$('#fluxoDetalhe').textContent=fluxo.detalhe;$('#conversa').classList.remove('com-mensagens');atualizarContexto();$('#mensagens').innerHTML='';$('#boasVindas').style.display='grid';estado('repouso','Nova conversa pronta')};$('#limpar').onclick=$('#novaConversa').onclick;$('#buscar').oninput=function(){var q=this.value.toLowerCase();document.querySelectorAll('.mensagem').forEach(function(m){m.style.display=!q||m.textContent.toLowerCase().includes(q)?'flex':'none'})};
+  $('#alternarMenu').onclick=function(){var fechado=$('#app').classList.toggle('menu-fechado');this.setAttribute('aria-expanded',String(!fechado))};if(matchMedia('(max-width:680px), (max-height:500px) and (orientation:landscape)').matches){$('#app').classList.add('menu-fechado');$('#alternarMenu').setAttribute('aria-expanded','false')}$('#textoMaior').onclick=function(){var n=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--escala'))||1;n=n>=1.2?1:Math.round((n+.1)*10)/10;document.documentElement.style.setProperty('--escala',n)};$('#novaConversa').onclick=function(){if(ocupado||audioAtual){mensagem('bim','Finalize a consulta atual antes de mudar de conversa.',true);return}geracaoConversa++;suspenderEscuta();if(modoVoz)setTimeout(function(){if(modoVoz)iniciarEscuta()},550);ocultarPrevia();$('.cabecalho-conversa h1').textContent='BIM — Núcleo e projetos';document.querySelectorAll('.conversa-arvore.ativa').forEach(function(x){x.classList.remove('ativa')});historico=[];limparMedidas();reiniciarFluxo();document.querySelectorAll('#fluxoReal li').forEach(function(li){li.dataset.estado='aguarda'});$('#fluxoDetalhe').textContent=fluxo.detalhe;$('#conversa').classList.remove('com-mensagens');atualizarContexto();$('#mensagens').innerHTML='';$('#boasVindas').style.display='grid';estado('repouso','Nova conversa pronta')};$('#limpar').onclick=$('#novaConversa').onclick;$('#buscar').oninput=function(){var q=this.value.toLowerCase();document.querySelectorAll('.mensagem').forEach(function(m){m.style.display=!q||m.textContent.toLowerCase().includes(q)?'flex':'none'})};
   // Uma sessão de microfone entrega no máximo um resultado e ignora eventos tardios.
   function receberDitado(rec,atual,e){
     if(rec!==atual||rec.bimRecebido)return '';
@@ -374,14 +380,14 @@
     b.onclick=function(){
       if(ocupado||audioAtual){mensagem('bim','Finalize a consulta atual antes de mudar de conversa.',true);return}
       document.querySelectorAll('.conversa-arvore').forEach(function(x){x.classList.remove('ativa')});b.classList.add('ativa');
-      geracaoConversa++;ocultarPrevia();historico=[];limparMedidas();reiniciarFluxo();
+      geracaoConversa++;suspenderEscuta();if(modoVoz)setTimeout(function(){if(modoVoz)iniciarEscuta()},550);ocultarPrevia();historico=[];limparMedidas();reiniciarFluxo();
       document.querySelectorAll('#fluxoReal li').forEach(function(li){li.dataset.estado='aguarda'});
       $('#fluxoDetalhe').textContent=fluxo.detalhe;$('#conversa').classList.remove('com-mensagens');
       $('#mensagens').innerHTML='';$('#boasVindas').style.display='none';$('.cabecalho-conversa h1').textContent=b.textContent;
       estado('repouso','Relatório do índice selecionado');atualizarContexto();abrirPrevia(c,geracaoConversa);
     };return b
   }
-  $('#fecharPrevia').onclick=function(){geracaoConversa++;ocultarPrevia();if(!historico.length)$('#boasVindas').style.display='grid'};
+  $('#fecharPrevia').onclick=function(){geracaoConversa++;suspenderEscuta();if(modoVoz)setTimeout(function(){if(modoVoz)iniciarEscuta()},550);ocultarPrevia();if(!historico.length)$('#boasVindas').style.display='grid'};
   function noProjeto(nome,conversas,aberto){var no=document.createElement('div');no.className='no-projeto'+(aberto?' aberto':'');var cab=document.createElement('button'),seta=document.createElement('span'),rot=document.createElement('b'),qtd=document.createElement('em'),filhos=document.createElement('div');seta.className='seta';seta.textContent='›';rot.textContent=nome;qtd.textContent=conversas.length;filhos.className='filhos';cab.append(seta,rot,qtd);conversas.forEach(function(c){filhos.appendChild(conversaNaArvore(c))});cab.onclick=function(){no.classList.toggle('aberto')};no.append(cab,filhos);return no}
   get('/api/conversas/arvore').then(function(a){if(!a||!a.ok)return;var raiz=$('#arvoreProjetos');raiz.innerHTML='';a.projetos.forEach(function(p,i){raiz.appendChild(noProjeto(p.nome,p.conversas,i===0))});raiz.appendChild(noProjeto('Sem projeto',a.sem_projeto,false))}).catch(function(){$('#arvoreProjetos').innerHTML='<div class="carregando-arvore">Árvore disponível ao abrir pelo iniciador do BIM.</div>'});
   var provedoresCache=[], operacaoProvedor=false, provedoresConfirmados=false;
