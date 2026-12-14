@@ -1,0 +1,2 @@
+# Recuperação de falhas do microfone
+A escuta contínua não tenta reiniciar indefinidamente quando há erro de permissão, captura, idioma, rede ou falha desconhecida. Desliga o modo de voz, sincroniza o botão e informa a causa; o texto permanece disponível e a reativação é manual. Silêncio e cancelamento normal não desativam o modo. Nove verificações de classificação e sintaxe JavaScript aprovadas. Não testa permissões reais do Windows/WebView2. Preserva as mudanças concorrentes do modo efetivo do modelo.

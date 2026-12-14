@@ -40,3 +40,4 @@ jobs:
       - run: node PROGRAMA/testes/teste_turno_conversa.mjs
       - run: python PROGRAMA/test_previa_conversa.py
       - run: node PROGRAMA/testes/teste_previa_conversa.mjs
+      - run: node PROGRAMA/testes/teste_falha_microfone.mjs

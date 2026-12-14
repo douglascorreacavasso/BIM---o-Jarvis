@@ -1,0 +1,3 @@
+import fs from 'node:fs';
+const src=fs.readFileSync(new URL('../conversa_orbital/orbital.js',import.meta.url),'utf8');
+Function(src.slice(src.indexOf('  function classificarFalhaMicrofone'),src.indexOf('  function iniciarEscuta'))+"let checks=0;for(const [erro,parar] of [['not-allowed',true],['service-not-allowed',true],['audio-capture',true],['language-not-supported',true],['network',true],['no-speech',false],['aborted',false],['unknown',true],[undefined,true]]){const r=classificarFalhaMicrofone(erro);if(r.parar!==parar||Boolean(r.mensagem)!==parar)throw Error('tratamento incorreto: '+erro);checks++}console.log(JSON.stringify({checks}));")();
