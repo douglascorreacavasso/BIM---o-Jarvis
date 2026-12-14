@@ -1193,13 +1193,13 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/agenda/vencidos":      # 26/11: lembretes cuja hora chegou; cada um sai uma vez só (bim_agenda.py)
                 _bim_conversa()
                 import bim_agenda
-                return self._json({"ok": True, "vencidos": bim_agenda.vencidos()})
+                return self._json({"ok": True, "vencidos": bim_agenda.vencidos(limite=3)})
             if u.path == "/api/claude/respostas":     # 06/12: respostas novas do Claude na caixa (bim_claude.py); cada uma sai uma vez só
                 _bim_conversa()
                 import bim_claude
                 import bim_acoes
-                novas = bim_claude.respostas_novas(marcar=True)
-                return self._json({"ok": True, "falas": [bim_acoes._fala(bim_claude.frase_da_resposta(r), "CLAUDE") for r in novas[:3]]})
+                novas = bim_claude.respostas_novas(marcar=True, limite=3)
+                return self._json({"ok": True, "falas": [bim_acoes._fala(bim_claude.frase_da_resposta(r), "CLAUDE") for r in novas]})
             if u.path == "/api/gerente/aviso":       # 28/11: o gerente do desenvolvimento fala sozinho de tempos em tempos (bim_gerente.py)
                 _bim_conversa()
                 import bim_gerente

@@ -119,7 +119,7 @@ def pendentes():
     return [m for i, m in msgs.items() if i not in resps]
 
 
-def respostas_novas(marcar=True):
+def respostas_novas(marcar=True, limite=None):
     """respostas que o doug ainda não ouviu -> [{'id','n','texto','pergunta','quem'}]; com marcar=True, cada uma sai uma vez só."""
     with _TRAVA:
         msgs, resps, lidas = estado()
@@ -129,6 +129,8 @@ def respostas_novas(marcar=True):
                 if (mid, r.get('n')) not in lidas:
                     novas.append({'id': mid, 'n': r.get('n'), 'texto': r.get('texto', ''), 'quem': r.get('quem', 'Claude'),
                                   'pergunta': (msgs.get(mid) or {}).get('texto', '')})
+        if limite is not None:
+            novas = novas[:max(0, int(limite))]
         if marcar:
             for r in novas:
                 _acrescentar({'t': 'lida', 'id': r['id'], 'n': r['n'], 'quando': time.strftime('%Y-%m-%d %H:%M:%S')})

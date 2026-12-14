@@ -43,3 +43,5 @@ jobs:
       - run: node PROGRAMA/testes/teste_falha_microfone.mjs
       - run: node PROGRAMA/testes/teste_consulta_comando.mjs
       - run: node PROGRAMA/testes/teste_prazo_provedor.mjs
+      - run: python PROGRAMA/test_avisos_lotes.py
+      - run: node PROGRAMA/testes/teste_avisos_textuais.mjs

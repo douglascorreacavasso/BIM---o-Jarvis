@@ -248,26 +248,28 @@ def pendentes(limite=5, agora=None):
     return p[:max(1, int(limite))]
 
 
-def vencidos(agora=None, marcar=True):
+def vencidos(agora=None, marcar=True, limite=None):
     """Lembretes cuja hora chegou e ainda não foram falados. Com marcar=True o lembrete único vira "avisado" (fala uma vez só) e o que se repete
     é empurrado para a próxima ocorrência (falha uma vez e pula as que passaram com o PC desligado). Guarda `avisado_em` para a soneca."""
     agora_dt = (agora or dt.datetime.now())
     agora_s = agora_dt.strftime('%Y-%m-%dT%H:%M')
     with _TRAVA:
         itens = _ler()
-        saiu = [dict(i) for i in itens if isinstance(i, dict) and not i.get('avisado') and str(i.get('quando', '9')) <= agora_s]
+        selecionados = sorted((i for i in itens if isinstance(i, dict) and not i.get('avisado') and str(i.get('quando', '9')) <= agora_s), key=lambda i: i['quando'])
+        if limite is not None:
+            selecionados = selecionados[:max(0, int(limite))]
+        saiu = [dict(i) for i in selecionados]
         if saiu and marcar:
-            for i in itens:
-                if isinstance(i, dict) and not i.get('avisado') and str(i.get('quando', '9')) <= agora_s:
-                    i['avisado_em'] = agora_s
-                    r = i.get('repete')
-                    if isinstance(r, dict) and r.get('tipo') in ('diario', 'uteis', 'semanal'):
-                        try:
-                            i['quando'] = proxima_ocorrencia(dt.datetime.strptime(i['quando'], '%Y-%m-%dT%H:%M'), r, agora_dt).strftime('%Y-%m-%dT%H:%M')
-                        except (ValueError, KeyError):
-                            i['avisado'] = True
-                    else:
+            for i in selecionados:
+                i['avisado_em'] = agora_s
+                r = i.get('repete')
+                if isinstance(r, dict) and r.get('tipo') in ('diario', 'uteis', 'semanal'):
+                    try:
+                        i['quando'] = proxima_ocorrencia(dt.datetime.strptime(i['quando'], '%Y-%m-%dT%H:%M'), r, agora_dt).strftime('%Y-%m-%dT%H:%M')
+                    except (ValueError, KeyError):
                         i['avisado'] = True
+                else:
+                    i['avisado'] = True
             _gravar(itens)
     saiu.sort(key=lambda i: i['quando'])
     return saiu

@@ -170,7 +170,10 @@
     try{return await falar(texto,tom||'calmo',valido)}finally{ocupado=false;estado('repouso','Pronto para conversar');if(modoVoz)setTimeout(function(){if(modoVoz)iniciarEscuta()},550)}
   },
     ocupado:function(){return ocupado||estadoOrb==='falando'||estadoOrb==='pensando'}};
-  function falarAvisos(fs){return fs.reduce(function(p,f){return p.then(function(){historico.push({quem:'bim',fala:f.fala});var m=mensagem('bim',f.fala);return falar(f.fala,f.tom||'calmo').then(function(reproduzida){if(reproduzida)m.classList.add('falada')})})},Promise.resolve())}
+  function falarAvisos(fs){
+    var itens=prepararFalas(fs,function(f){historico.push({quem:'bim',fala:f.fala});return mensagem('bim',f.fala)});
+    return narrarFalas(itens,falar,function(m){m.classList.add('falada')});
+  }
   function avisosAutomaticos(){
     if(ocupado||audioAtual||estadoOrb!=='repouso'||(window.Tour&&window.Tour.ativo()))return;
     ocupado=true;

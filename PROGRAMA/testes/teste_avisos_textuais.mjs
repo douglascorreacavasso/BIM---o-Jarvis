@@ -1,0 +1,4 @@
+import fs from 'node:fs';
+const src=fs.readFileSync(new URL('../conversa_orbital/orbital.js',import.meta.url),'utf8');
+const helpers=src.slice(src.indexOf('  function prepararFalas'),src.indexOf('  function recuperarRascunho'))+src.slice(src.indexOf('  function falarAvisos(fs)'),src.indexOf('  function avisosAutomaticos()'));
+console.log(await Function("async function testar(){let eventos=[];const historico=[],mensagem=(tipo,t)=>{eventos.push('texto:'+t);return {classList:{add(){eventos.push('falada:'+t)}}}},falar=async t=>{eventos.push('voz:'+t);return t!=='B'};__HELPERS__await falarAvisos([{fala:'A'},null,{fala:'B'},{fala:'C'}]);if(eventos.join('|')!=='texto:A|texto:B|texto:C|voz:A|falada:A|voz:B|voz:C|falada:C'||historico.length!==3)throw Error('avisos fora de ordem');return {avisos:3,ordem:true}}return testar();".replace('__HELPERS__',()=>helpers))());
