@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const js=fs.readFileSync(new URL('../conversa_orbital/orbital.js',import.meta.url),'utf8');
+new Function(js);
+const registrar=Function(js.slice(js.indexOf('  function registrarPedido('),js.indexOf('  function mensagem('))+';return registrarPedido')();
+const hist=Array.from({length:15},(_,i)=>({quem:'bim',fala:String(i)}));
+const anterior=registrar(hist,'pedido novo');
+assert.equal(anterior.length,12);
+assert.equal(anterior[0].fala,'3');
+assert.equal(anterior.at(-1).fala,'14');
+assert.equal(hist.at(-1).fala,'pedido novo');
+assert.equal(registrar([],'primeiro').length,0);
+console.log('5 verificações de contexto aprovadas.');

@@ -40,3 +40,6 @@
 
 /* Fluxo observável, separado da animação da esfera. */
 .fluxo-real{margin:0 0 12px;padding:8px 10px;border:1px solid var(--borda);border-radius:12px;background:rgba(12,24,42,.58)}.fluxo-real ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;list-style:none;margin:0 0 6px;padding:0}.fluxo-real li{padding:6px;border-radius:6px;background:#182638;color:#b8c5d4;font-size:.68rem;overflow-wrap:anywhere}.fluxo-real li[data-estado=ativo]{background:#174458;color:#b8f4ff;box-shadow:inset 0 0 0 1px #57c8e1}.fluxo-real li[data-estado=feito]{color:#acf2d7;background:#193d39}.fluxo-real li[data-estado=erro]{color:#ffd3d3;background:#542b36}.fluxo-real small{display:block;color:var(--suave);font-size:.68rem;overflow-wrap:anywhere}@media(max-width:420px){.fluxo-real ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Configuração de modelos também disponível em janela estreita. */
+@media(max-width:680px){#abrirProvedores{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}.linha-estado{gap:8px;flex-wrap:wrap}.linha-estado span{overflow-wrap:anywhere;min-width:0}}
