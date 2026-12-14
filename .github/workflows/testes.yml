@@ -26,3 +26,4 @@ jobs:
       - run: node PROGRAMA/testes/teste_audio_orbital.mjs
       - run: node PROGRAMA/testes/teste_ndjson_orbital.mjs
       - run: node PROGRAMA/testes/teste_limite_pedido.mjs
+      - run: python PROGRAMA/test_maestro_robustez.py

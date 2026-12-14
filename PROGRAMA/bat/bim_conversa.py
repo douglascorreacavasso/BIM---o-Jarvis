@@ -237,14 +237,24 @@ def _ouvir_e_pensar(wav_b64, historico=None, projeto='', tour_ativo=False, texto
     bim_fluxo.emitir("plano", "Rota de conversa definida; contexto e recursos preparados.")
     bim_fluxo.emitir("execucao", "Maestro chamado para gerar a resposta.")
     p = bim_maestro.pensar(texto, hist, modelo_conv, timeout=480 if profundo else 240, extra_sistema=(lembranca + extra)[:7200])
+    avisos_registro = []
     if _memoria_ligada() and p.get('falas'):
-        bim_memoria.guardar(texto, p['falas'], projeto or 'geral')
+        try:
+            bim_memoria.guardar(texto, p['falas'], projeto or 'geral')
+        except Exception:
+            avisos_registro.append('A resposta foi gerada, mas a memória não pôde registrá-la.')
     if ep.get('ok') and p.get('falas'):
-        bim_gep.turno_resposta(ep['ep'], '\n'.join(f['fala'] for f in p['falas']), (p.get('medidas') or {}).get('modelo') or modelo_conv or '')
+        try:
+            registro = bim_gep.turno_resposta(ep['ep'], '\n'.join(f['fala'] for f in p['falas']), (p.get('medidas') or {}).get('modelo') or modelo_conv or '')
+            if not isinstance(registro, dict) or not registro.get('ok'):
+                avisos_registro.append('O grafo não confirmou o registro da resposta.')
+        except Exception:
+            avisos_registro.append('A resposta foi gerada, mas o grafo não pôde registrá-la.')
     return {'ok': p.get('ok', False), 'ep': ep.get('ep'), 'nos': ep.get('nos', []), 'falas': falas_modo + p.get('falas', []),
             'modo': bim_maestro.descricao_modo(),
             'habilidade': hab, 'lembrou': bool(lembranca), 'acao': acao_feita,
             'palavra_do_usuario': p.get('palavra_do_usuario'), 'medidas': p.get('medidas'), 'placa': p.get('placa'),
+            'avisos_registro': avisos_registro,
             'ouvido': {k: o.get(k) for k in ('duracao_audio', 'segundos')}, 'texto_interno': texto, 'erro': p.get('erro')}
 
 
