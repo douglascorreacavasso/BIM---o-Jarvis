@@ -1,0 +1,2 @@
+# Recuperação de pedidos não enviados
+Ao expirar a espera de 60 segundos por um aviso ou áudio anterior, a mensagem não é descartada: retorna ao campo quando vazio, ou permanece copiável no aviso quando já há outro rascunho. Não reenvia automaticamente nem restaura pedidos já transmitidos à ponte, evitando duplicação de ações. Enter durante composição IME não envia. Cinco verificações unitárias de preservação de texto e sintaxe aprovadas; comportamento real da interface ainda requer teste no WebView2.
