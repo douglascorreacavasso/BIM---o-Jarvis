@@ -1,0 +1,3 @@
+import fs from 'node:fs';
+const src=fs.readFileSync(new URL('../conversa_orbital/orbital.js',import.meta.url),'utf8');
+Function(src.slice(src.indexOf('  function receberDitado'),src.indexOf('  function iniciarEscuta'))+"const r={},outro={},ev={results:[[{transcript:'  teste 🌀  '}]]};let n=0;function eq(a,b){if(a!==b)throw Error(a+' != '+b);n++}eq(receberDitado(r,outro,ev),'');eq(receberDitado(r,r,null),'');eq(receberDitado(r,r,{results:[Object.assign([{transcript:'parcial'}],{isFinal:false})]}),'');eq(receberDitado(r,r,ev),'teste 🌀');eq(receberDitado(r,r,ev),'');eq(receberDitado(outro,outro,{resultIndex:1,results:[[],[{transcript:'segundo'}]]}),'segundo');console.log(JSON.stringify({checks:n}));")();
