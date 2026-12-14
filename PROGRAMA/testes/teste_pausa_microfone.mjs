@@ -1,0 +1,3 @@
+import fs from 'node:fs';
+const src=fs.readFileSync(new URL('../conversa_orbital/orbital.js',import.meta.url),'utf8');
+Function(src.slice(src.indexOf('  function suspenderEscuta'),src.indexOf('  function falar(texto,tom,valido)'))+"let reconhecimento=null,abortos=0; suspenderEscuta();reconhecimento={abort(){if(reconhecimento!==null)throw Error('sessão ainda ativa');abortos++}};suspenderEscuta();if(reconhecimento!==null||abortos!==1)throw Error('não suspendeu');reconhecimento={abort(){throw Error('falha simulada')}};suspenderEscuta();if(reconhecimento!==null)throw Error('falha não limpou sessão');console.log('3 cenários de suspensão aprovados');")();
