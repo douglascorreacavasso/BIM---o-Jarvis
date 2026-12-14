@@ -1,0 +1,2 @@
+# Teste de conexão verificável
+A verificação do modelo local recusa nomes não instalados antes de consultar o motor. A resposta identifica o modelo realmente solicitado; a interface exibe esse nome. Respostas Ollama sem conteúdo textual válido não são convertidas em texto fictício. Testes Python com respostas simuladas foram adicionados à bateria existente. Não testa a GPU ou a instalação real do usuário. A sintaxe JavaScript foi verificada nesta revisão.

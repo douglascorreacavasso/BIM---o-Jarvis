@@ -189,7 +189,11 @@ def conversar(mensagens: list[dict], provedor: str | None = None, modelo: str | 
         if formato:
             corpo["format"] = formato
         dado = _pedido(OLLAMA + "/api/chat", corpo, {}, timeout)
-        return str(dado.get("message", {}).get("content", ""))
+        mensagem = dado.get("message") if isinstance(dado, dict) else None
+        conteudo = mensagem.get("content") if isinstance(mensagem, dict) else None
+        if not isinstance(conteudo, str):
+            raise RuntimeError("Ollama retornou uma resposta sem conteúdo textual válido")
+        return conteudo
     chave = bim_segredos.obter(provedor)
     if not chave:
         raise RuntimeError("chave de %s não configurada" % provedor)
@@ -228,5 +232,16 @@ def conversar(mensagens: list[dict], provedor: str | None = None, modelo: str | 
 
 
 def testar(provedor: str | None = None, modelo: str | None = None) -> dict:
-    resposta = conversar([{"role": "user", "content": "Responda somente: BIM OK"}], provedor=provedor, modelo=modelo or None, num_predict=16, timeout=45)
-    return {"ok": bool(resposta.strip()), "resposta": resposta.strip()[:80], "provedor": provedor or _config()["ativo"]}
+    c = _config()
+    provedor = (provedor or c["ativo"]).lower()
+    if provedor not in PADROES:
+        raise ValueError("provedor não aceito")
+    if provedor == "ollama":
+        locais = _ollama_modelos()
+        modelo = modelo or _modelo_ollama_preferido(locais, c["modelos"].get("ollama"))
+        if not modelo or modelo not in locais:
+            raise RuntimeError("modelo local não disponível; atualize a lista do Ollama")
+    else:
+        modelo = modelo or c["modelos"].get(provedor) or PADROES[provedor]
+    resposta = conversar([{"role": "user", "content": "Responda somente: BIM OK"}], provedor=provedor, modelo=modelo, num_predict=16, timeout=45)
+    return {"ok": bool(resposta.strip()), "resposta": resposta.strip()[:80], "provedor": provedor, "modelo": modelo}

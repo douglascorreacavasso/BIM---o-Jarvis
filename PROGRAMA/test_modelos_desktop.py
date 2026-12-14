@@ -81,5 +81,24 @@ class ModelosDesktopTests(unittest.TestCase):
                 p.configurar("openai", remover_chave=True, ativar=True)
             remover.assert_not_called()
 
+    def test_resposta_local_malformada(self):
+        with patch.object(p, "_ollama_pensa", return_value=False):
+            for dado in (None, [], {}, {"message": None}, {"message": {"content": None}}, {"message": {"content": 123}}):
+                with patch.object(p, "_pedido", return_value=dado):
+                    with self.assertRaisesRegex(RuntimeError, "conteúdo textual"):
+                        p.conversar([], provedor="ollama", modelo="local:latest")
+            with patch.object(p, "_pedido", return_value={"message": {"content": "BIM OK"}}):
+                self.assertEqual(p.conversar([], provedor="ollama", modelo="local:latest"), "BIM OK")
+
+    def test_teste_de_conexao_identifica_modelo_real(self):
+        with patch.object(p, "_ollama_modelos", return_value=["local:latest"]), patch.object(p, "conversar", return_value="BIM OK") as conversar:
+            r = p.testar("ollama", "local:latest")
+            self.assertEqual(r["modelo"], "local:latest")
+            self.assertTrue(r["ok"])
+            self.assertEqual(conversar.call_args.kwargs["modelo"], "local:latest")
+            with self.assertRaisesRegex(RuntimeError, "não disponível"):
+                p.testar("ollama", "ausente:latest")
+            self.assertEqual(conversar.call_count, 1)
+
 if __name__ == "__main__":
     unittest.main()
