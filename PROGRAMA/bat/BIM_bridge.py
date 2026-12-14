@@ -1157,10 +1157,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(_bim_gep().sugerir(b.get("texto", "")))
             # ---- BIM V3.3: conversa só por voz (bim_conversa.py: ouvido, maestro, voz e imagens) ----
             if u.path in ("/api/conversa/ouvir", "/api/conversa/texto/fluxo", "/api/conversa/texto"):
-                if u.path != "/api/conversa/ouvir" and not (isinstance(b.get("texto"), str) and b["texto"].strip()):
-                    return self._json({"ok": False, "erro": "falta o texto"}, 400)
                 _bim_conversa()  # resolve o módulo também nas chamadas de voz e JSON
                 import bim_fluxo
+                if u.path != "/api/conversa/ouvir" or b.get("texto") is not None:
+                    erro_texto = bim_fluxo.validar_pedido_texto(b.get("texto"))
+                    if erro_texto:
+                        return self._json({"ok": False, "erro": erro_texto}, 400)
                 try:
                     with bim_fluxo.sessao_exclusiva():
                         if u.path == "/api/conversa/texto/fluxo":

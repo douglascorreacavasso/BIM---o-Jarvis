@@ -56,3 +56,14 @@ def finalizar(resultado):
     estado["enviar"]({"tipo": "resultado", "resultado": resultado,
                       "etapas": list(_ETAPAS[:estado["indice"] + 1]),
                       "ms": round((monotonic() - estado["inicio"]) * 1000)})
+
+
+LIMITE_PEDIDO_TEXTO = 1500
+
+
+def validar_pedido_texto(texto):
+    if not isinstance(texto, str) or not texto.strip():
+        return "falta o texto"
+    if len(texto.strip()) > LIMITE_PEDIDO_TEXTO:
+        return "pedido excede 1500 caracteres; divida o texto para evitar cortes"
+    return None

@@ -63,5 +63,11 @@ class FluxoTests(unittest.TestCase):
         self.assertEqual(eventos[-1]["etapas"], ["pedido"])
         self.assertEqual(eventos[-1]["tipo"], "resultado")
 
+    def test_limite_texto(self):
+        for t in ("a", "a"*1500, "🌀"*1500, "  texto  "):
+            self.assertIsNone(f.validar_pedido_texto(t))
+        for t in (None, "", "   ", 42, "a"*1501, "🌀"*1501):
+            self.assertIsNotNone(f.validar_pedido_texto(t))
+
 if __name__ == "__main__":
     unittest.main()
