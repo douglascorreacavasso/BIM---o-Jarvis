@@ -1098,7 +1098,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/provedores/testar":
                 _bim_conversa()
                 import bim_provedores
-                return self._json(bim_provedores.testar(b.get("provedor")))
+                return self._json(bim_provedores.testar(b.get("provedor"), b.get("modelo")))
             if u.path == "/api/equipe/planejar":
                 _bim_conversa()
                 import bim_equipe

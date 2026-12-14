@@ -111,14 +111,17 @@ def _get(url, timeout=5):
 
 def modelo_disponivel():
     try:
-        nomes = [m['name'] for m in _get(OLLAMA + '/api/tags').get('models', [])]
+        import bim_provedores
+        nomes = bim_provedores._nomes_modelos(_get(OLLAMA + '/api/tags'))
     except Exception:
         return None
-    pref = None if _os.environ.get('BIM_MODELO') else _modelo_da_config()      # teste com BIM_MODELO manda no teste
+    # A escolha na tela tem prioridade sobre a configuração legada.
+    # BIM_MODELO continua reservado aos testes que forçam um modelo.
+    pref = _os.environ.get('BIM_MODELO') or bim_provedores._config()['modelos'].get('ollama') or _modelo_da_config()
     for m in ([pref] if pref else []) + MODELOS:
         if m in nomes:
             return m
-    return None
+    return nomes[0] if nomes else None
 
 
 # ------------------------------------------------------------------ MODO PROFUNDO (26/11/2026, decisão do doug)
@@ -249,7 +252,8 @@ def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema=''):
     st_provedor = bim_provedores.status()
     provedor_ativo = st_provedor.get('ativo', 'ollama')
     externo = next((p for p in st_provedor.get('provedores', []) if p.get('ativo') and not p.get('local')), None)
-    modelo = modelo or (externo or {}).get('modelo') or modelo_disponivel()
+    # A conversa pode trazer um modelo local explícito; não o envie a um provedor externo.
+    modelo = (externo or {}).get('modelo') if provedor_ativo != 'ollama' else (modelo or modelo_da_conversa())
     if not modelo and provedor_ativo == 'ollama':
         return {'ok': False, 'erro': 'nenhum modelo local disponível no Ollama'}
     msgs = [{'role': 'system', 'content': SISTEMA + (str(extra_sistema)[:3600] if extra_sistema else '')}]
@@ -258,7 +262,8 @@ def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema=''):
     msgs.append({'role': 'user', 'content': str(ouvido)[:1500]})
     corpo = {'model': modelo, 'messages': msgs, 'stream': False, 'format': ESQUEMA, 'keep_alive': '30m',
              'options': {'num_ctx': 4096, 'temperature': 0.6, 'num_predict': 700}}
-    corpo.update(sem_pensar(modelo))
+    if provedor_ativo == 'ollama':
+        corpo.update(sem_pensar(modelo))
     # 22/11 (meu feedback da 5ª rodada): sem pensar o gemma4 ficou rápido (2 s) mas RASO ("Poderia ser mais específico?").
     # Com BIM_PENSAR=1 (ou "pensar_na_conversa": true no bim_config.json) a conversa principal volta a pensar, com folga
     # de tokens para o pensamento não comer a resposta. Só a conversa; conselho, tela e ações continuam sem pensar.
@@ -275,7 +280,7 @@ def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema=''):
                     d = json.loads(r.read().decode('utf-8'))
                 bruto = (d.get('message') or {}).get('content') or ''
             else:
-                bruto = bim_provedores.conversar(corpo['messages'], provedor=provedor_ativo,
+                bruto = bim_provedores.conversar(corpo['messages'], provedor=provedor_ativo, modelo=modelo,
                                                   timeout=timeout, formato=ESQUEMA,
                                                   num_predict=corpo['options']['num_predict'])
         except Exception as e:
@@ -305,8 +310,12 @@ def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema=''):
     if j is None:
         j = {'falas': [{'fala': s, 'palavra': '', 'tom': 'calmo', 'imagens': []}
                        for s in re.split(r'(?<=[.!?])\s+', _limpar_fala(bruto)) if s][:6]}
+    if not isinstance(j, dict):
+        j = {}
     falas = []
-    for f in (j.get('falas') or [])[:8]:
+    for f in (j.get('falas') or [])[:8] if isinstance(j.get('falas'), list) else []:
+        if not isinstance(f, dict):
+            continue
         fala = _limpar_fala(f.get('fala'))
         if not fala:
             continue
@@ -314,7 +323,7 @@ def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema=''):
         tom = tom if tom in TONS else 'calmo'
         vel, temp = TONS[tom]
         imgs = [re.sub(r'[^\w ,.-]', '', str(x))[:160] for x in (f.get('imagens') or []) if str(x).strip()][:3]
-        cart = f.get('cartao') or {}
+        cart = f.get('cartao') if isinstance(f.get('cartao'), dict) else {}
         falas.append({'fala': fala, 'palavra': _palavra(f.get('palavra'), fala), 'tom': tom, 'velocidade': vel,
                       'temperatura': temp, 'imagens': imgs,
                       'cartao': {'titulo': _limpar_fala(cart.get('titulo'))[:40], 'texto': _limpar_fala(cart.get('texto'))[:120]}})
@@ -322,7 +331,7 @@ def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema=''):
         # último recurso (3ª rodada com o llama, 16/11: mesmo com o aviso ele devolveu lista vazia): pede texto simples,
         # sem o formato JSON, e corta em frases. O BIM nunca fica mudo.
         try:
-            simples = {'model': modelo, 'stream': False, 'keep_alive': '30m', **sem_pensar(modelo), 'options': {'num_ctx': 4096, 'temperature': 0.7, 'num_predict': 160},
+            simples = {'model': modelo, 'stream': False, 'keep_alive': '30m', **(sem_pensar(modelo) if provedor_ativo == 'ollama' else {}), 'options': {'num_ctx': 4096, 'temperature': 0.7, 'num_predict': 160},
                        'messages': [{'role': 'system', 'content': 'Você é o BIM, assistente de voz do Douglas. Responda em português, '
                                      'em 1 a 3 frases curtas, sem markdown, conduzindo o raciocínio com uma pergunta concreta.'}] + msgs[1:]}
             if provedor_ativo == 'ollama':
@@ -331,7 +340,7 @@ def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema=''):
                     d = json.loads(r.read().decode('utf-8'))
                 txt = str((d.get('message') or {}).get('content') or '').strip()
             else:
-                txt = bim_provedores.conversar(simples['messages'], provedor=provedor_ativo,
+                txt = bim_provedores.conversar(simples['messages'], provedor=provedor_ativo, modelo=modelo,
                                                 timeout=timeout, num_predict=160).strip()
             for s in ([] if txt.startswith(('{', '[')) else re.split(r'(?<=[.!?])\s+', _limpar_fala(txt))[:4]):
                 if s.strip() and re.search(r'[A-Za-zÀ-ÿ]{2}', s):

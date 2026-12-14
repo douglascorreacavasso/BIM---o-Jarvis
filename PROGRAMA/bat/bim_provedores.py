@@ -49,10 +49,21 @@ def _salvar_config(c: dict) -> None:
     os.replace(tmp, CONFIG)
 
 
+def _nomes_modelos(dado: dict) -> list[str]:
+    nomes = []
+    for item in dado.get("models", []):
+        if not isinstance(item, dict):
+            continue
+        nome = item.get("name") or item.get("model")
+        if isinstance(nome, str) and nome.strip() and nome not in nomes:
+            nomes.append(nome)
+    return nomes
+
+
 def _ollama_modelos() -> list[str]:
     try:
         with urllib.request.urlopen(OLLAMA + "/api/tags", timeout=3) as r:
-            return [m.get("name", "") for m in json.loads(r.read()).get("models", []) if m.get("name")]
+            return _nomes_modelos(json.loads(r.read()))
     except Exception:
         return []
 
@@ -101,6 +112,11 @@ def configurar(provedor: str, modelo: str = "", chave: str = "", remover_chave: 
     provedor = str(provedor or "").lower()
     if provedor not in PADROES:
         raise ValueError("provedor não aceito")
+    if not isinstance(modelo, str):
+        raise ValueError("nome de modelo inválido")
+    modelo = modelo.strip()
+    if provedor == "ollama" and modelo and modelo not in _ollama_modelos():
+        raise ValueError("modelo não encontrado no Ollama; confira a lista instalada")
     if remover_chave and provedor != "ollama":
         bim_segredos.remover(provedor)
     elif chave and provedor != "ollama":
@@ -186,6 +202,6 @@ def conversar(mensagens: list[dict], provedor: str | None = None, modelo: str | 
     raise ValueError("provedor não aceito")
 
 
-def testar(provedor: str | None = None) -> dict:
-    resposta = conversar([{"role": "user", "content": "Responda somente: BIM OK"}], provedor=provedor, num_predict=16, timeout=45)
+def testar(provedor: str | None = None, modelo: str | None = None) -> dict:
+    resposta = conversar([{"role": "user", "content": "Responda somente: BIM OK"}], provedor=provedor, modelo=modelo or None, num_predict=16, timeout=45)
     return {"ok": bool(resposta.strip()), "resposta": resposta.strip()[:80], "provedor": provedor or _config()["ativo"]}

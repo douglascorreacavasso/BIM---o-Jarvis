@@ -79,13 +79,15 @@
     <p>O Ollama funciona localmente e permanece como padrão gratuito. Serviços externos exigem uma chave de API própria e podem cobrar pelo uso.</p>
     <label>Provedor<select id="provedorEscolhido"><option value="ollama">Ollama local</option><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="anthropic">Anthropic Claude</option></select></label>
     <label>Modelo<input id="modeloEscolhido" autocomplete="off" placeholder="Nome exato do modelo"></label>
+    <label id="linhaModelosLocais">Modelos instalados<select id="listaModelosLocais" aria-label="Escolher modelo local"></select></label>
+    <small id="avisoModoModelo">No modo profundo, o modelo especializado mantém prioridade. No modo normal, o modelo salvo é usado nos próximos pedidos.</small>
     <label id="linhaChave">Chave de API<input id="chaveProvedor" type="password" autocomplete="new-password" placeholder="Não será exibida novamente"></label>
     <div class="status-provedores" id="statusProvedores">Verificando configurações locais…</div>
     <div class="acoes-provedores"><button type="button" class="secundario" id="testarProvedor">Testar conexão</button><button type="button" class="acao-principal" id="salvarProvedor">Salvar e usar</button></div>
     <small class="nota-seguranca">A chave é cifrada pelo Windows para este usuário e fica fora da pasta do projeto e do GitHub.</small>
   </dialog>
   <script src="orbital_webgl.js?v=20261206-5"></script>
-  <script src="orbital.js?v=20261213-4"></script>
+  <script src="orbital.js?v=20261213-5"></script>
   <script src="../js/tour.js"></script>
   <script src="orbital_tour.js?v=20261207-1"></script>
 </body>
