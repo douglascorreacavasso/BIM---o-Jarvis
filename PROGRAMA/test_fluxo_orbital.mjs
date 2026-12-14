@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const src=fs.readFileSync(new URL('./conversa_orbital/orbital.js',import.meta.url),'utf8');
+const api=Function(src.slice(src.indexOf('  function transicaoFluxo'),src.indexOf('  var fluxo='))+';return {transicaoFluxo,rotaConfirmada}')();
+const t=api.transicaoFluxo;
+let s=t({etapa:0},'pedido');assert.equal(s.etapa,1);
+assert.throws(()=>t(s,'retorno'));
+s=t(s,'ponte');assert.equal(s.etapa,2);
+const erro=t(s,'erro','Ponte caiu');assert(erro.erro);assert.throws(()=>t(erro,'retorno'));
+s=t(s,'retorno');s=t(s,'resposta');assert.equal(s.etapa,4);assert.throws(()=>t(s,'resposta'));
+assert.equal(api.rotaConfirmada({habilidade:{nome:'Conta exata'}}),'Conta exata');
+assert.equal(api.rotaConfirmada({tour:'iniciar'}),'Tour guiado: iniciar');
+assert(api.rotaConfirmada({}).includes('não informada'));
+console.log('9 verificações de fluxo orbital aprovadas');
