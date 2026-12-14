@@ -29,3 +29,4 @@ jobs:
       - run: python PROGRAMA/test_maestro_robustez.py
       - run: node PROGRAMA/testes/teste_ditado_orbital.mjs
       - run: node PROGRAMA/testes/teste_tour_orbital.mjs
+      - run: node PROGRAMA/testes/teste_prazo_sintese.mjs

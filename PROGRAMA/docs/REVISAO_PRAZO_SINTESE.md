@@ -1,0 +1,2 @@
+# Prazo da síntese de voz
+A síntese de áudio agora possui prazo de 120 segundos no cliente, incluindo leitura da resposta. Se expirar, encerra a espera e mantém o texto, sem repetir a chamada. O AbortController interrompe a requisição do cliente, mas não garante interrupção do trabalho no servidor. Mantém a vigília de reprodução de 20 segundos sem progresso e as animações existentes. Três cenários simulados executados (sucesso, falha e timeout), com limpeza dos temporizadores. O prazo escolhido é fixo nesta revisão e não constitui medição de desempenho do equipamento real.

@@ -86,8 +86,16 @@
     function parar(){encerrado=true;if(timer!==null)cancelar(timer);timer=null}
     armar();return {progresso:progresso,parar:parar};
   }
+  // Limite de espera do cliente: não repete pedidos nem afirma cancelar o trabalho no servidor.
+  async function esperarSintese(enviar,limite=120000,agendar=setTimeout,cancelar=clearTimeout,criarControle=()=>new AbortController()){
+    var controle=criarControle(),timer=null;
+    try{
+      var prazo=new Promise(function(_,falhar){timer=agendar(function(){falhar(Error('Tempo limite da síntese atingido. O texto está disponível; a geração de áudio pode continuar no servidor.'));controle.abort()},limite)});
+      return await Promise.race([Promise.resolve().then(function(){return enviar(controle.signal)}),prazo]);
+    }finally{if(timer!==null)cancelar(timer)}
+  }
   function falar(texto,tom){
-    return post('/api/conversa/falar',{texto:texto,tom:tom||'calmo'}).then(function(v){
+    return esperarSintese(function(signal){return fetch(PONTE+'/api/conversa/falar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:texto,tom:tom||'calmo'}),signal:signal}).then(function(r){return r.json()})}).then(function(v){
       if(!v.ok||typeof v.wav_b64!=='string'||!v.wav_b64){mensagem('bim','A voz não respondeu: '+(v.erro||'áudio indisponível'),true);return false}
       return new Promise(function(ok){
         var a=new Audio('data:audio/wav;base64,'+v.wav_b64),finalizado=false,pararAmplitude=null,pulsar=null,iniciou=false;
