@@ -94,15 +94,32 @@
       return await Promise.race([Promise.resolve().then(function(){return enviar(controle.signal)}),prazo]);
     }finally{if(timer!==null)cancelar(timer)}
   }
-  function falar(texto,tom){
+  // Somente falas vinculadas a um passo do tour têm validade temporária.
+  function vigiarValidadeVoz(valido,aoInvalidar,agendar=setInterval,cancelar=clearInterval){
+    var timer=null,encerrado=false;
+    function parar(){encerrado=true;if(timer!==null){cancelar(timer);timer=null}}
+    function verificar(){if(!encerrado&&!valido()){parar();aoInvalidar()}}
+    timer=agendar(verificar,100);verificar();
+    return parar;
+  }
+  function suspenderEscuta(){
+    if(!reconhecimento)return;
+    var rec=reconhecimento;reconhecimento=null;
+    try{rec.abort()}catch(e){}
+  }
+  function falar(texto,tom,valido){
+    var vigente=typeof valido==='function'?valido:function(){return true},cancelada=false;
+    if(!vigente())return Promise.resolve(false);
+    suspenderEscuta();
     return esperarSintese(function(signal){return fetch(PONTE+'/api/conversa/falar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:texto,tom:tom||'calmo'}),signal:signal}).then(function(r){return r.json()})}).then(function(v){
-      if(!v.ok||typeof v.wav_b64!=='string'||!v.wav_b64){mensagem('bim','A voz não respondeu: '+(v.erro||'áudio indisponível'),true);return false}
+      if(!vigente())return false;
+      if(!v||!v.ok||typeof v.wav_b64!=='string'||!v.wav_b64){mensagem('bim','A voz não respondeu: '+((v&&v.erro)||'áudio indisponível'),true);return false}
       return new Promise(function(ok){
-        var a=new Audio('data:audio/wav;base64,'+v.wav_b64),finalizado=false,pararAmplitude=null,pulsar=null,iniciou=false;
+        var a=new Audio('data:audio/wav;base64,'+v.wav_b64),finalizado=false,pararAmplitude=null,pulsar=null,iniciou=false,pararValidade=null;
         audioAtual=a;
         var vigia=vigiarReproducao(a,function(){fim(false);try{a.pause()}catch(e){}});
         function fim(sucesso){
-          if(finalizado)return;finalizado=true;vigia.parar();a.ontimeupdate=null;
+          if(finalizado)return;finalizado=true;vigia.parar();if(pararValidade)pararValidade();a.ontimeupdate=null;a.onplaying=null;a.onended=null;a.onerror=null;a.onpause=null;
           if(pulsar!==null)clearInterval(pulsar);
           if(pararAmplitude)pararAmplitude();
           if(audioAtual===a)audioAtual=null;
@@ -110,7 +127,7 @@
           ok(sucesso);
         }
         a.onplaying=function(){
-          if(finalizado||iniciou)return;iniciou=true;
+          if(finalizado||iniciou)return;if(!vigente()){interromper();return}iniciou=true;
           estado('falando','BIM falando…');if(window.BIMOrb)window.BIMOrb.pulse(1);
           pararAmplitude=acompanharAmplitude(a);
           if(!pararAmplitude)pulsar=setInterval(function(){if(window.BIMOrb)window.BIMOrb.pulse(.55+Math.random()*.4)},260);
@@ -119,9 +136,12 @@
         a.onended=function(){fim(true)};
         a.onerror=function(){fim(false)};
         a.onpause=function(){if(!a.ended)fim(false)};
+        function interromper(){cancelada=true;fim(false);try{a.pause()}catch(e){}}
+        if(typeof valido==='function')pararValidade=vigiarValidadeVoz(vigente,interromper);
+        if(finalizado)return;
         try{Promise.resolve(a.play()).catch(function(){fim(false)})}catch(e){fim(false)}
-      }).then(function(sucesso){if(!sucesso)mensagem('bim','Não foi possível reproduzir a voz. O texto continua disponível.',true);return sucesso});
-    }).catch(function(e){mensagem('bim','A voz não respondeu: '+e.message,true);return false});
+      }).then(function(sucesso){if(!sucesso&&!cancelada&&vigente())mensagem('bim','Não foi possível reproduzir a voz. O texto continua disponível.',true);return sucesso});
+    }).catch(function(e){if(vigente())mensagem('bim','A voz não respondeu: '+e.message,true);return false});
   }
 
   /* 06/12: o que já existia na tela 488 e faltava aqui. (a) o tour guiado fala cada balão com a voz do BIM; (b) lembrete da agenda quando a hora chega;
@@ -140,7 +160,7 @@
     var livre=await aguardarVozLivre(function(){return !ocupado&&!audioAtual},valido,function(ms){return new Promise(function(ok){setTimeout(ok,ms)})});
     if(!livre||!valido()||ocupado||audioAtual)return false;
     ocupado=true;
-    try{return await falar(texto,tom||'calmo')}finally{ocupado=false;estado('repouso','Pronto para conversar');if(modoVoz)setTimeout(function(){if(modoVoz)iniciarEscuta()},550)}
+    try{return await falar(texto,tom||'calmo',valido)}finally{ocupado=false;estado('repouso','Pronto para conversar');if(modoVoz)setTimeout(function(){if(modoVoz)iniciarEscuta()},550)}
   },
     ocupado:function(){return ocupado||estadoOrb==='falando'||estadoOrb==='pensando'}};
   function falarAvisos(fs){return fs.reduce(function(p,f){return p.then(function(){historico.push({quem:'bim',fala:f.fala});var m=mensagem('bim',f.fala);return falar(f.fala,f.tom||'calmo').then(function(reproduzida){if(reproduzida)m.classList.add('falada')})})},Promise.resolve())}
@@ -223,7 +243,7 @@
     var texto=r[0].transcript.trim();if(!texto)return '';
     rec.bimRecebido=true;return texto;
   }
-  function iniciarEscuta(){if(ocupado||audioAtual||reconhecimento)return;if(!('webkitSpeechRecognition'in window||'SpeechRecognition'in window)){modoVoz=false;$('#modoVoz').setAttribute('aria-pressed','false');mensagem('bim','O reconhecimento de voz não está disponível nesta janela.',true);return}var R=window.SpeechRecognition||window.webkitSpeechRecognition,rec=new R();reconhecimento=rec;rec.lang='pt-BR';rec.interimResults=false;rec.continuous=false;estado('ouvindo','Ouvindo você…');rec.onresult=function(e){var t=receberDitado(rec,reconhecimento,e);if(!t)return;if(!pedidoCabe(t)){if(!$('#entrada').value.trim())$('#entrada').value=t;mensagem('bim','Ditado acima do limite de 1.500 caracteres. Divida o texto antes de enviar.',true);return}enviar(t)};rec.onerror=function(e){if(e.error!=='no-speech')mensagem('bim','Não entendi a fala. Tente novamente.',true)};rec.onend=function(){if(reconhecimento!==rec)return;reconhecimento=null;if(!ocupado&&!audioAtual)estado('repouso',modoVoz?'Modo voz ligado — ouvindo novamente':'Pronto para continuar');if(modoVoz&&!ocupado)setTimeout(function(){if(modoVoz)iniciarEscuta()},700)};try{rec.start()}catch(e){reconhecimento=null}};
+  function iniciarEscuta(){if(ocupado||audioAtual||reconhecimento)return;if(!('webkitSpeechRecognition'in window||'SpeechRecognition'in window)){modoVoz=false;$('#modoVoz').setAttribute('aria-pressed','false');mensagem('bim','O reconhecimento de voz não está disponível nesta janela.',true);return}var R=window.SpeechRecognition||window.webkitSpeechRecognition,rec=new R();reconhecimento=rec;rec.lang='pt-BR';rec.interimResults=false;rec.continuous=false;estado('ouvindo','Ouvindo você…');rec.onresult=function(e){var t=receberDitado(rec,reconhecimento,e);if(!t)return;if(!pedidoCabe(t)){if(!$('#entrada').value.trim())$('#entrada').value=t;mensagem('bim','Ditado acima do limite de 1.500 caracteres. Divida o texto antes de enviar.',true);return}enviar(t)};rec.onerror=function(e){if(reconhecimento!==rec)return;if(e.error!=='no-speech'&&e.error!=='aborted')mensagem('bim','Não entendi a fala. Tente novamente.',true)};rec.onend=function(){if(reconhecimento!==rec)return;reconhecimento=null;if(!ocupado&&!audioAtual)estado('repouso',modoVoz?'Modo voz ligado — ouvindo novamente':'Pronto para continuar');if(modoVoz&&!ocupado)setTimeout(function(){if(modoVoz)iniciarEscuta()},700)};try{rec.start()}catch(e){reconhecimento=null}};
   $('#microfone').onclick=function(){iniciarEscuta()};
   $('#modoVoz').onclick=function(){modoVoz=!modoVoz;this.setAttribute('aria-pressed',String(modoVoz));this.textContent=modoVoz?'Voz ligada':'Voz';this.setAttribute('aria-label',modoVoz?'Desligar modo de conversa por voz':'Ligar modo de conversa por voz');if(modoVoz){mensagem('bim','Modo de conversa por voz ligado. Pode falar comigo.',false);iniciarEscuta()}else{if(reconhecimento){var antigo=reconhecimento;reconhecimento=null;try{antigo.abort()}catch(e){}}if(!ocupado&&!audioAtual)estado('repouso','Modo voz desligado')}};
   function controleJanela(acao){if(window.pywebview&&window.pywebview.api&&window.pywebview.api[acao])return window.pywebview.api[acao]();if(acao==='fechar')return post('/api/programa/sair',{});mensagem('bim','Este controle exige a janela instalada do BIM.',true)}

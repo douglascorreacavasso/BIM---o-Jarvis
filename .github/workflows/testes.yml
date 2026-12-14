@@ -30,3 +30,4 @@ jobs:
       - run: node PROGRAMA/testes/teste_ditado_orbital.mjs
       - run: node PROGRAMA/testes/teste_tour_orbital.mjs
       - run: node PROGRAMA/testes/teste_prazo_sintese.mjs
+      - run: node PROGRAMA/testes/teste_cancelamento_voz.mjs

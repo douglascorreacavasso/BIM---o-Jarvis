@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const source=fs.readFileSync(new URL('../conversa_orbital/orbital.js',import.meta.url),'utf8');
-const vigiarReproducao=Function(source.slice(source.indexOf('  function vigiarReproducao'),source.indexOf('  function falar(texto,tom)'))+';return vigiarReproducao')();
+const vigiarReproducao=Function(source.slice(source.indexOf('  function vigiarReproducao'),source.indexOf('  function falar(texto,tom,valido)'))+';return vigiarReproducao')();
 let i=0,fail=0;const active=new Map(),audio={currentTime:0};const schedule=(fn,ms)=>{assert.equal(ms,20000);active.set(++i,fn);return i},cancel=id=>active.delete(id);
 let w=vigiarReproducao(audio,()=>fail++,schedule,cancel);
 assert.equal(active.size,1);audio.currentTime=1;w.progresso();assert.equal(active.size,1);const timer=i;

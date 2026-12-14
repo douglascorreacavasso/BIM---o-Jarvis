@@ -1,0 +1,3 @@
+# Cancelamento de narração e escuta
+
+A voz do tour verifica a validade antes da síntese, após a resposta da ponte e durante a reprodução. Trocar de etapa ou sair do tour interrompe o áudio obsoleto (verificação a cada 100 ms, sujeita ao agendamento do navegador), sem apresentar uma falsa falha de áudio. Durante a síntese já iniciada, a interface aguarda o retorno ou o prazo existente; não afirma cancelar o servidor nem inicia uma segunda síntese em paralelo. O microfone é suspenso antes de falar para evitar ouvir a própria voz, e eventos de reconhecimento antigos são ignorados. A escuta automática continua pelas rotinas de retomada já existentes. Testes isolados de validade e liberação de recursos; não substituem teste com microfone, alto-falante e WebView2.

@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const src=fs.readFileSync(new URL('../conversa_orbital/orbital.js',import.meta.url),'utf8');
+const vigiar=Function(src.slice(src.indexOf('  function vigiarValidadeVoz('),src.indexOf('  function suspenderEscuta('))+';return vigiarValidadeVoz')();
+let ok=true,canceladas=0,id=0;const timers=new Map();
+const agendar=(f,ms)=>{assert.equal(ms,100);timers.set(++id,f);return id},cancelar=i=>timers.delete(i);
+const parar=vigiar(()=>ok,()=>canceladas++,agendar,cancelar);
+assert.equal(timers.size,1);[...timers.values()][0]();assert.equal(canceladas,0);
+ok=false;const tick=[...timers.values()][0];tick();tick();assert.equal(canceladas,1);assert.equal(timers.size,0);parar();
+vigiar(()=>false,()=>canceladas++,agendar,cancelar);assert.equal(canceladas,2);assert.equal(timers.size,0);
+ok=true;const parar2=vigiar(()=>ok,()=>canceladas++,agendar,cancelar);const atrasado=[...timers.values()][0];parar2();ok=false;atrasado();assert.equal(canceladas,2);assert.equal(timers.size,0);
+const testar=Function('src', 'const trecho=src.slice(src.indexOf("  function suspenderEscuta("),src.indexOf("  function falar(texto,tom,valido)"));return Function("rec", "let reconhecimento=rec;"+trecho+";suspenderEscuta();return reconhecimento")')(src);
+let abortos=0;assert.equal(testar({abort(){abortos++}}),null);assert.equal(abortos,1);assert.equal(testar(null),null);assert.equal(testar({abort(){throw Error("falha")}}),null);
+console.log('Validade do tour, liberação de intervalos e suspensão de escuta aprovadas.');
