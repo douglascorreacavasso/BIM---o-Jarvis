@@ -217,6 +217,15 @@
     function renovar(){if(encerrado)return false;if(timer!==null)cancelar(timer);var g=++geracao;timer=agendar(function(){if(encerrado||g!==geracao)return;parar();aoExpirar()},limite);return true}
     renovar();return {renovar:renovar,parar:parar};
   }
+  // O evento final é o limite lógico do protocolo; não depende de EOF do servidor.
+  async function consumirFluxo(reader,leitor,concluido){
+    while(!concluido()){
+      var r=await reader.read();
+      leitor.receber(r.value,r.done);
+      if(r.done)break;
+    }
+    if(!concluido())throw Error('Ponte encerrou sem resultado final');
+  }
   async function postFluxo(obj){
     var controle=new AbortController(),expirou=false,indice=-1,reader=null;
     var vigia=vigiarFluxo(function(){expirou=true;controle.abort()});
@@ -227,9 +236,9 @@
     reader=res.body.getReader();var resultado=null;
     function evento(e){var ultimo=indice;indice=validarEventoInterno(indice,e);vigia.renovar();if(e.tipo==='resultado'){resultado=e.resultado;pintarEtapasNucleo(ultimo,true,resultado.ok===true);$('#fluxoInterno').textContent='Núcleo retornou'+(Number.isFinite(e.ms)?' · '+(e.ms/1000).toFixed(2)+' s':'');return}pintarEtapasNucleo(indice,false,false);var detalhe=e.detalhe+(Number.isFinite(e.ms)?' · '+(e.ms/1000).toFixed(2)+' s':'');document.querySelectorAll('#etapasNucleo li')[indice].querySelector('small').textContent=detalhe;$('#fluxoInterno').textContent=e.etapa.toUpperCase()+' · '+detalhe}
     var leitor=criarLeitorNDJSON(evento);
-    while(true){var r=await reader.read();leitor.receber(r.value,r.done);if(r.done)break}if(indice!==3)throw Error('Ponte encerrou sem resultado final');return resultado
+    await consumirFluxo(reader,leitor,function(){return indice===3});return resultado
     }catch(e){if(indice!==3)pintarEtapasNucleo(indice,true,false);if(expirou)throw Error('Sem eventos da ponte por 10 minutos. A execução pode continuar no servidor; não reenvie automaticamente.');throw e}
-    finally{vigia.parar();if(reader)try{await reader.cancel()}catch(e){}}
+    finally{vigia.parar();if(reader)try{Promise.resolve(reader.cancel()).catch(function(){})}catch(e){}}
   }
   // Limite já aplicado pelo Maestro: não deixar a interface fingir que enviou o texto inteiro.
   function tamanhoPedido(texto){return Array.from(String(texto||'').trim()).length}

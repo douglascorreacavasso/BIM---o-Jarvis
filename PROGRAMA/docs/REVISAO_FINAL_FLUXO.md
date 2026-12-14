@@ -1,0 +1,2 @@
+# Encerramento lógico da conversa
+O evento final validado termina a leitura, sem depender de o servidor fechar o socket. Todos os eventos do pacote recebido ainda passam pelo validador; eventos posteriores ao pacote terminal não são consumidos. O cancelamento do leitor é iniciado sem bloquear a interface. Não reenvia pedidos e não garante cancelamento de ações do servidor. Quatro cenários simulados e sintaxe JS aprovados. O teste de integração com a ponte real continua pendente.
