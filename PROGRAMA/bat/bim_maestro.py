@@ -295,6 +295,13 @@ def selecionar_rota_modelo(modelo=None):
     return provedor, escolhido
 
 
+def _prazo_restante(prazo):
+    restante = prazo - time.monotonic()
+    if restante <= 0:
+        raise TimeoutError('tempo disponível para geração esgotado')
+    return restante
+
+
 def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema='', rota_modelo=None):
     """ouvido = o que o doug falou (já transcrito por dentro). historico = [{'quem': 'doug'|'bim', 'fala': ...}].
     extra_sistema = instruções da habilidade escolhida (bim_habilidades.instrucoes), 18/11."""
@@ -319,20 +326,26 @@ def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema='', r
         corpo['think'] = True
         corpo['options']['num_predict'] = 1800
     t0 = time.monotonic()
+    prazo = t0 + timeout
     d = {}
+    chamadas = 0
+    erro_recuperacao = None
     for tentativa in (1, 2):
         try:
+            restante = _prazo_restante(prazo)
+            chamadas += 1
             if provedor_ativo == 'ollama':
                 q = urllib.request.Request(OLLAMA + '/api/chat', data=json.dumps(corpo).encode(), headers={'Content-Type': 'application/json'})
-                with urllib.request.urlopen(q, timeout=timeout) as r:
+                with urllib.request.urlopen(q, timeout=restante) as r:
                     d = json.loads(r.read().decode('utf-8'))
                 bruto = _conteudo_ollama(d)
             else:
                 bruto = bim_provedores.conversar(corpo['messages'], provedor=provedor_ativo, modelo=modelo,
-                                                  timeout=timeout, formato=ESQUEMA,
+                                                  timeout=restante, formato=ESQUEMA,
                                                   num_predict=corpo['options']['num_predict'])
         except Exception as e:
-            return {'ok': False, 'erro': 'o modelo não respondeu: ' + str(e)[:200], 'placa': placa()}
+            return {'ok': False, 'erro': 'o modelo não respondeu: ' + str(e)[:200], 'placa': placa(),
+                    'tentativas_modelo': chamadas}
         bruto = _texto_modelo(bruto)
         # 3ª rodada (16/11): às vezes o modelo devolvia {"falas": []} e o BIM ficava mudo. Uma 2ª tentativa com aviso.
         if tentativa == 1 and (not bruto or re.search(r'"falas"\s*:\s*\[\s*\]', bruto)):
@@ -381,23 +394,26 @@ def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema='', r
         # último recurso (3ª rodada com o llama, 16/11: mesmo com o aviso ele devolveu lista vazia): pede texto simples,
         # sem o formato JSON, e corta em frases. O BIM nunca fica mudo.
         try:
-            simples = {'model': modelo, 'stream': False, 'keep_alive': '30m', **(sem_pensar(modelo) if provedor_ativo == 'ollama' else {}), 'options': {'num_ctx': CONTEXTO_OLLAMA, 'temperature': 0.7, 'num_predict': 160},
+            simples = {'model': modelo, 'stream': False, 'keep_alive': '30m', **({'think': False} if 'think' in corpo and provedor_ativo == 'ollama' else {}), 'options': {'num_ctx': CONTEXTO_OLLAMA, 'temperature': 0.7, 'num_predict': 160},
                        'messages': [{'role': 'system', 'content': 'Você é o BIM, assistente de voz do Douglas. Responda em português, '
                                      'em 1 a 3 frases curtas, sem markdown, conduzindo o raciocínio com uma pergunta concreta.'}] + msgs[1:]}
+            restante = _prazo_restante(prazo)
+            chamadas += 1
             if provedor_ativo == 'ollama':
                 q = urllib.request.Request(OLLAMA + '/api/chat', data=json.dumps(simples).encode(), headers={'Content-Type': 'application/json'})
-                with urllib.request.urlopen(q, timeout=timeout) as r:
+                with urllib.request.urlopen(q, timeout=restante) as r:
                     d = json.loads(r.read().decode('utf-8'))
                 txt = _conteudo_ollama(d)
             else:
                 txt = _texto_modelo(bim_provedores.conversar(simples['messages'], provedor=provedor_ativo, modelo=modelo,
-                                                timeout=timeout, num_predict=160))
-            for s in ([] if txt.startswith(('{', '[')) else re.split(r'(?<=[.!?])\s+', _limpar_fala(txt))[:4]):
+                                                timeout=restante, num_predict=160))
+            for s in ([] if txt.startswith(('{', '[', '```')) else re.split(r'(?<=[.!?])\s+', _limpar_fala(txt))[:4]):
                 if s.strip() and re.search(r'[A-Za-zÀ-ÿ]{2}', s):
                     falas.append({'fala': s.strip(), 'palavra': _palavra('', s), 'tom': 'calmo', 'velocidade': TONS['calmo'][0],
                                   'temperatura': TONS['calmo'][1], 'imagens': [], 'cartao': {'titulo': '', 'texto': ''}})
-        except Exception:
-            pass
+        except Exception as e:
+            erro_recuperacao = str(e)[:200]
     return {'ok': bool(falas), 'falas': falas, 'palavra_do_usuario': _palavra(_texto_modelo(j.get('palavra_do_usuario')), str(ouvido)),
             'medidas': _medidas_modelo(d, provedor_ativo, modelo, t0),
-            'placa': placa(), 'erro': None if falas else 'o modelo não devolveu nenhuma fala'}
+            'tentativas_modelo': chamadas,
+            'placa': placa(), 'erro': None if falas else ('falha na recuperação: ' + erro_recuperacao if erro_recuperacao else 'o modelo não devolveu nenhuma fala')}

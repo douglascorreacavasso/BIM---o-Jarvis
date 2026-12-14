@@ -87,6 +87,39 @@ class MaestroRobustez(unittest.TestCase):
         with patch.dict(sys.modules, {"bim_provedores": SimpleNamespace()}):
             self.assertFalse(m.pensar("Pergunta", rota_modelo=("ollama", None))["ok"])
 
+    def test_tentativas_compartilham_prazo(self):
+        relogio = [100.0]
+        prazos = []
+        def gerar(*args, **kwargs):
+            prazos.append(kwargs["timeout"])
+            relogio[0] += 4
+            return '{"falas":[]}' if len(prazos) < 3 else "Resposta recuperada."
+        provedor = SimpleNamespace(conversar=Mock(side_effect=gerar))
+        with patch.dict(sys.modules, {"bim_provedores": provedor}), patch.object(m, "placa", return_value=[]), patch.object(m.time, "monotonic", side_effect=lambda: relogio[0]):
+            r = m.pensar("Pergunta", timeout=10, rota_modelo=("gemini", "teste"))
+        self.assertEqual(prazos, [10, 6, 2])
+        self.assertEqual(r["tentativas_modelo"], 3)
+        self.assertTrue(r["ok"])
+
+    def test_prazo_esgotado_nao_reenvia(self):
+        relogio = [100.0]
+        def gerar(*args, **kwargs):
+            relogio[0] += 11
+            return '{"falas":[]}'
+        provedor = SimpleNamespace(conversar=Mock(side_effect=gerar))
+        with patch.dict(sys.modules, {"bim_provedores": provedor}), patch.object(m, "placa", return_value=[]), patch.object(m.time, "monotonic", side_effect=lambda: relogio[0]):
+            r = m.pensar("Pergunta", timeout=10, rota_modelo=("gemini", "teste"))
+        self.assertFalse(r["ok"])
+        self.assertIn("esgotado", r["erro"])
+        self.assertEqual(provedor.conversar.call_count, 1)
+        self.assertEqual(r["tentativas_modelo"], 1)
+
+    def test_falha_da_recuperacao_e_informada(self):
+        r, chamada = self.executar('{"campo":', TimeoutError("prazo"))
+        self.assertFalse(r["ok"])
+        self.assertIn("prazo", r["erro"])
+        self.assertEqual(r["tentativas_modelo"], 2)
+
     def test_conteudo_ollama(self):
         for valor in (None, [], {"message": []}, {"message": {"content": 42}}):
             self.assertEqual(m._conteudo_ollama(valor), "")
