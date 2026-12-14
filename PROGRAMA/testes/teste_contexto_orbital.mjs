@@ -22,3 +22,10 @@ assert.equal(resumo({tokens_entrada:'100',tokens_saida:30,contexto_solicitado:40
 assert.equal(resumo({tokens_entrada:100,tokens_saida:30,contexto_solicitado:0}).pct,null);
 assert.equal(resumo({tokens_entrada:100,tokens_saida:30}).total,130);
 console.log('8 verificações de métricas de contexto aprovadas.');
+
+assert.equal(resumo({tentativas_modelo:3}).tentativas,3);
+assert.equal(resumo({tentativas_modelo:0}).tentativas,0);
+assert.equal(resumo({tentativas_modelo:-1}).tentativas,null);
+assert.equal(resumo({tentativas_modelo:1.5}).tentativas,null);
+assert.equal(resumo({tentativas_modelo:'2'}).tentativas,null);
+assert.equal(resumo(null).tentativas,null);

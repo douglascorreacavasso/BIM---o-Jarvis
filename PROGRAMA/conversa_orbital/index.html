@@ -35,7 +35,7 @@
     <main class="principal">
       <section class="cabecalho-conversa"><div><small>CONVERSA ATUAL</small><h1>BIM — Núcleo e projetos</h1></div><button class="icone" id="limpar" title="Limpar visualização">↻</button></section>
       <section class="conversa" id="conversa" aria-live="polite">
-        <section class="fluxo-real" aria-label="Fluxo observável do pedido"><ol id="fluxoReal"><li data-estado="aguarda">01 Pedido</li><li data-estado="aguarda">02 Ponte / execução</li><li data-estado="aguarda">03 Rota retornada</li><li data-estado="aguarda">04 Resposta</li></ol><small id="fluxoDetalhe" role="status">Aguardando pedido</small><small id="fluxoInterno" aria-live="polite"></small><ol id="etapasNucleo" aria-label="Etapas internas confirmadas"><li data-estado="aguarda"><b>Recebimento</b><small>Aguardando confirmação</small></li><li data-estado="aguarda"><b>Plano operacional</b><small>Aguardando confirmação</small></li><li data-estado="aguarda"><b>Execução do núcleo</b><small>Aguardando confirmação</small></li></ol></section>
+        <section class="fluxo-real" aria-label="Fluxo observável do pedido"><ol id="fluxoReal"><li data-estado="aguarda">01 Pedido</li><li data-estado="aguarda">02 Ponte local</li><li data-estado="aguarda">03 Rota retornada</li><li data-estado="aguarda">04 Resposta</li></ol><small id="fluxoDetalhe" role="status">Aguardando pedido</small><small id="fluxoInterno" aria-live="polite"></small><ol id="etapasNucleo" aria-label="Etapas internas confirmadas"><li data-estado="aguarda"><b>Recebimento</b><small>Aguardando confirmação</small></li><li data-estado="aguarda"><b>Plano operacional</b><small>Aguardando confirmação</small></li><li data-estado="aguarda"><b>Execução do núcleo</b><small>Aguardando confirmação</small></li></ol></section>
         <div class="boas-vindas" id="boasVindas">
           <div class="orbe-palco" id="orbePalco" data-estado="repouso">
             <canvas id="orbe" aria-label="Esfera animada do BIM"></canvas>
@@ -69,7 +69,7 @@
         <section class="grupo"><h3><span class="azul"></span> Últimas falas <b id="conselhoVolta">volta 0</b></h3><div id="conselhoFalas"><article><span class="espera">◌</span><div><b>Esperando o conselho</b><small>Ele começa a falar sozinho depois de uma conversa</small></div></article></div></section>
       </div>
       <div id="painelContexto" hidden>
-        <section class="cartao-contexto"><div class="contexto-topo"><span>Última geração · uso informado</span><b id="contextoPct">—</b></div><div class="barra-contexto"><i id="contextoBarra"></i></div><small id="contextoTokens">Janela solicitada não informada</small><p><span>Tokens de entrada</span><b id="ctxEntrada">—</b></p><p><span>Tokens de saída</span><b id="ctxSaida">—</b></p><p><span>Velocidade</span><b id="ctxVelocidade">—</b></p><p><span>Tempo da geração</span><b id="ctxTempo">—</b></p><small>Valores retornados pelo motor, não uma estimativa do histórico integral. Em rotas sem métricas, aparece —.</small></section>
+        <section class="cartao-contexto"><div class="contexto-topo"><span>Última geração · uso informado</span><b id="contextoPct">—</b></div><div class="barra-contexto"><i id="contextoBarra"></i></div><small id="contextoTokens">Janela solicitada não informada</small><p><span>Tokens de entrada</span><b id="ctxEntrada">—</b></p><p><span>Tokens de saída</span><b id="ctxSaida">—</b></p><p><span>Velocidade</span><b id="ctxVelocidade">—</b></p><p><span>Tempo da geração</span><b id="ctxTempo">—</b></p><p><span>Tentativas do modelo</span><b id="ctxTentativas">—</b></p><small>Valores retornados pelo motor, não uma estimativa do histórico integral. Em rotas sem métricas, aparece —.</small></section>
         <section class="cartao-contexto"><h3>Camadas preservadas</h3><p><span>Histórico da tela</span><b id="ctxMensagens">0 mensagens</b></p><p><span>Histórico elegível</span><b id="ctxAtivo">0 de até 12 mensagens anteriores</b></p><p><span>Memória do projeto</span><b>conforme configuração</b></p><p><span>Estado de execução</span><b>consulte o fluxo</b></p></section>
         <section class="cartao-contexto"><h3>Capacidade local</h3><p><span>Limite semanal</span><b>sem cota artificial</b></p><p><span>Modelo da última resposta</span><b id="ctxModelo">—</b></p><small>O limite real depende da memória, placa de vídeo e modelo carregado.</small></section>
       </div>
@@ -88,7 +88,7 @@
     <small class="nota-seguranca">A chave é cifrada pelo Windows para este usuário e fica fora da pasta do projeto e do GitHub.</small>
   </dialog>
   <script src="orbital_webgl.js?v=20261206-5"></script>
-  <script src="orbital.js?v=20261214-18"></script>
+  <script src="orbital.js?v=20261214-19"></script>
   <script src="../js/tour.js"></script>
   <script src="orbital_tour.js?v=20261214-15"></script>
 </body>

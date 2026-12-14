@@ -1,0 +1,3 @@
+# Resposta textual e diagnóstico
+
+A conversa orbital publica todas as falas válidas antes de iniciar a síntese de voz. O fluxo externo conclui a apresentação textual nesse momento; o estado orbital continua indicando a reprodução, e a exclusão do pedido permanece até terminar a sequência de áudio. Falhas de áudio não ocultam as frases seguintes. Só falas realmente reproduzidas recebem a marca falada. A contagem de tentativas do Maestro é encaminhada ao cliente e exibida junto às métricas da última geração bem-sucedida, quando informada. Rotas sem métricas mantêm o indicador indisponível. Rótulo da ponte separado da execução interna. Testes JS isolados e CI Windows/Linux; sem homologação física neste ambiente.

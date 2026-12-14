@@ -58,7 +58,8 @@
     var limite=m&&valido(m.contexto_solicitado)&&m.contexto_solicitado>0?m.contexto_solicitado:null;
     var total=entrada!==null&&saida!==null?entrada+saida:null;
     return {entrada:entrada,saida:saida,limite:limite,total:total,pct:total!==null&&limite!==null?Math.min(100,Math.round(total/limite*100)):null,
-      velocidade:m&&valido(m.tokens_por_s)?m.tokens_por_s:null,segundos:m&&valido(m.segundos)?m.segundos:null};
+      velocidade:m&&valido(m.tokens_por_s)?m.tokens_por_s:null,segundos:m&&valido(m.segundos)?m.segundos:null,
+      tentativas:m&&Number.isInteger(m.tentativas_modelo)&&m.tentativas_modelo>=0?m.tentativas_modelo:null};
   }
   function atualizarContexto(){
     var r=resumoContexto(ultimasMedidas),fmt=function(v){return v===null?'—':v.toLocaleString('pt-BR')};
@@ -68,6 +69,7 @@
     $('#ctxEntrada').textContent=fmt(r.entrada);$('#ctxSaida').textContent=fmt(r.saida);
     $('#ctxVelocidade').textContent=r.velocidade===null?'—':fmt(r.velocidade)+' tokens/s';
     $('#ctxTempo').textContent=r.segundos===null?'—':fmt(r.segundos)+' s';
+    $('#ctxTentativas').textContent=fmt(r.tentativas);
     $('#ctxMensagens').textContent=historico.length+' mensagens';
     $('#ctxAtivo').textContent=Math.min(12,historico.length)+' de até 12 mensagens anteriores';
   }
@@ -239,9 +241,19 @@
     if(conteudo.length<=limite){inicio='Arquivo '+n+':\n';fim='\n\nResuma em até 3 frases o conteúdo.'}
     return {pedido:inicio+trecho+fim,parcial:conteudo.length>limite,lidos:Math.min(conteudo.length,limite),total:conteudo.length};
   }
+  // A resposta inteira fica disponível antes de solicitar qualquer áudio.
+  function prepararFalas(falas,registrar){
+    return (Array.isArray(falas)?falas:[]).filter(function(f){return f&&typeof f.fala==='string'&&f.fala.trim()}).map(function(f){return {fala:f,elemento:registrar(f)}});
+  }
+  async function narrarFalas(itens,narrar,marcar){
+    for(var i=0;i<itens.length;i++){
+      var item=itens[i];
+      if(await narrar(item.fala.fala,item.fala.tom))marcar(item.elemento);
+    }
+  }
   async function enviar(texto){texto=String(texto||'').trim();if(!texto)return;if(!pedidoCabe(texto)){mensagem('bim','O núcleo aceita até 1.500 caracteres por pedido. Divida o texto para evitar cortes.',true);return}
     /* 07/12: antes, uma mensagem escrita enquanto eu falava um aviso (agenda, Claude, conselho) era jogada fora calada. Agora ela espera a vez (até 60 s). */
-    for(var w=0;(ocupado||audioAtual)&&w<200;w++)await new Promise(function(ok){setTimeout(ok,300)});if(ocupado||audioAtual){mensagem('bim','Ainda estou terminando um aviso; mande de novo em instantes.',true);return}ocupado=true;suspenderEscuta();reiniciarFluxo();mostrarFluxo('pedido');var contextoAnterior=registrarPedido(historico,texto);$('#conversa').classList.add('com-mensagens');mensagem('usuario',texto);var espera=digitando();estado('pensando','Pensando e consultando os recursos…');try{mostrarFluxo('ponte','Pedido enviado à ponte; aguardando eventos reais.');var r=await postFluxo({texto:texto,historico:contextoAnterior,tour_ativo:!!(window.BIMTour&&window.BIMTour.ativo())});espera.remove();if(!r||typeof r!=='object')throw Error('Resposta inválida da ponte');mostrarFluxo('retorno',rotaConfirmada(r));if(r.ok&&r.medidas&&r.medidas.modelo){ultimasMedidas=r.medidas;$('#modelo').textContent='Última resposta: '+r.medidas.modelo;$('#ctxModelo').textContent=r.medidas.modelo;atualizarContexto()}else if(r.ok){limparMedidas()}if(r.tela)aplicarTela(r.tela);if(r.ok&&r.tour&&window.BIMTour)window.BIMTour.comando(r.tour);if(r.ok&&r.vazio){mostrarFluxo('resposta',r.eco?'Eco ignorado pelo núcleo.':'Nenhuma fala reconhecida.');estado('repouso','Pronto para continuar');return}if(!r.ok||((!r.falas||!r.falas.length)&&!r.tour)){mostrarFluxo('erro',r.erro||'Resposta vazia');mensagem('bim',r.erro||'Não consegui responder agora.',true);estado('repouso','Falha na resposta');return}for(var i=0;i<(r.falas||[]).length;i++){var f=r.falas[i];historico.push({quem:'bim',fala:f.fala});var m=mensagem('bim',f.fala);if(await falar(f.fala,f.tom))m.classList.add('falada')}if(Array.isArray(r.avisos_registro))r.avisos_registro.filter(function(a){return typeof a==='string'&&a.trim()}).slice(0,4).forEach(function(a){mensagem('bim',a,true)});mostrarFluxo('resposta','Resposta apresentada · '+rotaConfirmada(r));estado('repouso','Pronto para continuar')}catch(e){espera.remove();if(!fluxo.erro&&fluxo.etapa<4)mostrarFluxo('erro',e.message);mensagem('bim','A ponte local não respondeu: '+e.message,true);estado('repouso','Ponte indisponível')}finally{ocupado=false;if(modoVoz)setTimeout(function(){if(modoVoz)iniciarEscuta()},550)}}
+    for(var w=0;(ocupado||audioAtual)&&w<200;w++)await new Promise(function(ok){setTimeout(ok,300)});if(ocupado||audioAtual){mensagem('bim','Ainda estou terminando um aviso; mande de novo em instantes.',true);return}ocupado=true;suspenderEscuta();reiniciarFluxo();mostrarFluxo('pedido');var contextoAnterior=registrarPedido(historico,texto);$('#conversa').classList.add('com-mensagens');mensagem('usuario',texto);var espera=digitando();estado('pensando','Pensando e consultando os recursos…');try{mostrarFluxo('ponte','Pedido enviado à ponte; aguardando eventos reais.');var r=await postFluxo({texto:texto,historico:contextoAnterior,tour_ativo:!!(window.BIMTour&&window.BIMTour.ativo())});espera.remove();if(!r||typeof r!=='object')throw Error('Resposta inválida da ponte');mostrarFluxo('retorno',rotaConfirmada(r));if(r.ok&&r.medidas&&r.medidas.modelo){ultimasMedidas=Object.assign({},r.medidas,{tentativas_modelo:r.tentativas_modelo});$('#modelo').textContent='Última resposta: '+r.medidas.modelo;$('#ctxModelo').textContent=r.medidas.modelo;atualizarContexto()}else if(r.ok){limparMedidas()}if(r.tela)aplicarTela(r.tela);if(r.ok&&r.tour&&window.BIMTour)window.BIMTour.comando(r.tour);if(r.ok&&r.vazio){mostrarFluxo('resposta',r.eco?'Eco ignorado pelo núcleo.':'Nenhuma fala reconhecida.');estado('repouso','Pronto para continuar');return}if(!r.ok||((!r.falas||!r.falas.length)&&!r.tour)){mostrarFluxo('erro',r.erro||'Resposta vazia');mensagem('bim',r.erro||'Não consegui responder agora.',true);estado('repouso','Falha na resposta');return}var itens=prepararFalas(r.falas,function(f){historico.push({quem:'bim',fala:f.fala});return mensagem('bim',f.fala)});if(Array.isArray(r.avisos_registro))r.avisos_registro.filter(function(a){return typeof a==='string'&&a.trim()}).slice(0,4).forEach(function(a){mensagem('bim',a,true)});mostrarFluxo('resposta','Resposta textual apresentada · '+rotaConfirmada(r));await narrarFalas(itens,falar,function(m){m.classList.add('falada')});estado('repouso','Pronto para continuar')}catch(e){espera.remove();if(!fluxo.erro&&fluxo.etapa<4)mostrarFluxo('erro',e.message);mensagem('bim','A ponte local não respondeu: '+e.message,true);estado('repouso','Ponte indisponível')}finally{ocupado=false;if(modoVoz)setTimeout(function(){if(modoVoz)iniciarEscuta()},550)}}
   window.BIMEnviar=enviar;
   var comandoInicial=new URLSearchParams(location.search).get('comando');
   if(comandoInicial)setTimeout(function(){enviar(comandoInicial)},1200);

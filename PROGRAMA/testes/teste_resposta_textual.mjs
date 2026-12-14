@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const src=fs.readFileSync(new URL('../conversa_orbital/orbital.js',import.meta.url),'utf8');
+const api=Function(src.slice(src.indexOf('  function prepararFalas('),src.indexOf('  async function enviar(texto)'))+';return {prepararFalas,narrarFalas}')();
+let eventos=[];
+const itens=api.prepararFalas([{fala:'Primeira'},{fala:'Segunda',tom:'calmo'},null,{fala:3},{fala:' '},{fala:'Terceira'}],f=>{eventos.push('texto:'+f.fala);return f.fala});
+assert.deepEqual(eventos,['texto:Primeira','texto:Segunda','texto:Terceira']);
+assert.equal(itens.length,3);
+await api.narrarFalas(itens,async(texto,tom)=>{eventos.push('voz:'+texto);return texto!=='Segunda'},el=>eventos.push('falada:'+el));
+assert.deepEqual(eventos,['texto:Primeira','texto:Segunda','texto:Terceira','voz:Primeira','falada:Primeira','voz:Segunda','voz:Terceira','falada:Terceira']);
+assert.equal(api.prepararFalas(null,()=>{throw Error('não chamar')}).length,0);
+console.log('Texto integral antes do áudio e sequência de reprodução aprovados.');
