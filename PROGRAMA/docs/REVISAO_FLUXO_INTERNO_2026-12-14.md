@@ -1,0 +1,3 @@
+# Fluxo interno observável
+
+A Conversa Orbital agora consome NDJSON em uma rota adicional; a rota JSON original permanece. A ponte confirma recebimento, e a conversa principal informa preparo do contexto e chamada do Maestro no ponto real do código. Rotas curtas podem retornar sem essas duas etapas, pois não foram instrumentadas; não se cria plano fictício. O resultado final mantém o formato anterior e a voz permanece independente. Não há reenvio automático se a conexão falhar, evitando duplicar ações. Atualizar os arquivos do servidor e da interface juntos. Testes isolados em Python e JS incluídos no CI. Não houve execução real do WebView2/Ollama nesta rodada.

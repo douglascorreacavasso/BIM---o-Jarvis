@@ -12,3 +12,14 @@ assert.equal(api.rotaConfirmada({habilidade:{nome:'Conta exata'}}),'Conta exata'
 assert.equal(api.rotaConfirmada({tour:'iniciar'}),'Tour guiado: iniciar');
 assert(api.rotaConfirmada({}).includes('não informada'));
 console.log('9 verificações de fluxo orbital aprovadas');
+
+assert.throws(()=>t({etapa:1},'pedido'));
+assert.throws(()=>t({etapa:4},'pedido'));
+const evento=Function(src.slice(src.indexOf('  function validarEventoInterno'),src.indexOf('  async function postFluxo'))+';return validarEventoInterno')();
+let i=-1;for(const etapa of ['pedido','plano','execucao'])i=evento(i,{tipo:'etapa',etapa,detalhe:'OK'});
+assert.equal(i,2);
+assert.equal(evento(i,{tipo:'resultado',resultado:{ok:true}}),3);
+assert.equal(evento(0,{tipo:'resultado',resultado:{ok:false}}),3);
+assert.throws(()=>evento(0,{tipo:'etapa',etapa:'execucao',detalhe:'fora de ordem'}));
+assert.throws(()=>evento(3,{tipo:'resultado',resultado:{}}));
+console.log('7 verificações adicionais do fluxo interno aprovadas.');

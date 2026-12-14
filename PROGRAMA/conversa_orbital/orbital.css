@@ -43,3 +43,5 @@
 
 /* Configuração de modelos também disponível em janela estreita. */
 @media(max-width:680px){#abrirProvedores{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}.linha-estado{gap:8px;flex-wrap:wrap}.linha-estado span{overflow-wrap:anywhere;min-width:0}}
+
+#fluxoInterno:not(:empty){margin-top:5px;color:#9ce8f4;border-left:2px solid #57c8e1;padding-left:7px}

@@ -21,3 +21,5 @@ jobs:
       - run: python PROGRAMA/test_modelos_desktop.py
       - run: node --check PROGRAMA/conversa_orbital/orbital.js
       - run: node PROGRAMA/test_fluxo_orbital.mjs
+      - run: python PROGRAMA/test_fluxo_interno.py
+      - run: node PROGRAMA/testes/teste_contexto_orbital.mjs

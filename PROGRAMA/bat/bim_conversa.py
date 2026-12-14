@@ -220,6 +220,7 @@ def _ouvir_e_pensar(wav_b64, historico=None, projeto='', tour_ativo=False, texto
     except Exception:
         hab, extra = None, ''
     # 26/11: a conversa principal usa o modelo do MODO: gemma4 no normal, o 27B no profundo (com mais tempo de espera)
+    import bim_fluxo
     modelo_conv = bim_maestro.modelo_da_conversa() or modelo
     profundo = bim_maestro.modo() == 'profundo'
     ep = bim_gep.turno_inicio(texto, rota='conversa_voz_profunda' if profundo else 'conversa_voz', modelo=modelo_conv or '', especialista=(hab or {}).get('id', ''),
@@ -233,11 +234,13 @@ def _ouvir_e_pensar(wav_b64, historico=None, projeto='', tour_ativo=False, texto
         extra = bim_saber.contexto_fixo() + (extra or '')   # 07/12: o modelo sabe que tela tem e o que sabe fazer
     except Exception:
         pass
+    bim_fluxo.emitir("plano", "Rota de conversa definida; contexto e recursos preparados.")
+    bim_fluxo.emitir("execucao", "Maestro chamado para gerar a resposta.")
     p = bim_maestro.pensar(texto, hist, modelo_conv, timeout=480 if profundo else 240, extra_sistema=(lembranca + extra)[:7200])
     if _memoria_ligada() and p.get('falas'):
         bim_memoria.guardar(texto, p['falas'], projeto or 'geral')
     if ep.get('ok') and p.get('falas'):
-        bim_gep.turno_resposta(ep['ep'], '\n'.join(f['fala'] for f in p['falas']), modelo_conv or '')
+        bim_gep.turno_resposta(ep['ep'], '\n'.join(f['fala'] for f in p['falas']), (p.get('medidas') or {}).get('modelo') or modelo_conv or '')
     return {'ok': p.get('ok', False), 'ep': ep.get('ep'), 'nos': ep.get('nos', []), 'falas': falas_modo + p.get('falas', []),
             'modo': bim_maestro.descricao_modo(),
             'habilidade': hab, 'lembrou': bool(lembranca), 'acao': acao_feita,

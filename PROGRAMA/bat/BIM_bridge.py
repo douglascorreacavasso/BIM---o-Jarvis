@@ -991,6 +991,37 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(corpo)
 
+    def _fluxo_conversa(self, b):
+        """NDJSON: preserva a rota JSON anterior e nunca repete o pedido."""
+        _bim_conversa()  # inicializa o caminho de importação antes dos headers
+        import bim_fluxo
+        self.send_response(200)
+        self._cors()
+        self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.close_connection = True
+        conectado = True
+
+        def enviar(evento):
+            nonlocal conectado
+            if not conectado:
+                return
+            try:
+                self.wfile.write((json.dumps(evento, ensure_ascii=False) + "\n").encode("utf-8"))
+                self.wfile.flush()
+            except OSError:
+                conectado = False  # não reexecuta nem interrompe uma ação já iniciada
+
+        with bim_fluxo.rastrear(enviar):
+            bim_fluxo.emitir("pedido", "Pedido aceito pela ponte local.")
+            try:
+                resultado = _ouvir_com_conselho(b)
+            except Exception:
+                resultado = {"ok": False, "erro": "Falha interna no processamento do pedido."}
+            enviar({"tipo": "resultado", "resultado": resultado})
+
     def _arquivo(self, caminho, tipo):
         """Manda um arquivo do banco de mídias (com pedaço/Range, para o vídeo tocar e pular sem baixar tudo)."""
         tam = os.path.getsize(caminho)
@@ -1125,6 +1156,10 @@ class Handler(BaseHTTPRequestHandler):
             # ---- BIM V3.3: conversa só por voz (bim_conversa.py: ouvido, maestro, voz e imagens) ----
             if u.path == "/api/conversa/ouvir":
                 return self._json(_ouvir_com_conselho(b))
+            if u.path == "/api/conversa/texto/fluxo":
+                if not (isinstance(b.get("texto"), str) and b["texto"].strip()):
+                    return self._json({"ok": False, "erro": "falta o texto"}, 400)
+                return self._fluxo_conversa(b)
             if u.path == "/api/conversa/texto":      # 02/12: o mesmo caminho da voz, com o texto já escrito (teste da tela de validação)
                 if not (isinstance(b.get("texto"), str) and b["texto"].strip()):
                     return self._json({"ok": False, "erro": "falta o texto"}, 400)

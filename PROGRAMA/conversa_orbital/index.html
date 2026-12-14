@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>BIM · Conversa orbital</title>
-  <link rel="stylesheet" href="orbital.css?v=20261214-8">
+  <link rel="stylesheet" href="orbital.css?v=20261214-9">
 </head>
 <body>
   <div class="app" id="app">
@@ -35,7 +35,7 @@
     <main class="principal">
       <section class="cabecalho-conversa"><div><small>CONVERSA ATUAL</small><h1>BIM — Núcleo e projetos</h1></div><button class="icone" id="limpar" title="Limpar visualização">↻</button></section>
       <section class="conversa" id="conversa" aria-live="polite">
-        <section class="fluxo-real" aria-label="Fluxo observável do pedido"><ol id="fluxoReal"><li data-estado="aguarda">01 Pedido</li><li data-estado="aguarda">02 Ponte / execução</li><li data-estado="aguarda">03 Rota retornada</li><li data-estado="aguarda">04 Resposta</li></ol><small id="fluxoDetalhe" role="status">Aguardando pedido · plano interno não transmitido pela ponte</small></section>
+        <section class="fluxo-real" aria-label="Fluxo observável do pedido"><ol id="fluxoReal"><li data-estado="aguarda">01 Pedido</li><li data-estado="aguarda">02 Ponte / execução</li><li data-estado="aguarda">03 Rota retornada</li><li data-estado="aguarda">04 Resposta</li></ol><small id="fluxoDetalhe" role="status">Aguardando pedido</small><small id="fluxoInterno" aria-live="polite"></small></section>
         <div class="boas-vindas" id="boasVindas">
           <div class="orbe-palco" id="orbePalco" data-estado="repouso">
             <canvas id="orbe" aria-label="Esfera animada do BIM"></canvas>
@@ -88,7 +88,7 @@
     <small class="nota-seguranca">A chave é cifrada pelo Windows para este usuário e fica fora da pasta do projeto e do GitHub.</small>
   </dialog>
   <script src="orbital_webgl.js?v=20261206-5"></script>
-  <script src="orbital.js?v=20261214-8"></script>
+  <script src="orbital.js?v=20261214-9"></script>
   <script src="../js/tour.js"></script>
   <script src="orbital_tour.js?v=20261207-1"></script>
 </body>
