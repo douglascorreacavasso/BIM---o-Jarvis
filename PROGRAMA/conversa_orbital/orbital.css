@@ -53,3 +53,5 @@
 @media(max-height:500px) and (orientation:landscape){.principal{grid-template-rows:48px minmax(0,1fr) auto auto}}
 
 .previa-conversa[hidden]{display:none!important}.previa-conversa{margin:12px 0;padding:12px;border:1px solid var(--borda);border-radius:12px;background:#17222c}.previa-conversa header{display:flex;align-items:center;justify-content:space-between;gap:8px}.previa-conversa p{color:var(--suave);font-size:.8rem}.previa-conversa pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto;font:inherit;font-size:.85rem;line-height:1.5}
+
+.paginas-previa{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}.paginas-previa button{padding:8px 14px;background:#243747;color:var(--texto);border:1px solid var(--borda);border-radius:8px;cursor:pointer}.paginas-previa button:disabled{opacity:.45;cursor:not-allowed}

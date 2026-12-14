@@ -16,6 +16,7 @@ O que faz:
                                 do doug: o "sim" falado, ou a linha "- continuar: <programa>" escrita em PEDIDOS_DO_DOUG.md).
 """
 import hashlib
+import codecs
 import json
 import os
 import re
@@ -145,22 +146,43 @@ def _arquivo_indexado(arquivo):
         return None
 
 
-def previa(conversa_id):
+def _versao_relatorio(st):
+    return '%x-%x-%x' % (st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+
+
+def previa(conversa_id, inicio=0, versao=''):
     """Leitura limitada por identificador do índice; não aceita caminhos do cliente."""
     if not isinstance(conversa_id, str) or not re.fullmatch(r'[0-9a-f]{64}', conversa_id):
         return {'ok': False, 'erro': 'Identificador inválido.'}
+    if type(inicio) is not int or inicio < 0 or inicio > 2 ** 53 - 1 or (inicio and not versao):
+        return {'ok': False, 'erro': 'Posição inválida; reabra o relatório.'}
     for c in indice():
         item = _arquivo_indexado(c.get('arquivo'))
         if not item or item[1] != conversa_id:
             continue
         try:
             with item[0].open('rb') as f:
+                st = os.fstat(f.fileno())
+                atual = _versao_relatorio(st)
+                if versao and versao != atual:
+                    return {'ok': False, 'erro': 'Relatório atualizado. Reabra desde o início.'}
+                if inicio > st.st_size:
+                    return {'ok': False, 'erro': 'Posição fora do relatório.'}
+                f.seek(inicio)
                 dados = f.read(LIMITE_PREVIA + 1)
+                if _versao_relatorio(os.fstat(f.fileno())) != atual:
+                    return {'ok': False, 'erro': 'Relatório mudou durante a leitura. Reabra desde o início.'}
         except OSError:
             return {'ok': False, 'erro': 'Relatório indisponível.'}
         parcial = len(dados) > LIMITE_PREVIA
-        return {'ok': True, 'titulo': c.get('titulo', ''), 'texto': dados[:LIMITE_PREVIA].decode('utf-8', 'replace'),
-                'parcial': parcial, 'limite_bytes': LIMITE_PREVIA}
+        dec = codecs.getincrementaldecoder('utf-8')(errors='replace')
+        texto = dec.decode(dados[:LIMITE_PREVIA], final=not parcial)
+        pendente = len(dec.getstate()[0])
+        fim = inicio + min(len(dados), LIMITE_PREVIA) - pendente
+        return {'ok': True, 'titulo': c.get('titulo', ''), 'texto': texto,
+                'parcial': parcial, 'limite_bytes': LIMITE_PREVIA, 'inicio': inicio,
+                'fim': fim, 'total_bytes': st.st_size, 'versao': atual,
+                'proximo': fim if parcial else None}
     return {'ok': False, 'erro': 'Conversa não encontrada no índice atual.'}
 
 

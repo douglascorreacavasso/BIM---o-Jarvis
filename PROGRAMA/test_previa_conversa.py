@@ -28,6 +28,30 @@ class PreviaTests(unittest.TestCase):
                 arq.unlink()
                 self.assertFalse(c.previa(ident)["ok"])
 
+    def test_paginas_utf8_e_versao(self):
+        with tempfile.TemporaryDirectory() as d:
+            pasta = Path(d) / "conversas"
+            pasta.mkdir()
+            arq = pasta / "a.md"
+            original = "x" * (c.LIMITE_PREVIA - 1) + "🌀" + "ç" * 40000
+            arq.write_bytes(original.encode("utf-8"))
+            with patch.object(c, "PASTA_CONVERSAS", return_value=d), patch.object(c, "indice", return_value=[{"arquivo": str(arq)}]):
+                ident = c._arquivo_indexado(arq)[1]
+                r = c.previa(ident)
+                self.assertEqual(r["proximo"], c.LIMITE_PREVIA - 1)
+                partes = [r["texto"]]
+                while r["proximo"] is not None:
+                    r = c.previa(ident, r["proximo"], r["versao"])
+                    self.assertTrue(r["ok"])
+                    partes.append(r["texto"])
+                self.assertEqual("".join(partes), original)
+                self.assertEqual(r["fim"], len(original.encode("utf-8")))
+                self.assertFalse(c.previa(ident, -1)["ok"])
+                self.assertFalse(c.previa(ident, 2)["ok"])
+                versao = r["versao"]
+                arq.write_bytes(b"mudou")
+                self.assertFalse(c.previa(ident, 0, versao)["ok"])
+
     def test_fora_da_raiz_e_nao_indexado(self):
         with tempfile.TemporaryDirectory() as d:
             raiz = Path(d)

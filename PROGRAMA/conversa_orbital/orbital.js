@@ -370,20 +370,29 @@
     var r=new FileReader(),sessao=geracaoConversa;r.onload=function(){if(sessao!==geracaoConversa){mensagem('bim','Anexo não enviado: a conversa mudou durante a leitura. Selecione o arquivo novamente.',true);return}if(typeof r.result!=='string'||!r.result.trim()){mensagem('bim','O arquivo não contém texto legível.',true);return}var a=montarPreviaAnexo(f.name,r.result);if(a.parcial)mensagem('bim','Prévia do anexo: '+a.lidos+' de '+a.total+' caracteres serão analisados. O restante não foi enviado ao núcleo.',false);enviar(a.pedido)};r.onerror=function(){if(sessao===geracaoConversa)mensagem('bim','Não foi possível ler o anexo. Nenhum pedido foi enviado.',true)};r.readAsText(f)};
   document.querySelectorAll('.filtros button[data-filtro]').forEach(function(b){b.onclick=function(){document.querySelectorAll('.filtros button').forEach(function(x){x.classList.toggle('ativo',x===b)});var q=b.dataset.filtro;
     var g=document.querySelectorAll('#painelThreads .grupo');g.forEach(function(sec,i){sec.style.display=(q==='todas'||(q==='ativas'&&i===0)||(q==='aguardando'&&i===1))?'':'none'})}});
-  function ocultarPrevia(){$('#previaConversa').hidden=true;$('#textoPrevia').textContent='';$('#estadoPrevia').textContent=''}
+  var geracaoPrevia=0, paginaPrevia=null;
+  function ocultarPrevia(){geracaoPrevia++;paginaPrevia=null;$('#previaConversa').hidden=true;$('#textoPrevia').textContent='';$('#estadoPrevia').textContent='';$('#anteriorPrevia').disabled=true;$('#proximaPrevia').disabled=true}
   function previaVigente(sessao,atual){return sessao===atual}
-  async function abrirPrevia(c,sessao){
-    var painel=$('#previaConversa'),texto=$('#textoPrevia'),aviso=$('#estadoPrevia');
-    painel.hidden=false;texto.textContent='';aviso.textContent='Carregando relatório do índice…';
+  function paginaValida(r,inicio){
+    return !!(r&&r.ok&&typeof r.texto==='string'&&typeof r.versao==='string'&&r.versao&&r.inicio===inicio&&Number.isSafeInteger(r.fim)&&r.fim>=inicio&&Number.isSafeInteger(r.total_bytes)&&r.total_bytes>=r.fim&&(r.proximo===null||(Number.isSafeInteger(r.proximo)&&r.proximo===r.fim&&r.proximo>inicio&&r.proximo<r.total_bytes)));
+  }
+  async function abrirPrevia(c,sessao,inicio=0,versao='',anteriores=[]){
+    var token=++geracaoPrevia,painel=$('#previaConversa'),texto=$('#textoPrevia'),aviso=$('#estadoPrevia');
+    paginaPrevia=null;painel.hidden=false;texto.textContent='';aviso.textContent='Carregando relatório do índice…';$('#anteriorPrevia').disabled=true;$('#proximaPrevia').disabled=true;
     if(typeof c.id!=='string'||!c.id){aviso.textContent='Esta entrada não possui um relatório legível no índice.';return}
     try{
-      var r=await get('/api/conversas/previa?id='+encodeURIComponent(c.id));
+      var r=await get('/api/conversas/previa?id='+encodeURIComponent(c.id)+'&inicio='+inicio+'&versao='+encodeURIComponent(versao));
       if(!previaVigente(sessao,geracaoConversa))return;
-      if(!r||!r.ok||typeof r.texto!=='string')throw Error((r&&r.erro)||'Resposta inválida');
-      texto.textContent=r.texto||'(Relatório vazio)';
-      aviso.textContent=(r.parcial?'Prévia limitada aos primeiros 64 KiB. ':'Relatório lido. ')+'Somente leitura; não foi enviado ao modelo.';
-    }catch(e){if(previaVigente(sessao,geracaoConversa))aviso.textContent='Não foi possível abrir o relatório: '+e.message}
+      if(token!==geracaoPrevia)return;
+      if(!paginaValida(r,inicio)||(versao&&r.versao!==versao))throw Error((r&&r.erro)||'Resposta inválida');
+      texto.textContent=r.texto||'(Relatório vazio)';texto.scrollTop=0;
+      paginaPrevia={c:c,sessao:sessao,inicio:inicio,versao:r.versao,anteriores:anteriores,proximo:r.proximo};
+      $('#anteriorPrevia').disabled=!anteriores.length;$('#proximaPrevia').disabled=r.proximo===null;
+      aviso.textContent='Página '+(anteriores.length+1)+' · bytes '+inicio.toLocaleString('pt-BR')+'–'+r.fim.toLocaleString('pt-BR')+' de '+r.total_bytes.toLocaleString('pt-BR')+'. Somente leitura; não enviado ao modelo.';
+    }catch(e){if(previaVigente(sessao,geracaoConversa)&&token===geracaoPrevia)aviso.textContent='Não foi possível abrir o relatório: '+e.message}
   }
+  $('#proximaPrevia').onclick=function(){var p=paginaPrevia;if(p&&p.proximo!==null)abrirPrevia(p.c,p.sessao,p.proximo,p.versao,p.anteriores.concat([p.inicio]))};
+  $('#anteriorPrevia').onclick=function(){var p=paginaPrevia;if(p&&p.anteriores.length)abrirPrevia(p.c,p.sessao,p.anteriores.at(-1),p.versao,p.anteriores.slice(0,-1))};
   function conversaNaArvore(c){
     var b=document.createElement('button');b.className='conversa-arvore';b.textContent=c.titulo||'Conversa sem título';b.title=(c.ultima||'')+' · '+(c.situacao||'');
     b.onclick=function(){
@@ -396,7 +405,7 @@
       estado('repouso','Relatório do índice selecionado');atualizarContexto();abrirPrevia(c,geracaoConversa);
     };return b
   }
-  $('#fecharPrevia').onclick=function(){geracaoConversa++;suspenderEscuta();if(modoVoz)setTimeout(function(){if(modoVoz)iniciarEscuta()},550);ocultarPrevia();if(!historico.length)$('#boasVindas').style.display='grid'};
+  $('#fecharPrevia').onclick=function(){ocultarPrevia();if(!historico.length)$('#boasVindas').style.display='grid'};
   function noProjeto(nome,conversas,aberto){var no=document.createElement('div');no.className='no-projeto'+(aberto?' aberto':'');var cab=document.createElement('button'),seta=document.createElement('span'),rot=document.createElement('b'),qtd=document.createElement('em'),filhos=document.createElement('div');seta.className='seta';seta.textContent='›';rot.textContent=nome;qtd.textContent=conversas.length;filhos.className='filhos';cab.append(seta,rot,qtd);conversas.forEach(function(c){filhos.appendChild(conversaNaArvore(c))});cab.onclick=function(){no.classList.toggle('aberto')};no.append(cab,filhos);return no}
   get('/api/conversas/arvore').then(function(a){if(!a||!a.ok)return;var raiz=$('#arvoreProjetos');raiz.innerHTML='';a.projetos.forEach(function(p,i){raiz.appendChild(noProjeto(p.nome,p.conversas,i===0))});raiz.appendChild(noProjeto('Sem projeto',a.sem_projeto,false))}).catch(function(){$('#arvoreProjetos').innerHTML='<div class="carregando-arvore">Árvore disponível ao abrir pelo iniciador do BIM.</div>'});
   var provedoresCache=[], operacaoProvedor=false, provedoresConfirmados=false;

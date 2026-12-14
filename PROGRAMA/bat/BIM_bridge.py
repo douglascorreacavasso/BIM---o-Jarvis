@@ -1257,7 +1257,11 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/conversas/previa":
                 _bim_conversa()
                 import bim_conversas
-                r = bim_conversas.previa(q.get("id", [""])[0])
+                try:
+                    inicio = int(q.get("inicio", ["0"])[0])
+                except ValueError:
+                    return self._json({"ok": False, "erro": "Posição inválida."}, 400)
+                r = bim_conversas.previa(q.get("id", [""])[0], inicio, q.get("versao", [""])[0])
                 return self._json(r, 200 if r.get("ok") else 404)
             if u.path == "/api/conversas/arvore":
                 _bim_conversa()
