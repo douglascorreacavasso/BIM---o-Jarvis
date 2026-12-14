@@ -42,3 +42,4 @@ jobs:
       - run: node PROGRAMA/testes/teste_previa_conversa.mjs
       - run: node PROGRAMA/testes/teste_falha_microfone.mjs
       - run: node PROGRAMA/testes/teste_consulta_comando.mjs
+      - run: node PROGRAMA/testes/teste_prazo_provedor.mjs

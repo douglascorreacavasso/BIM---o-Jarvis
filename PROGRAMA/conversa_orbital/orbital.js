@@ -424,19 +424,30 @@
     $('#modeloConfigurado').textContent='Modelo configurado: não confirmado';
     preencherModelosLocais();$('#statusProvedores').textContent=motivo;
   }
+  // Prazo específico do painel: não interfere no fluxo de conversa nem repete operações.
+  async function requisitarProvedor(enviar,limite,agendar=setTimeout,cancelar=clearTimeout,criarControle=()=>new AbortController()){
+    var controle=criarControle(),timer=null;
+    try{
+      var prazo=new Promise(function(_,falhar){timer=agendar(function(){falhar(Error('Tempo limite do painel atingido; o servidor pode ainda estar processando. Atualize a lista antes de repetir uma alteração.'));controle.abort()},limite)});
+      return await Promise.race([Promise.resolve().then(function(){return enviar(controle.signal)}),prazo]);
+    }finally{if(timer!==null)cancelar(timer)}
+  }
+  function consultaProvedor(rota,obj,limite){
+    return requisitarProvedor(function(signal){var op={signal:signal};if(obj!==undefined){op.method='POST';op.headers={'Content-Type':'application/json'};op.body=JSON.stringify(obj)}return fetch(PONTE+rota,op).then(function(r){return r.json()})},limite)
+  }
   async function carregarProvedores(preservar){
     if(operacaoProvedor)return;
     var rascunho=preservar?{id:$('#provedorEscolhido').value,modelo:$('#modeloEscolhido').value}:null;
     bloquearProvedor(true);
-    try{var d=await get('/api/provedores');desenharProvedores(d,rascunho);return d}
+    try{var d=await consultaProvedor('/api/provedores',undefined,20000);desenharProvedores(d,rascunho);return d}
     catch(e){invalidarProvedores('Não consegui ler os provedores: '+e.message+'. Atualize a lista antes de salvar ou testar.')}
     finally{bloquearProvedor(false)}
   }
   $('#abrirProvedores').onclick=function(){if(!$('#modalProvedores').open)$('#modalProvedores').showModal();carregarProvedores()};
   $('#modalProvedores').addEventListener('close',function(){$('#chaveProvedor').value=''});
   $('#provedorEscolhido').onchange=function(){var p=provedorAtual();$('#modeloEscolhido').value=p.modelo||'';$('#linhaChave').hidden=p.id==='ollama';$('#chaveProvedor').value='';preencherModelosLocais()};
-  $('#salvarProvedor').onclick=async function(){if(!validarModeloLocal())return;var b={provedor:$('#provedorEscolhido').value,modelo:$('#modeloEscolhido').value.trim(),chave:$('#chaveProvedor').value,ativar:true};bloquearProvedor(true);$('#statusProvedores').textContent='Salvando com proteção local…';try{var d=await post('/api/provedores/configurar',b);if(!d.ok)throw Error(d.erro||'falha ao salvar');desenharProvedores(d);atualizarModoInformado(null);$('#statusProvedores').textContent='Configuração salva. O modo profundo local requer Ollama ativo e modelo especializado instalado.'}catch(e){invalidarProvedores('Não foi possível confirmar a configuração: '+e.message+'. Atualize a lista antes de tentar novamente.')}finally{bloquearProvedor(false)}};
-  $('#testarProvedor').onclick=async function(){if(!validarModeloLocal())return;var b={provedor:$('#provedorEscolhido').value,modelo:$('#modeloEscolhido').value.trim()};bloquearProvedor(true);$('#statusProvedores').textContent='Testando '+(b.modelo||b.provedor)+'…';try{var d=await post('/api/provedores/testar',b);if(!d.ok)throw Error(d.erro||'sem resposta');$('#statusProvedores').textContent='Conexão confirmada ('+(d.modelo||b.modelo||b.provedor)+'): '+d.resposta}catch(e){$('#statusProvedores').textContent='Teste falhou: '+e.message}finally{bloquearProvedor(false)}};
+  $('#salvarProvedor').onclick=async function(){if(!validarModeloLocal())return;var b={provedor:$('#provedorEscolhido').value,modelo:$('#modeloEscolhido').value.trim(),chave:$('#chaveProvedor').value,ativar:true};bloquearProvedor(true);$('#statusProvedores').textContent='Salvando com proteção local…';try{var d=await consultaProvedor('/api/provedores/configurar',b,30000);if(!d.ok)throw Error(d.erro||'falha ao salvar');desenharProvedores(d);atualizarModoInformado(null);$('#statusProvedores').textContent='Configuração salva. O modo profundo local requer Ollama ativo e modelo especializado instalado.'}catch(e){invalidarProvedores('Não foi possível confirmar a configuração: '+e.message+'. Atualize a lista antes de tentar novamente.')}finally{bloquearProvedor(false)}};
+  $('#testarProvedor').onclick=async function(){if(!validarModeloLocal())return;var b={provedor:$('#provedorEscolhido').value,modelo:$('#modeloEscolhido').value.trim()};bloquearProvedor(true);$('#statusProvedores').textContent='Testando '+(b.modelo||b.provedor)+'…';try{var d=await consultaProvedor('/api/provedores/testar',b,90000);if(!d.ok)throw Error(d.erro||'sem resposta');$('#statusProvedores').textContent='Conexão confirmada ('+(d.modelo||b.modelo||b.provedor)+'): '+d.resposta}catch(e){$('#statusProvedores').textContent='Teste falhou: '+e.message}finally{bloquearProvedor(false)}};
   carregarProvedores();
   atualizarContexto();
 })();

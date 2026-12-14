@@ -1,0 +1,2 @@
+# Prazo de resposta do painel de provedores
+O painel não fica bloqueado indefinidamente se a ponte parar de responder. Prazos de 20 s para consulta, 30 s para salvar e 90 s para testar (o teste interno usa timeout de 45 s). O cliente encerra a espera, preserva o tratamento de configuração não confirmada e não repete alterações automaticamente. A operação no servidor pode continuar após expiração. Três cenários simulados e sintaxe JavaScript aprovados; não mede latência real do Ollama ou de serviços externos. Os prazos são escolhas conservadoras desta revisão.
