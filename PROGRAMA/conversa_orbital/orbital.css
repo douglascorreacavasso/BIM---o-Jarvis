@@ -51,3 +51,5 @@
 /* Estado legível com nomes longos, inclusive em tela baixa e no seletor. */
 .linha-estado{gap:8px;flex-wrap:wrap;align-items:flex-start}.linha-estado span{min-width:0;overflow-wrap:anywhere;flex:1 1 150px}.modal-provedores{max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box}.acoes-provedores button:disabled{opacity:.48;cursor:not-allowed}
 @media(max-height:500px) and (orientation:landscape){.principal{grid-template-rows:48px minmax(0,1fr) auto auto}}
+
+.previa-conversa[hidden]{display:none!important}.previa-conversa{margin:12px 0;padding:12px;border:1px solid var(--borda);border-radius:12px;background:#17222c}.previa-conversa header{display:flex;align-items:center;justify-content:space-between;gap:8px}.previa-conversa p{color:var(--suave);font-size:.8rem}.previa-conversa pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto;font:inherit;font-size:.85rem;line-height:1.5}

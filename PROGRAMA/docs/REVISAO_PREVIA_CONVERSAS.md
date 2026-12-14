@@ -1,0 +1,3 @@
+# Prévia de conversas indexadas
+
+A árvore antes selecionava apenas o título e abria uma tela vazia. Agora a ponte disponibiliza uma prévia de leitura de até 64 KiB de um relatório Markdown já indexado. A API recebe identificador derivado do caminho relativo, não caminho fornecido pelo cliente; a resolução do arquivo é restrita à pasta de conversas. A tela renderiza texto literal, sem interpretar HTML, e ignora respostas de seleções antigas. O relatório não é incorporado automaticamente ao prompt nem ao histórico da conversa atual. Nova conversa limpa a prévia. Testes isolados em Python e JS adicionados ao CI. Não foi lido nenhum relatório real do usuário durante o desenvolvimento; homologação local pendente.

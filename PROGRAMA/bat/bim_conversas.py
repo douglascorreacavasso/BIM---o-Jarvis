@@ -20,6 +20,7 @@ import json
 import os
 import re
 import sys
+from pathlib import Path
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
@@ -128,6 +129,41 @@ def conversas_do_programa(texto):
     return f, pelo_titulo + pelo_texto
 
 
+LIMITE_PREVIA = 64 * 1024
+
+
+def _arquivo_indexado(arquivo):
+    """Só documentos Markdown dentro da pasta de conversas, inclusive após resolver links."""
+    try:
+        raiz = (Path(PASTA_CONVERSAS()) / 'conversas').resolve()
+        caminho = Path(arquivo).resolve()
+        relativo = caminho.relative_to(raiz)
+        if caminho.suffix.lower() != '.md' or not relativo.parts:
+            return None
+        return caminho, hashlib.sha256(relativo.as_posix().encode('utf-8')).hexdigest()
+    except (OSError, RuntimeError, ValueError, TypeError):
+        return None
+
+
+def previa(conversa_id):
+    """Leitura limitada por identificador do índice; não aceita caminhos do cliente."""
+    if not isinstance(conversa_id, str) or not re.fullmatch(r'[0-9a-f]{64}', conversa_id):
+        return {'ok': False, 'erro': 'Identificador inválido.'}
+    for c in indice():
+        item = _arquivo_indexado(c.get('arquivo'))
+        if not item or item[1] != conversa_id:
+            continue
+        try:
+            with item[0].open('rb') as f:
+                dados = f.read(LIMITE_PREVIA + 1)
+        except OSError:
+            return {'ok': False, 'erro': 'Relatório indisponível.'}
+        parcial = len(dados) > LIMITE_PREVIA
+        return {'ok': True, 'titulo': c.get('titulo', ''), 'texto': dados[:LIMITE_PREVIA].decode('utf-8', 'replace'),
+                'parcial': parcial, 'limite_bytes': LIMITE_PREVIA}
+    return {'ok': False, 'erro': 'Conversa não encontrada no índice atual.'}
+
+
 def arvore():
     """Árvore da interface: cada projeto contém suas conversas; o restante fica em 'Sem projeto'.
 
@@ -138,6 +174,8 @@ def arvore():
     sem_projeto = []
     for c in indice():
         publico = {k: c.get(k) for k in ('comecou', 'ultima', 'situacao', 'nerael', 'titulo')}
+        item = _arquivo_indexado(c.get('arquivo'))
+        publico['id'] = item[1] if item else None
         f = programa_qualquer('%s %s' % (c.get('titulo', ''), c.get('relatorio', '')))
         if not f:
             sem_projeto.append(publico)

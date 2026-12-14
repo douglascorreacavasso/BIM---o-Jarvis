@@ -1254,6 +1254,11 @@ class Handler(BaseHTTPRequestHandler):
                 _bim_conversa()
                 import bim_provedores
                 return self._json(bim_provedores.status())
+            if u.path == "/api/conversas/previa":
+                _bim_conversa()
+                import bim_conversas
+                r = bim_conversas.previa(q.get("id", [""])[0])
+                return self._json(r, 200 if r.get("ok") else 404)
             if u.path == "/api/conversas/arvore":
                 _bim_conversa()
                 import bim_conversas
