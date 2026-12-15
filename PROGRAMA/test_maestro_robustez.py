@@ -161,5 +161,43 @@ class MaestroRobustez(unittest.TestCase):
         self.assertEqual(m._conteudo_ollama({"message": {"content": " OK "}}), "OK")
 
 
+    def test_local_fallback_uses_installed_light_model(self):
+        provedor=SimpleNamespace(_ollama_modelos=lambda:['primary','gemma3:4b','nomic-embed-text'])
+        with patch.dict(sys.modules,{'bim_provedores':provedor}), patch.object(m,'sem_pensar',return_value={}), patch.object(m,'placa',return_value=[]), patch.object(m,'_gerar_local',side_effect=[m.RespostaLocalInvalida('truncada'),{'message':{'content':'{"falas":[{"fala":"Recuperado."}]}'}}]) as gerar:
+            r=m.pensar('Pergunta',rota_modelo=('ollama','primary'))
+        self.assertTrue(r['ok'])
+        self.assertEqual(r['tentativas_modelo'],2)
+        self.assertEqual([x['modelo'] for x in r['modelos_tentados']],['primary','gemma3:4b'])
+        self.assertIn('gemma3:4b',r['medidas']['modelo'])
+        self.assertEqual(gerar.call_args.args[0]['keep_alive'],'2m')
+
+    def test_local_timeout_does_not_start_another_generation(self):
+        provedor=SimpleNamespace(_ollama_modelos=Mock(return_value=['gemma3:4b']))
+        with patch.dict(sys.modules,{'bim_provedores':provedor}), patch.object(m,'sem_pensar',return_value={}), patch.object(m,'placa',return_value=[]), patch.object(m,'_gerar_local',side_effect=TimeoutError('tempo esgotado')) as gerar:
+            r=m.pensar('Pergunta',rota_modelo=('ollama','primary'))
+        self.assertFalse(r['ok'])
+        self.assertEqual(r['tentativas_modelo'],1)
+        self.assertEqual(gerar.call_count,1)
+        provedor._ollama_modelos.assert_not_called()
+
+    def test_local_truncation_rejected_by_real_parser(self):
+        from contextlib import nullcontext
+        for payload in [{'message':{'content':'parcial'},'done_reason':'length'}, {'message':{'content':'parcial'},'done':False}, []]:
+            resposta=Mock()
+            resposta.read.return_value=json.dumps(payload).encode()
+            resposta.__enter__=Mock(return_value=resposta)
+            resposta.__exit__=Mock(return_value=False)
+            with patch.object(m,'generation_slot',return_value=nullcontext()), patch.object(m.urllib.request,'urlopen',return_value=resposta):
+                with self.assertRaises(m.RespostaLocalInvalida):
+                    m._gerar_local({'model':'fixture'},m.time.monotonic()+10)
+
+    def test_local_recovery_is_bounded(self):
+        provedor=SimpleNamespace(_ollama_modelos=lambda:['gemma3:4b','llama3.1:8b','qwen2.5:latest','gemma4:latest'])
+        with patch.dict(sys.modules,{'bim_provedores':provedor}), patch.object(m,'_pensar_modelo',return_value={'ok':False,'recuperavel':True,'tentativas_modelo':1,'erro':'fixture'}) as pensar:
+            r=m.pensar('Pergunta',rota_modelo=('ollama','primary'))
+        self.assertFalse(r['ok'])
+        self.assertEqual(pensar.call_count,3)
+        self.assertEqual(r['tentativas_modelo'],3)
+
 if __name__ == "__main__":
     unittest.main()
