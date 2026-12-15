@@ -46,3 +46,4 @@ jobs:
       - run: python PROGRAMA/test_avisos_lotes.py
       - run: node PROGRAMA/testes/teste_avisos_textuais.mjs
       - run: node PROGRAMA/testes/teste_resposta_apresentavel.mjs
+      - run: python PROGRAMA/test_ollama_guard.py
