@@ -72,7 +72,7 @@
       <div id="painelContexto" hidden>
         <section class="cartao-contexto"><div class="contexto-topo"><span>Última geração · uso informado</span><b id="contextoPct">—</b></div><div class="barra-contexto"><i id="contextoBarra"></i></div><small id="contextoTokens">Janela solicitada não informada</small><p><span>Tokens de entrada</span><b id="ctxEntrada">—</b></p><p><span>Tokens de saída</span><b id="ctxSaida">—</b></p><p><span>Velocidade</span><b id="ctxVelocidade">—</b></p><p><span>Tempo do modelo da resposta</span><b id="ctxTempo">—</b></p><p><span>Tentativas do modelo</span><b id="ctxTentativas">—</b></p><small>Valores retornados pelo motor, não uma estimativa do histórico integral. Em rotas sem métricas, aparece —.</small></section>
         <section class="cartao-contexto"><h3>Camadas preservadas</h3><p><span>Histórico da tela</span><b id="ctxMensagens">0 mensagens</b></p><p><span>Histórico elegível</span><b id="ctxAtivo">0 de até 12 mensagens anteriores</b></p><p><span>Memória do projeto</span><b>conforme configuração</b></p><p><span>Estado de execução</span><b>consulte o fluxo</b></p></section>
-        <section class="cartao-contexto"><h3>Último pedido · diagnóstico</h3><p><span>Tempo total do Maestro</span><b id="diagTempo">—</b></p><p><span>Tentativas iniciadas</span><b id="diagTentativas">—</b></p><p><span>Modelos locais tentados</span><b id="diagModelos">—</b></p><small>Inclui recuperação local quando informada, mesmo sem resposta. Não inclui áudio nem outros recursos da ponte.</small></section><section class="cartao-contexto"><h3>Capacidade local</h3><p><span>Limite semanal</span><b>sem cota artificial</b></p><p><span>Modelo da última resposta</span><b id="ctxModelo">—</b></p><p><span>Modo informado pelo núcleo</span><b id="ctxModo">Não informado</b></p><small>O limite real depende da memória, placa de vídeo e modelo carregado.</small></section>
+        <section class="cartao-contexto"><h3>Último pedido · diagnóstico</h3><p><span>Tempo total do Maestro</span><b id="diagTempo">—</b></p><p><span>Tentativas iniciadas</span><b id="diagTentativas">—</b></p><p><span>Modelos locais tentados</span><b id="diagModelos">—</b></p><small>Inclui recuperação local quando informada, mesmo sem resposta. Não inclui áudio nem outros recursos da ponte.</small><button type="button" class="secundario" id="exportarDiagnostico">Exportar diagnóstico JSON</button><small id="statusDiagnostico" role="status" aria-live="polite">Exportação local, sem texto da conversa ou chaves de API.</small></section><section class="cartao-contexto"><h3>Capacidade local</h3><p><span>Limite semanal</span><b>sem cota artificial</b></p><p><span>Modelo da última resposta</span><b id="ctxModelo">—</b></p><p><span>Modo informado pelo núcleo</span><b id="ctxModo">Não informado</b></p><small>O limite real depende da memória, placa de vídeo e modelo carregado.</small></section>
       </div>
     </aside>
   </div>
@@ -89,7 +89,7 @@
     <small class="nota-seguranca">A chave é cifrada pelo Windows para este usuário e fica fora da pasta do projeto e do GitHub.</small>
   </dialog>
   <script src="orbital_webgl.js?v=20261206-5"></script>
-  <script src="orbital.js?v=20261214-31"></script>
+  <script src="orbital.js?v=20261215-diag33"></script>
   <script src="../js/tour.js?v=20261215-1"></script>
   <script src="orbital_tour.js?v=20261215-1"></script>
 </body>
