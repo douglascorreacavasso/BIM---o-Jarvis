@@ -19,6 +19,8 @@ import math
 import re
 import time
 import urllib.request
+import urllib.error
+from ollama_guard import generation_slot, OllamaBusy
 
 from bim_provedores import OLLAMA  # mesmo endereço usado pelo seletor e pelo teste de conexão
 MODELOS = ['gemma4:latest', 'qwen2.5:latest', 'llama3.1:8b', 'gemma3:4b']   # 16/11: gemma4 foi o melhor no teste (socrático, 73 tokens/s); cabem na RTX 3060
@@ -323,7 +325,54 @@ def _prazo_restante(prazo):
     return restante
 
 
+class RespostaLocalInvalida(RuntimeError):
+    pass
+
+def _gerar_local(corpo,prazo):
+    restante=_prazo_restante(prazo)
+    with generation_slot(min(30,restante)):
+        q=urllib.request.Request(OLLAMA+'/api/chat',data=json.dumps(corpo).encode(),headers={'Content-Type':'application/json'})
+        with urllib.request.urlopen(q,timeout=_prazo_restante(prazo)) as r:
+            try: d=json.loads(r.read().decode('utf-8'))
+            except (ValueError,UnicodeError): raise RespostaLocalInvalida('Resposta Ollama inválida') from None
+    if not isinstance(d,dict): raise RespostaLocalInvalida('Envelope Ollama inválido')
+    if d.get('done') is False or d.get('done_reason')=='length':
+        raise RespostaLocalInvalida('Resposta Ollama truncada; não foi concluída')
+    return d
+
+def _falha_recuperavel(e):
+    # Timeout/desconexão não prova que o servidor terminou a geração.
+    return isinstance(e,RespostaLocalInvalida) or (isinstance(e,urllib.error.HTTPError) and e.code in (400,404,500))
+
 def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema='', rota_modelo=None):
+    """Recuperação limitada e exclusivamente local quando a rota selecionada é Ollama."""
+    import bim_provedores
+    rota=rota_modelo if rota_modelo is not None else selecionar_rota_modelo(modelo)
+    if rota[0]!='ollama' or not rota[1]:
+        return _pensar_modelo(ouvido,historico,timeout=timeout,extra_sistema=extra_sistema,rota_modelo=rota)
+    prazo=time.monotonic()+timeout
+    atual=rota[1]; tentados=[]; total=0; candidatos=[atual]
+    resultado=None
+    for indice, nome in enumerate(candidatos):
+        if indice>=3: break
+        try: restante=_prazo_restante(prazo)
+        except TimeoutError: break
+        resultado=_pensar_modelo(ouvido,historico,timeout=restante,extra_sistema=extra_sistema,rota_modelo=('ollama',nome))
+        tentados.append({'modelo':nome,'ok':bool(resultado.get('ok')),'erro':resultado.get('erro')})
+        total+=resultado.get('tentativas_modelo',0)
+        if resultado.get('ok') or not resultado.get('recuperavel'): break
+        if indice==0:
+            # Não selecionar embeddings, modelos de visão puros ou desconhecidos automaticamente.
+            # Usa apenas alternativas de texto previamente conhecidas e instaladas.
+            locais=bim_provedores._ollama_modelos()
+            candidatos.extend(n for n in ('gemma3:4b','llama3.1:8b','qwen2.5:latest','gemma4:latest')
+                               if n!=atual and n in locais)
+    if resultado is None:
+        return {'ok':False,'erro':'tempo disponível para geração esgotado','tentativas_modelo':0,'modelos_tentados':[]}
+    resultado['tentativas_modelo']=total; resultado['modelos_tentados']=tentados
+    return resultado
+
+def _pensar_modelo(ouvido, historico=None, modelo=None, timeout=240, extra_sistema='', rota_modelo=None):
     """ouvido = o que o doug falou (já transcrito por dentro). historico = [{'quem': 'doug'|'bim', 'fala': ...}].
     extra_sistema = instruções da habilidade escolhida (bim_habilidades.instrucoes), 18/11."""
     import bim_provedores
@@ -336,7 +385,7 @@ def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema='', r
             continue
         msgs.append({'role': 'user' if h['quem'] == 'doug' else 'assistant', 'content': h['fala'][:600]})
     msgs.append({'role': 'user', 'content': str(ouvido)[:1500]})
-    corpo = {'model': modelo, 'messages': msgs, 'stream': False, 'format': ESQUEMA, 'keep_alive': '30m',
+    corpo = {'model': modelo, 'messages': msgs, 'stream': False, 'format': ESQUEMA, 'keep_alive': '2m',
              'options': {'num_ctx': CONTEXTO_OLLAMA, 'temperature': 0.6, 'num_predict': 700}}
     if provedor_ativo == 'ollama':
         corpo.update(sem_pensar(modelo))
@@ -351,14 +400,13 @@ def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema='', r
     d = {}
     chamadas = 0
     erro_recuperacao = None
+    recuperavel = True
     for tentativa in (1, 2):
         try:
             restante = _prazo_restante(prazo)
             chamadas += 1
             if provedor_ativo == 'ollama':
-                q = urllib.request.Request(OLLAMA + '/api/chat', data=json.dumps(corpo).encode(), headers={'Content-Type': 'application/json'})
-                with urllib.request.urlopen(q, timeout=restante) as r:
-                    d = json.loads(r.read().decode('utf-8'))
+                d = _gerar_local(corpo,prazo)
                 bruto = _conteudo_ollama(d)
             else:
                 bruto = bim_provedores.conversar(corpo['messages'], provedor=provedor_ativo, modelo=modelo,
@@ -366,7 +414,7 @@ def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema='', r
                                                   num_predict=corpo['options']['num_predict'])
         except Exception as e:
             return {'ok': False, 'erro': 'o modelo não respondeu: ' + str(e)[:200], 'placa': placa(),
-                    'tentativas_modelo': chamadas}
+                    'tentativas_modelo': chamadas, 'recuperavel': provedor_ativo=='ollama' and _falha_recuperavel(e)}
         bruto = _texto_modelo(bruto)
         # 3ª rodada (16/11): às vezes o modelo devolvia {"falas": []} e o BIM ficava mudo. Uma 2ª tentativa com aviso.
         if tentativa == 1 and (not bruto or re.search(r'"falas"\s*:\s*\[\s*\]', bruto)):
@@ -415,15 +463,13 @@ def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema='', r
         # último recurso (3ª rodada com o llama, 16/11: mesmo com o aviso ele devolveu lista vazia): pede texto simples,
         # sem o formato JSON, e corta em frases. O BIM nunca fica mudo.
         try:
-            simples = {'model': modelo, 'stream': False, 'keep_alive': '30m', **({'think': False} if 'think' in corpo and provedor_ativo == 'ollama' else {}), 'options': {'num_ctx': CONTEXTO_OLLAMA, 'temperature': 0.7, 'num_predict': 160},
+            simples = {'model': modelo, 'stream': False, 'keep_alive': '2m', **({'think': False} if 'think' in corpo and provedor_ativo == 'ollama' else {}), 'options': {'num_ctx': CONTEXTO_OLLAMA, 'temperature': 0.7, 'num_predict': 160},
                        'messages': [{'role': 'system', 'content': 'Você é o BIM, assistente de voz do Douglas. Responda em português, '
                                      'em 1 a 3 frases curtas, sem markdown, conduzindo o raciocínio com uma pergunta concreta.'}] + msgs[1:]}
             restante = _prazo_restante(prazo)
             chamadas += 1
             if provedor_ativo == 'ollama':
-                q = urllib.request.Request(OLLAMA + '/api/chat', data=json.dumps(simples).encode(), headers={'Content-Type': 'application/json'})
-                with urllib.request.urlopen(q, timeout=restante) as r:
-                    d = json.loads(r.read().decode('utf-8'))
+                d = _gerar_local(simples,prazo)
                 txt = _conteudo_ollama(d)
             else:
                 txt = _texto_modelo(bim_provedores.conversar(simples['messages'], provedor=provedor_ativo, modelo=modelo,
@@ -434,7 +480,8 @@ def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema='', r
                                   'temperatura': TONS['calmo'][1], 'imagens': [], 'cartao': {'titulo': '', 'texto': ''}})
         except Exception as e:
             erro_recuperacao = str(e)[:200]
+            recuperavel = _falha_recuperavel(e)
     return {'ok': bool(falas), 'falas': falas, 'palavra_do_usuario': _palavra(_texto_modelo(j.get('palavra_do_usuario')), str(ouvido)),
             'medidas': _medidas_modelo(d, provedor_ativo, modelo, t0),
-            'tentativas_modelo': chamadas,
+            'tentativas_modelo': chamadas, 'recuperavel': not falas and recuperavel,
             'placa': placa(), 'erro': None if falas else ('falha na recuperação: ' + erro_recuperacao if erro_recuperacao else 'o modelo não devolveu nenhuma fala')}
