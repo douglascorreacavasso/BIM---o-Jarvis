@@ -251,18 +251,28 @@
     }
     if(!concluido())throw Error('Ponte encerrou sem resultado final');
   }
+  // Confirma o resultado somente após validar todos os eventos recebidos no quadro final.
+  function criarEstadoFluxoRecebido(){
+    var indice=-1,final=null,confirmado=-1;
+    return {
+      receber(e){var anterior=indice;indice=validarEventoInterno(indice,e);if(e.tipo==='resultado'){final=e;confirmado=anterior}else confirmado=indice;return indice},
+      terminou(){return indice===3},
+      ultimo(){return confirmado},
+      resultado(){if(indice!==3||!final)throw Error('Resultado final ausente');return final}
+    }
+  }
   async function postFluxo(obj){
-    var controle=new AbortController(),expirou=false,indice=-1,reader=null;
+    var controle=new AbortController(),expirou=false,indice=-1,reader=null,recebido=criarEstadoFluxoRecebido();
     var vigia=vigiarFluxo(function(){expirou=true;controle.abort()});
     try{
     var res=await fetch(PONTE+'/api/conversa/texto/fluxo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj),signal:controle.signal});
     if(!res.ok){var erro=await res.json();throw Error(erro.erro||'Ponte indisponível')}
     if(!res.body||!(res.headers.get('Content-Type')||'').includes('application/x-ndjson'))throw Error('Ponte sem fluxo compatível. Atualize o programa.');
-    reader=res.body.getReader();var resultado=null;
-    function evento(e){var ultimo=indice;indice=validarEventoInterno(indice,e);vigia.renovar();if(e.tipo==='resultado'){resultado=e.resultado;pintarEtapasNucleo(ultimo,true,resultado.ok===true);$('#fluxoInterno').textContent='Núcleo retornou'+(Number.isFinite(e.ms)?' · '+(e.ms/1000).toFixed(2)+' s':'');return}pintarEtapasNucleo(indice,false,false);var detalhe=e.detalhe+(Number.isFinite(e.ms)?' · '+(e.ms/1000).toFixed(2)+' s':'');document.querySelectorAll('#etapasNucleo li')[indice].querySelector('small').textContent=detalhe;$('#fluxoInterno').textContent=e.etapa.toUpperCase()+' · '+detalhe}
+    reader=res.body.getReader();
+    function evento(e){indice=recebido.receber(e);vigia.renovar();if(e.tipo==='resultado')return;pintarEtapasNucleo(indice,false,false);var detalhe=e.detalhe+(Number.isFinite(e.ms)?' · '+(e.ms/1000).toFixed(2)+' s':'');document.querySelectorAll('#etapasNucleo li')[indice].querySelector('small').textContent=detalhe;$('#fluxoInterno').textContent=e.etapa.toUpperCase()+' · '+detalhe}
     var leitor=criarLeitorNDJSON(evento);
-    await consumirFluxo(reader,leitor,function(){return indice===3});return resultado
-    }catch(e){if(indice!==3)pintarEtapasNucleo(indice,true,false);if(expirou)throw Error('Sem eventos da ponte por 10 minutos. A execução pode continuar no servidor; não reenvie automaticamente.');throw e}
+    await consumirFluxo(reader,leitor,function(){return recebido.terminou()});var final=recebido.resultado();pintarEtapasNucleo(recebido.ultimo(),true,final.resultado.ok===true);$('#fluxoInterno').textContent='Núcleo retornou'+(Number.isFinite(final.ms)?' · '+(final.ms/1000).toFixed(2)+' s':'');return final.resultado
+    }catch(e){pintarEtapasNucleo(recebido.ultimo(),true,false);$('#fluxoInterno').textContent='Fluxo não confirmado: '+e.message;if(expirou)throw Error('Sem eventos da ponte por 10 minutos. A execução pode continuar no servidor; não reenvie automaticamente.');throw e}
     finally{vigia.parar();if(reader)try{Promise.resolve(reader.cancel()).catch(function(){})}catch(e){}}
   }
   // Limite já aplicado pelo Maestro: não deixar a interface fingir que enviou o texto inteiro.
