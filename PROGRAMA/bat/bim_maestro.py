@@ -347,10 +347,13 @@ def _falha_recuperavel(e):
 def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema='', rota_modelo=None):
     """Recuperação limitada e exclusivamente local quando a rota selecionada é Ollama."""
     import bim_provedores
+    inicio = time.monotonic()
     rota=rota_modelo if rota_modelo is not None else selecionar_rota_modelo(modelo)
     if rota[0]!='ollama' or not rota[1]:
-        return _pensar_modelo(ouvido,historico,timeout=timeout,extra_sistema=extra_sistema,rota_modelo=rota)
-    prazo=time.monotonic()+timeout
+        resultado = _pensar_modelo(ouvido,historico,timeout=timeout,extra_sistema=extra_sistema,rota_modelo=rota)
+        resultado['tempo_maestro_s'] = round(time.monotonic()-inicio, 2)
+        return resultado
+    prazo=inicio+timeout
     atual=rota[1]; tentados=[]; total=0; candidatos=[atual]
     resultado=None
     for indice, nome in enumerate(candidatos):
@@ -364,12 +367,17 @@ def pensar(ouvido, historico=None, modelo=None, timeout=240, extra_sistema='', r
         if indice==0:
             # Não selecionar embeddings, modelos de visão puros ou desconhecidos automaticamente.
             # Usa apenas alternativas de texto previamente conhecidas e instaladas.
-            locais=bim_provedores._ollama_modelos()
+            try:
+                locais=bim_provedores._ollama_modelos()
+            except Exception:
+                # Não perder o diagnóstico original se a descoberta falhar.
+                break
             candidatos.extend(n for n in ('gemma3:4b','llama3.1:8b','qwen2.5:latest','gemma4:latest')
                                if n!=atual and n in locais)
     if resultado is None:
-        return {'ok':False,'erro':'tempo disponível para geração esgotado','tentativas_modelo':0,'modelos_tentados':[]}
+        resultado = {'ok':False,'erro':'tempo disponível para geração esgotado'}
     resultado['tentativas_modelo']=total; resultado['modelos_tentados']=tentados
+    resultado['tempo_maestro_s'] = round(time.monotonic()-inicio, 2)
     return resultado
 
 def _pensar_modelo(ouvido, historico=None, modelo=None, timeout=240, extra_sistema='', rota_modelo=None):
@@ -464,8 +472,9 @@ def _pensar_modelo(ouvido, historico=None, modelo=None, timeout=240, extra_siste
         # sem o formato JSON, e corta em frases. O BIM nunca fica mudo.
         try:
             simples = {'model': modelo, 'stream': False, 'keep_alive': '2m', **({'think': False} if 'think' in corpo and provedor_ativo == 'ollama' else {}), 'options': {'num_ctx': CONTEXTO_OLLAMA, 'temperature': 0.7, 'num_predict': 160},
-                       'messages': [{'role': 'system', 'content': 'Você é o BIM, assistente de voz do Douglas. Responda em português, '
-                                     'em 1 a 3 frases curtas, sem markdown, conduzindo o raciocínio com uma pergunta concreta.'}] + msgs[1:]}
+                       'messages': [{'role': 'system', 'content': msgs[0]['content'] +
+                                     '\n\nFormato desta recuperação: responda em português, em texto simples, '
+                                     'sem JSON nem markdown. Preserve as instruções e o contexto acima.'}] + msgs[1:]}
             restante = _prazo_restante(prazo)
             chamadas += 1
             if provedor_ativo == 'ollama':

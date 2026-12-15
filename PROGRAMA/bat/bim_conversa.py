@@ -265,7 +265,7 @@ def _ouvir_e_pensar(wav_b64, historico=None, projeto='', tour_ativo=False, texto
             'modo': bim_maestro.descricao_modo(),
             'habilidade': hab, 'lembrou': bool(lembranca), 'acao': acao_feita,
             'palavra_do_usuario': p.get('palavra_do_usuario'), 'medidas': p.get('medidas'), 'placa': p.get('placa'),
-            'avisos_registro': avisos_registro, 'tentativas_modelo': p.get('tentativas_modelo'), 'modelos_tentados': p.get('modelos_tentados',[]),
+            'avisos_registro': avisos_registro, 'tentativas_modelo': p.get('tentativas_modelo'), 'modelos_tentados': p.get('modelos_tentados',[]), 'tempo_maestro_s': p.get('tempo_maestro_s'),
             'ouvido': {k: o.get(k) for k in ('duracao_audio', 'segundos')}, 'texto_interno': texto, 'erro': p.get('erro')}
 
 

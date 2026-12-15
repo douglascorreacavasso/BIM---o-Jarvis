@@ -36,3 +36,11 @@ assert.equal(rotulo({rotulo:'Modo normal'}),'Modo normal');
 assert.equal(rotulo({rotulo:'Modo profundo solicitado; não ativo'}),'Modo profundo solicitado; não ativo');
 assert.equal(rotulo({rotulo:42}),'Não informado');
 assert.equal(rotulo({rotulo:'a'.repeat(300)}).length,220);
+
+const diag=Function(js.slice(js.indexOf('  function diagnosticoTentativa('),js.indexOf('  function atualizarDiagnostico('))+';return diagnosticoTentativa')();
+assert.equal(diag(null).tentativas,null);
+assert.equal(diag({tentativas_modelo:0,tempo_maestro_s:0}).segundos,0);
+assert.equal(diag({tentativas_modelo:3,tempo_maestro_s:12.4}).tentativas,3);
+assert.equal(diag({tempo_maestro_s:Infinity}).segundos,null);
+assert.equal(diag({modelos_tentados:[null,{modelo:'A',ok:false},{modelo:'B',ok:true},{modelo:'C',ok:'sim'}]}).cadeia,'A (falhou) → B (OK)');
+assert.equal(diag({modelos_tentados:[]}).cadeia,'—');

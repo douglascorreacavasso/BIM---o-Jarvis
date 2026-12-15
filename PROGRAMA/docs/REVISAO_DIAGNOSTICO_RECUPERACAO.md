@@ -1,0 +1,3 @@
+# Diagnóstico e contexto de recuperação
+
+A recuperação em texto simples agora mantém o contexto de sistema já preparado (inclusive instruções de habilidade e trechos de referência dentro do limite existente). A descoberta de alternativas indisponível não apaga o erro original. O tempo total do Maestro inclui seleção e recuperação entre modelos, separado do tempo do modelo que respondeu; o painel mostra as tentativas reportadas até em falhas. Não é tempo total da ponte nem da síntese de áudio. A cadeia local continua limitada pela política anterior e não modifica o modelo salvo. Nenhum envio de relatório ao modelo foi acrescentado. Três testes Python e seis verificações JS novas; a suíte de contexto JS totalizou 30 verificações isoladas. Homologação física pendente.

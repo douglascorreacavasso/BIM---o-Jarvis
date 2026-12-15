@@ -191,6 +191,41 @@ class MaestroRobustez(unittest.TestCase):
                 with self.assertRaises(m.RespostaLocalInvalida):
                     m._gerar_local({'model':'fixture'},m.time.monotonic()+10)
 
+    def test_recuperacao_textual_preserva_contexto(self):
+        provedor = SimpleNamespace(conversar=Mock(side_effect=['{"campo":', "Resposta recuperada."]))
+        with patch.dict(sys.modules, {"bim_provedores": provedor}), patch.object(m, "placa", return_value=[]):
+            r = m.pensar("Pergunta", extra_sistema="CONTEUDO_DE_REFERENCIA_123",
+                         rota_modelo=("gemini", "teste"))
+        self.assertTrue(r["ok"])
+        chamadas = provedor.conversar.call_args_list
+        for chamada in chamadas:
+            self.assertIn("CONTEUDO_DE_REFERENCIA_123", chamada.args[0][0]["content"])
+            self.assertIn(m.SISTEMA, chamada.args[0][0]["content"])
+        self.assertIn("texto simples", chamadas[-1].args[0][0]["content"])
+        self.assertIn("tempo_maestro_s", r)
+
+    def test_tempo_maestro_inclui_modelos_alternativos(self):
+        relogio = [100.0]
+        def gerar(*args, **kwargs):
+            relogio[0] += 5
+            if relogio[0] == 105:
+                return {"ok": False, "recuperavel": True, "tentativas_modelo": 1, "erro": "falhou"}
+            return {"ok": True, "tentativas_modelo": 1, "medidas": {"segundos": 5}}
+        provedor = SimpleNamespace(_ollama_modelos=lambda: ["gemma3:4b"])
+        with patch.dict(sys.modules, {"bim_provedores": provedor}), patch.object(m, "_pensar_modelo", side_effect=gerar), patch.object(m.time, "monotonic", side_effect=lambda: relogio[0]):
+            r = m.pensar("Pergunta", rota_modelo=("ollama", "principal"))
+        self.assertEqual(r["tempo_maestro_s"], 10)
+        self.assertEqual(r["medidas"]["segundos"], 5)
+        self.assertEqual(r["tentativas_modelo"], 2)
+
+    def test_descoberta_alternativa_falha_sem_perder_diagnostico(self):
+        provedor = SimpleNamespace(_ollama_modelos=Mock(side_effect=OSError("offline")))
+        with patch.dict(sys.modules, {"bim_provedores": provedor}), patch.object(m, "_pensar_modelo", return_value={"ok":False,"recuperavel":True,"tentativas_modelo":1,"erro":"falha original"}) as pensar:
+            r = m.pensar("Pergunta", rota_modelo=("ollama", "principal"))
+        self.assertEqual(r["erro"], "falha original")
+        self.assertEqual(pensar.call_count, 1)
+        self.assertEqual(len(r["modelos_tentados"]), 1)
+
     def test_local_recovery_is_bounded(self):
         provedor=SimpleNamespace(_ollama_modelos=lambda:['gemma3:4b','llama3.1:8b','qwen2.5:latest','gemma4:latest'])
         with patch.dict(sys.modules,{'bim_provedores':provedor}), patch.object(m,'_pensar_modelo',return_value={'ok':False,'recuperavel':True,'tentativas_modelo':1,'erro':'fixture'}) as pensar:
