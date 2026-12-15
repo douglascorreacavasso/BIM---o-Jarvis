@@ -77,13 +77,13 @@
   ];
   var raiz = document.documentElement.style;          // cores suaves (visão sensível do doug)
   raiz.setProperty('--tour-bg', '#f6f2ea'); raiz.setProperty('--tour-fg', '#24262d'); raiz.setProperty('--tour-acc', '#c9d6f2');
-  var auto = true, temporizador = null, PAUSA = 5000, geracao = 0;
+  var auto = true, temporizador = null, PAUSA = 5000, geracao = 0, narrando = null;
   function passoValido(token, atual, ativo, passo, esperado) {
     return token === atual && ativo && passo === esperado;
   }
-  function vigente(token, i) { return passoValido(token, geracao, window.Tour.ativo(), window.Tour.passo(), i); }
+  function vigente(token, i) { return passoValido(token, geracao, window.Tour.ativo() && window.Tour.pronto(), window.Tour.passo(), i); }
   function agendar(i, token) {
-    if (!vigente(token, i) || !auto) return;
+    if (!vigente(token, i) || !auto || narrando === token) return;
     clearTimeout(temporizador);
     temporizador = setTimeout(function () { if (auto && vigente(token, i)) window.Tour.proximo(); }, PAUSA);
   }
@@ -92,12 +92,15 @@
     aoMostrar: function (p, i) {
       clearTimeout(temporizador);
       var token = ++geracao;
+      narrando = token;
       var valido = function () { return vigente(token, i); };
-      var fim = function () { if (auto && valido()) agendar(i, token); };
-      var pr = (window.BIMVivo && window.BIMVivo.falar) ? window.BIMVivo.falar(p.fala || p.texto, 'calmo', valido) : null;
-      if (pr && pr.then) pr.then(fim, fim); else fim();
+      var fim = function () { if (narrando === token) narrando = null; if (auto && valido()) agendar(i, token); };
+      try {
+        var pr = (window.BIMVivo && window.BIMVivo.falar) ? window.BIMVivo.falar(p.fala || p.texto, 'calmo', valido) : null;
+        Promise.resolve(pr).then(fim, fim);
+      } catch (e) { fim(); }
     },
-    aoSair: function () { ++geracao; clearTimeout(temporizador); }
+    aoSair: function () { ++geracao; narrando = null; clearTimeout(temporizador); }
   });
   document.addEventListener('keydown', function (e) {            // F1 abre (ou repete); R repete com o tour aberto, fora dos campos de texto
     var campo = /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '');

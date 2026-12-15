@@ -50,3 +50,4 @@ jobs:
       - run: node PROGRAMA/testes/teste_reserva_tour.mjs
       - run: node PROGRAMA/testes/teste_confirmacao_fluxo.mjs
       - run: python PROGRAMA/test_gep_resposta.py
+      - run: node PROGRAMA/testes/teste_tour_navegacao.mjs

@@ -1,0 +1,3 @@
+# Navegação e narração do tour
+
+Redimensionar a janela reposiciona o balão sem repetir a preparação da tela, o foco ou a narração. A sessão é comparada por identidade e contador, evitando que um passo antigo atualize o tour após sair e abrir novamente. Passos em preparação invalidam a narração anterior, inclusive ao repetir o mesmo passo. Retomar o avanço automático espera o fim da narração antes dos cinco segundos de leitura. Balões têm altura limitada e rolagem para telas menores. Alterado apenas o motor copiado no BIM, sem modificar outros projetos ou o motor de voz. Teste integrado em DOM simulado cobre resize, sessões, pausa e retomada; não substitui teste visual e áudio no Windows.

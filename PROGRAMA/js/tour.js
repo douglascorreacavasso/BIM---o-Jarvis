@@ -19,7 +19,7 @@
     '.tour-capa{position:fixed;inset:0;z-index:9000;background:transparent}',
     '.tour-foco{position:fixed;z-index:9001;border-radius:12px;pointer-events:none;box-shadow:0 0 0 9999px rgba(10,8,24,.60),0 0 0 3px var(--tour-acc,#e8c872);transition:all .25s ease}',
     '.tour-foco.sem{box-shadow:0 0 0 9999px rgba(10,8,24,.60);border-radius:0}',
-    ".tour-bal{position:fixed;z-index:9002;width:340px;max-width:calc(100vw - 24px);padding:14px 16px 12px;border-radius:14px;background:var(--tour-bg,#f4ead2);color:var(--tour-fg,#2b2135);box-shadow:0 10px 30px rgba(0,0,0,.5);font:15px/1.45 'Segoe UI',system-ui,sans-serif}",
+    ".tour-bal{position:fixed;z-index:9002;width:340px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);box-sizing:border-box;overflow:auto;overflow-wrap:anywhere;padding:14px 16px 12px;border-radius:14px;background:var(--tour-bg,#f4ead2);color:var(--tour-fg,#2b2135);box-shadow:0 10px 30px rgba(0,0,0,.5);font:15px/1.45 'Segoe UI',system-ui,sans-serif}",
     ".tour-bal h3{margin:0 0 6px;font:600 17px/1.3 'Segoe UI',system-ui,sans-serif;color:var(--tour-fg,#2b2135)}",
     '.tour-bal p{margin:0 0 10px}',
     '.tour-bal .tour-meta{font-size:12.5px;opacity:.75;margin-bottom:6px}',
@@ -27,7 +27,7 @@
     '.tour-bal .tour-dicas{margin:0 0 10px;padding:0;list-style:none}',
     '.tour-bal .tour-dicas li{display:inline-block;margin:0 6px 6px 0;padding:3px 11px;border-radius:999px;background:rgba(43,33,53,.10);font-size:14px}',
     '.tour-bal .tour-rot{font-size:13px;opacity:.75;margin:0 0 4px}',
-    '.tour-bal .tour-bts{display:flex;gap:8px;justify-content:space-between;align-items:center}',
+    '.tour-bal .tour-bts{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}',
     '.tour-bal button{font:inherit;font-size:14px;padding:7px 14px;border-radius:9px;border:1px solid rgba(43,33,53,.35);background:rgba(43,33,53,.06);color:inherit;cursor:pointer}',
     '.tour-bal button.principal{background:var(--tour-fg,#2b2135);color:var(--tour-bg,#f4ead2);border-color:transparent}',
     '.tour-bal button:hover{filter:brightness(1.08)}',
@@ -58,7 +58,7 @@
     else if (lado === 'cima') { x = rect.left + rect.width / 2 - bw / 2; y = rect.top - bh - 16; }
     else if (lado === 'direita') { x = rect.right + 16; y = rect.top + rect.height / 2 - bh / 2; }
     else { x = rect.left - bw - 16; y = rect.top + rect.height / 2 - bh / 2; }
-    x = Math.min(Math.max(m, x), W - bw - m); y = Math.min(Math.max(m, y), H - bh - m);
+    x = Math.max(m, Math.min(x, W - bw - m)); y = Math.max(m, Math.min(y, H - bh - m));
     bal.style.left = x + 'px'; bal.style.top = y + 'px';
     // seta: aponta para o centro do alvo, presa à borda do balão
     const cx = Math.min(Math.max(x + 22, rect.left + rect.width / 2), x + bw - 22), cy = Math.min(Math.max(y + 22, rect.top + rect.height / 2), y + bh - 22);
@@ -69,14 +69,23 @@
     else { seta.style.left = (x + bw - 10) + 'px'; seta.style.top = (cy - 10) + 'px'; }
   }
 
+  function vigente(T, sessao) { return ativo === T && T.sessao === sessao; }
+  function desenharPosicao(T, r) {
+    const pad = 6, {foco, bal, seta} = T.el;
+    if (r) { foco.className = 'tour-foco'; foco.style.cssText = 'left:' + (r.left - pad) + 'px;top:' + (r.top - pad) + 'px;width:' + (r.width + 2 * pad) + 'px;height:' + (r.height + 2 * pad) + 'px'; }
+    else { foco.className = 'tour-foco sem'; foco.style.cssText = 'left:0;top:0;width:0;height:0'; }
+    posicionar(bal, seta, r);
+  }
   async function mostrar(i) {
     const T = ativo; if (!T) return;
     const def = registro[T.nome], p = def.passos[i];
-    T.i = i;
+    if (!p) return;
+    T.i = i; T.pronto = false;
     const sessao = T.sessao = (T.sessao || 0) + 1;
     if (p.antes) { try { await p.antes(); } catch (e) { /* segue mesmo assim */ } }
+    if (!vigente(T, sessao)) return;
     let el = (p.alvo === null || p.alvo === undefined) ? null : await esperarAlvo(p.alvo, p.antes ? 3000 : 1500);     // 01/12: passo sem alvo (balão no centro) não espera
-    if (!ativo || ativo.sessao !== sessao) return;            // o usuário andou ou saiu enquanto esperava
+    if (!vigente(T, sessao)) return;            // o usuário andou ou saiu enquanto esperava
     let r = null;
     if (el) {
       el.scrollIntoView({ block: 'center', inline: 'nearest' });
@@ -84,16 +93,14 @@
       let ant = '';
       for (let k = 0; k < 15; k++) {
         await espera(100);
+        if (!vigente(T, sessao)) return;
         const novo = achar(p.alvo);
         if (visivel(novo)) { el = novo; const q = novo.getBoundingClientRect(); const marca = [q.left, q.top, q.width, q.height].map(Math.round).join(','); if (marca === ant) break; ant = marca; }
       }
-      if (!ativo || ativo.sessao !== sessao) return;
+      if (!vigente(T, sessao)) return;
       r = visivel(el) ? el.getBoundingClientRect() : null;
     }
-    const pad = 6;
-    const foco = T.el.foco, bal = T.el.bal, seta = T.el.seta;
-    if (r) { foco.className = 'tour-foco'; foco.style.cssText = 'left:' + (r.left - pad) + 'px;top:' + (r.top - pad) + 'px;width:' + (r.width + 2 * pad) + 'px;height:' + (r.height + 2 * pad) + 'px'; }
-    else { foco.className = 'tour-foco sem'; foco.style.cssText = 'left:0;top:0;width:0;height:0'; }
+    const bal = T.el.bal;
     bal.innerHTML = '';
     const meta = document.createElement('div'); meta.className = 'tour-meta'; meta.textContent = (def.titulo || 'Passo a passo') + ' · passo ' + (i + 1) + ' de ' + def.passos.length;
     const h = document.createElement('h3'); h.textContent = p.titulo || '';
@@ -112,7 +119,8 @@
     const prox = document.createElement('button'); prox.className = 'principal'; prox.textContent = i === def.passos.length - 1 ? 'Terminar' : 'Próximo';
     prox.onclick = () => (i === def.passos.length - 1 ? Tour.sair(true) : mostrar(i + 1));
     dir.append(volta, prox); bts.append(sair, dir); bal.appendChild(bts);
-    posicionar(bal, seta, r);
+    T.pronto = true;
+    desenharPosicao(T, r);
     prox.focus();
     if (typeof def.aoMostrar === 'function') { try { def.aoMostrar(p, i); } catch (e) { /* o gancho nunca derruba o tour */ } }     // 01/12 (BIM): gancho opcional (ex.: ler o balão em voz alta)
   }
@@ -126,6 +134,7 @@
     voltar() { if (ativo && ativo.i > 0) mostrar(ativo.i - 1); },
     repetir() { if (ativo) mostrar(ativo.i); },
     passo() { return ativo ? ativo.i : -1; },
+    pronto() { return !!(ativo && ativo.pronto); },
     total() { return ativo ? registro[ativo.nome].passos.length : 0; },
     balao() { return ativo ? ativo.el.bal : null; },
     async iniciar(nome, desde) {
@@ -137,7 +146,7 @@
       const seta = document.createElement('div'); seta.className = 'tour-seta';
       const bal = document.createElement('div'); bal.className = 'tour-bal';
       document.body.append(capa, foco, seta, bal);
-      ativo = { nome, i: desde || 0, el: { capa, foco, bal, seta }, sessao: 0 };
+      ativo = { nome, i: desde || 0, el: { capa, foco, bal, seta }, sessao: 0, pronto: false };
       document.addEventListener('keydown', teclas, true); window.addEventListener('resize', reposicionar);
       await mostrar(desde || 0);
     },
@@ -162,7 +171,13 @@
       return faltam;
     },
   };
-  function reposicionar() { if (ativo) mostrar(ativo.i); }
+  // Resize não é navegação: não executa preparações, não troca foco e não repete a voz.
+  function reposicionar() {
+    const T = ativo;
+    if (!T || !T.pronto) return;
+    const p = registro[T.nome].passos[T.i], el = p.alvo == null ? null : achar(p.alvo);
+    desenharPosicao(T, visivel(el) ? el.getBoundingClientRect() : null);
+  }
   function teclas(ev) {
     if (!ativo) return;
     const def = registro[ativo.nome];
