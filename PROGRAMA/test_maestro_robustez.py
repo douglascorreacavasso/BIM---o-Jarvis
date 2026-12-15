@@ -120,6 +120,35 @@ class MaestroRobustez(unittest.TestCase):
         self.assertIn("prazo", r["erro"])
         self.assertEqual(r["tentativas_modelo"], 2)
 
+    def test_comandos_explicitos_de_modo(self):
+        casos = {
+            "modo profundo": "entrar", "entra no modo profundo": "entrar",
+            "BIM, pensa fundo nisso": "entrar", "vai pro modo profundo": "entrar",
+            "por favor, ative o modo profundo": "entrar",
+            "sair do modo profundo": "sair", "sai do modo profundo": "sair",
+            "desliga o modo profundo": "sair", "modo normal": "sair",
+            "volta ao normal": "sair", "modo rápido, por favor": "sair",
+            "em que modo você está?": "qual", "qual é o seu modo?": "qual",
+            "de que modo eu faço um bolo?": None, "bom dia, BIM": None,
+            "me lembra de comprar pão amanhã": None, "o oceano é profundo": None,
+            "O que é modo profundo?": None, "Não entre no modo profundo": None,
+            "Explique como sair do modo profundo": None,
+            "Compare modo normal e modo profundo": None,
+            "Se eu ativar o modo profundo, o que acontece?": None,
+            "Escreva um manual: modo profundo": None,
+            "Não quero modo normal": None,
+        }
+        for frase, esperado in casos.items():
+            with self.subTest(frase=frase):
+                self.assertEqual(m.comando_de_modo(frase), esperado)
+
+    def test_pedido_associado_independe_de_quantidade_de_palavras(self):
+        self.assertEqual(m.interpretar_modo("modo profundo: explique SQL"), ("entrar", True))
+        self.assertEqual(m.interpretar_modo("BIM, entre no modo profundo; explique a diferença entre memória e contexto"), ("entrar", True))
+        self.assertEqual(m.interpretar_modo("modo profundo"), ("entrar", False))
+        self.assertEqual(m.interpretar_modo("O que é modo profundo: explique"), (None, False))
+        self.assertEqual(m.interpretar_modo("modo normal: teste"), (None, False))
+
     def test_descricao_modo_nao_confunde_configuracao_e_disponibilidade(self):
         st = {"ativo": "ollama", "provedores": [{"ativo": True, "modelo": "normal"}],
               "modelos_locais": ["normal", "especial"]}

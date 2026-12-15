@@ -172,26 +172,42 @@ def _sem_acento(s):
     return ''.join(c for c in unicodedata.normalize('NFD', str(s or '').lower()) if unicodedata.category(c) != 'Mn')
 
 
-_ENTRAR_FORTE = re.compile(r'\b(entra|entrar|entre|liga|ligar|ligue|ativa|ativar|ative|vai|vamos|volta|voltar|volte|usa|usar|use)\b'
-                           r'.{0,12}\bmodo profundo\b')
-_SAIR = re.compile(r'\b(sai|sair|saia|saindo|desliga|desligar|desligue|fecha|fechar|chega|deixa|deixar|parar|pare|encerra|encerrar)\b'
-                   r'.{0,25}\b(modo )?profundo\b|\bmodo (normal|rapido|leve)\b|\bvolta(r)? (pro|para o|ao) (normal|modo normal)\b')
-_ENTRAR = re.compile(r'\b(modo profundo|pensa(r)? (mais )?fundo|pense (mais )?fundo|pensamento profundo)\b')
-_QUAL = re.compile(r'\b(qual|em que|que) modo (voce|vc|tu|a gente|nos)? ?(esta|ta|estamos|tamos)\b|\bqual (e )?o (seu )?modo\b')   # "de que modo eu faço" NÃO é pergunta de modo
+# Comandos explícitos, não qualquer menção a um modo em uma pergunta.
+_MODO_ENTRAR = re.compile(
+    r'(?:(?:entra|entrar|entre|liga|ligar|ligue|ativa|ativar|ative|vai|vamos|volta|voltar|volte|usa|usar|use|quero entrar|quero usar|quero ativar) '
+    r'(?:(?:no|o|ao|pro|para o|em) )?)?modo profundo'
+    r'|(?:pensa|pensar|pense) (?:mais )?fundo(?: nisso)?|pensamento profundo')
+_MODO_SAIR = re.compile(
+    r'(?:sai|sair|saia|saindo|desliga|desligar|desligue|fecha|fechar|chega|deixa|deixar|parar|pare|encerra|encerrar) '
+    r'(?:(?:do|de|o|com o|com) )?(?:modo )?profundo'
+    r'|modo (?:normal|rapido|leve)|(?:volta|voltar|volte) (?:pro|para o|ao) (?:normal|modo normal)')
+_MODO_QUAL = re.compile(
+    r'(?:qual|em que|que) modo (?:(?:voce|vc|tu|a gente|nos) )?(?:esta|ta|estamos|tamos)'
+    r'|qual (?:e )?o (?:seu )?modo')
+
+
+def interpretar_modo(texto):
+    """Devolve (comando, pedido associado). Só um prefixo explícito seguido de : ou ; permite combinar."""
+    t = re.sub(r'\s+', ' ', _sem_acento(texto)).strip()
+    t = re.sub(r'^(?:(?:oi|ola),?\s+)?(?:bim|jarvis)\b[,\s:]+', '', t)
+    t = re.sub(r'^por favor[,\s]+', '', t)
+    t = re.sub(r'[.!?,\s]+$', '', t)
+    t = re.sub(r'[,\s]+por favor$', '', t).strip()
+    if _MODO_QUAL.fullmatch(t):
+        return 'qual', False
+    partes = re.split(r'\s*[:;]\s*', t, maxsplit=1)
+    cabeca = partes[0]
+    tem_pedido = len(partes) == 2 and bool(partes[1].strip())
+    if _MODO_ENTRAR.fullmatch(cabeca):
+        return 'entrar', tem_pedido
+    if _MODO_SAIR.fullmatch(cabeca) and not tem_pedido:
+        return 'sair', False
+    return None, False
 
 
 def comando_de_modo(texto):
-    """'sair' | 'entrar' | 'qual' | None. Quem decide é o CÓDIGO (palavras faladas), nunca o modelo."""
-    t = _sem_acento(texto)
-    if _ENTRAR_FORTE.search(t) and not re.search(r'\b(sai|sair|saia|desliga|desligue|desligar)\b', t):
-        return 'entrar'
-    if _SAIR.search(t):
-        return 'sair'
-    if _ENTRAR.search(t):
-        return 'entrar'
-    if _QUAL.search(t) and len(t) < 60:
-        return 'qual'
-    return None
+    """'sair' | 'entrar' | 'qual' | None; decisão determinística do código."""
+    return interpretar_modo(texto)[0]
 
 
 def descricao_modo(status=None):

@@ -108,19 +108,28 @@ def _ouvir_e_pensar(wav_b64, historico=None, projeto='', tour_ativo=False, texto
     modelo = bim_maestro.modelo_disponivel()     # 26/11: o da FALA (gemma4): ações, tela e confirmações usam sempre este
     falas_modo = []
     try:                                   # 26/11 (decisão do doug): "modo profundo" / "sair do modo profundo" / "em que modo você está?"
-        cmd = bim_maestro.comando_de_modo(texto)
+        cmd, pedido_associado = bim_maestro.interpretar_modo(texto)
         if cmd:
             if bim_acoes.aguardando():
                 bim_acoes.cancelar()       # trocar de modo nunca vale como "sim" de uma ação pendente
             falas_modo = bim_maestro.trocar_modo(cmd)
-            # comando curto: responde só a troca. Comando com pergunta junto ("modo profundo: me explica X"): troca e segue pensando.
-            if cmd != 'entrar' or len(texto.split()) <= 8 or bim_maestro.modo() != 'profundo':
-                ep = bim_gep.turno_inicio(texto, rota='troca_de_modo', modelo=bim_maestro.modelo_da_conversa() or '', projeto=projeto,
-                                          ferramentas=['voz_entrada', 'voz_saida'])
+            # Um pedido associado explícito não pode sumir por ser curto.
+            estado_modo = bim_maestro.descricao_modo()
+            if cmd != 'entrar' or not pedido_associado or not estado_modo.get('profundo_ativo'):
+                avisos_modo = []
+                try:
+                    ep = bim_gep.turno_inicio(texto, rota='troca_de_modo', modelo=estado_modo.get('modelo') or '', projeto=projeto,
+                                              ferramentas=['voz_entrada', 'voz_saida'])
+                    if not isinstance(ep, dict) or not ep.get('ok'):
+                        ep = {}
+                        avisos_modo.append('O grafo não confirmou o registro da troca de modo.')
+                except Exception:
+                    ep = {}
+                    avisos_modo.append('O grafo não pôde registrar a troca de modo.')
                 return {'ok': True, 'ep': ep.get('ep'), 'nos': ep.get('nos', []), 'falas': falas_modo,
                         'habilidade': {'id': 'modo', 'nome': 'Troca de modo', 'por': cmd},
                         'palavra_do_usuario': 'PROFUNDO' if bim_maestro.modo() == 'profundo' else 'NORMAL',
-                        'modo': bim_maestro.descricao_modo(),
+                        'modo': estado_modo, 'avisos_registro': avisos_modo,
                         'ouvido': {k: o.get(k) for k in ('duracao_audio', 'segundos')}, 'texto_interno': texto}
     except Exception:
         falas_modo = []                    # qualquer falha: segue como conversa comum
