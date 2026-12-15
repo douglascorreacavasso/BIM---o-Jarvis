@@ -47,3 +47,4 @@ jobs:
       - run: node PROGRAMA/testes/teste_avisos_textuais.mjs
       - run: node PROGRAMA/testes/teste_resposta_apresentavel.mjs
       - run: python PROGRAMA/test_ollama_guard.py
+      - run: node PROGRAMA/testes/teste_reserva_tour.mjs

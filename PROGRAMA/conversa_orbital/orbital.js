@@ -176,10 +176,9 @@
   window.BIMVivo={falar:async function(texto,tom,valido){
     texto=String(texto||'').trim();valido=typeof valido==='function'?valido:function(){return true};
     if(!texto)return false;
-    var livre=await aguardarVozLivre(function(){return !ocupado&&!audioAtual},valido,function(ms){return new Promise(function(ok){setTimeout(ok,ms)})});
-    if(!livre||!valido()||ocupado||audioAtual)return false;
-    ocupado=true;
-    try{return await falar(texto,tom||'calmo',valido)}finally{ocupado=false;estado('repouso','Pronto para conversar');if(modoVoz)setTimeout(function(){if(modoVoz)iniciarEscuta()},550)}
+    var livre=await aguardarVozLivre(function(){return reservarTurno(function(){return !ocupado&&!audioAtual},function(){ocupado=true})},valido,function(ms){return new Promise(function(ok){setTimeout(ok,ms)})});
+    if(!livre)return false;
+    try{if(!valido())return false;return await falar(texto,tom||'calmo',valido)}finally{ocupado=false;estado('repouso','Pronto para conversar');if(modoVoz)setTimeout(function(){if(modoVoz)iniciarEscuta()},550)}
   },
     ocupado:function(){return ocupado||estadoOrb==='falando'||estadoOrb==='pensando'}};
   function falarAvisos(fs){

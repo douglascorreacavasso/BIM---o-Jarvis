@@ -1,0 +1,2 @@
+# Reserva de voz do tour
+A fala do tour agora reserva o mesmo turno de forma síncrona antes de retomar a promessa de espera, em vez de desistir quando outra fala toma o turno no mesmo intervalo. Se o passo perder validade após a reserva, o finally libera o turno sem sintetizar voz. Cinco verificações simuladas aprovadas, incluindo duas falas concorrentes e uma reserva obsoleta; sintaxe JavaScript aprovada. Não é teste real de áudio nem garantia FIFO global. A revisão conserva a trava compartilhada Ollama/Infinity e as demais alterações concorrentes.
