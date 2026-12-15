@@ -322,16 +322,24 @@ def turno_inicio(texto, rota='conversa', modelo='', especialista='', ferramentas
 def _salvar_resposta(resposta, modelo=''):
     """Resposta do modelo = arquivo-alvo (nunca conhecimento). Nome único; nunca sobrescreve. Devolve o caminho ou None."""
     resposta = _limpo(resposta)
-    if not resposta:
+    if not resposta.strip():
         return None
+    caminho = None
+    criado = False
     try:
         pasta = os.path.join(PASTA_RESPOSTAS, time.strftime('%Y%m%d'))
         os.makedirs(pasta, exist_ok=True)
         caminho = os.path.join(pasta, time.strftime('%H%M%S_') + uuid.uuid4().hex[:12] + '.txt')
         with open(caminho, 'x', encoding='utf-8') as f:
+            criado = True
             f.write(resposta)
         return caminho
     except OSError:
+        if criado:
+            try:
+                os.unlink(caminho)
+            except OSError:
+                pass
         return None
 
 
@@ -339,21 +347,35 @@ def turno_resposta(ep, resposta, modelo='', caminho=None):
     """Guarda a resposta do modelo como arquivo-alvo e liga ao episódio (caminho + sha256 no episódio)."""
     if not ep:
         return {'ok': False, 'erro': 'falta o episódio'}
-    arq = _salvar_resposta(resposta, modelo)
+    if not _limpo(resposta).strip():
+        return {'ok': False, 'erro': 'resposta vazia', 'ep': ep}
+    arq = None
 
     def fazer():
+        nonlocal arq
         with _TRAVA:
             g = abrir(caminho)
             if not g.con.execute('SELECT 1 FROM gep_episodios WHERE id=?', (ep,)).fetchone():
-                return {'ok': False, 'erro': 'episódio não existe'}
+                return {'ok': False, 'erro': 'episódio não existe', 'ep': ep}
+            # Só grava após confirmar o episódio; uma retentativa do banco reutiliza o mesmo arquivo.
+            if arq is None:
+                arq = _salvar_resposta(resposta, modelo)
             if not arq:
-                return {'ok': True, 'ep': ep, 'resposta_arquivo': None}
+                return {'ok': False, 'ep': ep, 'erro': 'não foi possível gravar o arquivo de resposta'}
+            with open(arq, 'rb') as f:
+                sha = hashlib.sha256(f.read()).hexdigest()
             with g.lote():
                 g.no_arquivo(arq, _limpo('resposta de ' + (modelo or 'modelo local'), ROTULO_MAX), origem='modelo_externo_alvo')
-                sha = hashlib.sha256(open(arq, 'rb').read()).hexdigest()
-                g.con.execute('UPDATE gep_episodios SET saida_arquivo=?, saida_sha=? WHERE id=?', (arq, sha, ep))
+                atualizados = g.con.execute('UPDATE gep_episodios SET saida_arquivo=?, saida_sha=? WHERE id=?', (arq, sha, ep))
+                if atualizados.rowcount != 1:
+                    raise sqlite3.DatabaseError('episódio não encontrado durante o registro')
             return {'ok': True, 'ep': ep, 'resposta_arquivo': arq}
-    return _com_retentativa(fazer)
+    r = _com_retentativa(fazer)
+    if not r.get('ok') and arq:
+        # Não apagar um arquivo que pode ter sido associado antes de uma falha ambígua.
+        # Não divulgar caminho local no erro exibido ao usuário.
+        r['arquivo_preservado'] = True
+    return r
 
 
 def turno(texto, rota='conversa', modelo='', especialista='', ferramentas=(), projeto='', resposta='', caminho=None):
@@ -362,6 +384,11 @@ def turno(texto, rota='conversa', modelo='', especialista='', ferramentas=(), pr
     if r.get('ok') and resposta:
         r2 = turno_resposta(r['ep'], resposta, modelo, caminho)
         r['resposta_arquivo'] = r2.get('resposta_arquivo')
+        if not r2.get('ok'):
+            r['resposta_registrada'] = False
+            r['erro_resposta'] = r2.get('erro', 'registro não confirmado')
+        else:
+            r['resposta_registrada'] = True
     return r
 
 

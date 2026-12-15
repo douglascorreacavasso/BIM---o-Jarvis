@@ -49,3 +49,4 @@ jobs:
       - run: python PROGRAMA/test_ollama_guard.py
       - run: node PROGRAMA/testes/teste_reserva_tour.mjs
       - run: node PROGRAMA/testes/teste_confirmacao_fluxo.mjs
+      - run: python PROGRAMA/test_gep_resposta.py
