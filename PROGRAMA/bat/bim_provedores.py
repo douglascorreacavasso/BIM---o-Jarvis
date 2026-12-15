@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import time
 from threading import RLock
 from pathlib import Path
 import urllib.error
@@ -11,6 +12,7 @@ import urllib.parse
 import urllib.request
 
 import bim_segredos
+from ollama_guard import generation_slot
 
 
 PASTA = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "BIM"
@@ -182,13 +184,19 @@ def conversar(mensagens: list[dict], provedor: str | None = None, modelo: str | 
     if provedor == "ollama":
         if not modelo:
             raise RuntimeError("nenhum modelo local disponível no Ollama")
-        corpo = {"model": modelo, "messages": mensagens, "stream": False,
+        corpo = {"model": modelo, "messages": mensagens, "stream": False, "keep_alive": "2m",
                  "options": {"num_predict": num_predict}}
         if _ollama_pensa(modelo):
             corpo["think"] = False
         if formato:
             corpo["format"] = formato
-        dado = _pedido(OLLAMA + "/api/chat", corpo, {}, timeout)
+        inicio=time.monotonic()
+        with generation_slot(min(30,timeout)):
+            restante=timeout-(time.monotonic()-inicio)
+            if restante<=0: raise TimeoutError("Prazo de geração esgotado na fila")
+            dado = _pedido(OLLAMA + "/api/chat", corpo, {}, restante)
+        if isinstance(dado,dict) and (dado.get("done") is False or dado.get("done_reason")=="length"):
+            raise RuntimeError("Ollama retornou resposta truncada")
         mensagem = dado.get("message") if isinstance(dado, dict) else None
         conteudo = mensagem.get("content") if isinstance(mensagem, dict) else None
         if not isinstance(conteudo, str):
