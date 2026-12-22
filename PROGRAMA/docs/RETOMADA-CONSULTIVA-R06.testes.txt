@@ -1,0 +1,7 @@
+BIM R06 | Python unittest
+test_cli_persistencia_dedup_e_rollback ... ok
+test_holdout_projetos_interrupcoes ... ok
+test_regras_nao_aprendidas ... ok
+Ran 3 tests; OK.
+{"treino":96,"reserva":24,"baseline":12,"heuristica":12,"consultor":24,"inversao":{"baseline":12,"consultor":0}}
+Compatibilidade com classe Tarefa nativa: nova/salvar/abrir e consultor offline; bytes originais preservados.
