@@ -1,0 +1,14 @@
+{
+  "app_id": "DouglasCorreaCavasso.BIM",
+  "nome": "BIM",
+  "versao": "0.1.0",
+  "modo": "pronto",
+  "executavel": "BIM.exe",
+  "pronto": {
+    "comando": "./instalador/build_embutido.ps1",
+    "pasta_saida": "dist/BIM"
+  },
+  "teste_fumaca": {
+    "espera_segundos": 25
+  }
+}

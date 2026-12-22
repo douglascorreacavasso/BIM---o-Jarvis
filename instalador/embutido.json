@@ -1,0 +1,29 @@
+{
+  "entrada": "PROGRAMA/app/bim_programa.py",
+  "janela": true,
+  "pacotes": [
+    "psutil",
+    "Pillow",
+    "python-docx",
+    "PyMuPDF",
+    "numpy",
+    "openpyxl",
+    "pywebview>=5,<7"
+  ],
+  "incluir": [
+    "PROGRAMA"
+  ],
+  "excluir": [
+    "testes",
+    "__pycache__",
+    "_backups_gerente",
+    "_mapa_codigo"
+  ],
+  "importar": [
+    "psutil",
+    "fitz",
+    "docx",
+    "openpyxl"
+  ],
+  "nome_dados": "BIM"
+}

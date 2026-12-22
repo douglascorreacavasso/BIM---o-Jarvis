@@ -1,0 +1,12 @@
+{
+ "quando": "2026-12-20 12:57:34",
+ "pendentes": [],
+ "quantidade": 0,
+ "ficha": "triangulo_desenvolver",
+ "acao": "fila_em_dia",
+ "ficha_ativa": false,
+ "erro": "não consegui ler a ficha: [Errno 2] No such file or directory: 'C:\\\\Users\\\\Douglas\\\\Documents\\\\GitHub\\\\BIM---o-Jarvis\\\\PROGRAMA\\\\workspace\\\\_teste_integrar_02dez\\\\EXE\\\\FILA\\\\triangulo_de",
+ "estado_executor_segundos": null,
+ "executor_agora": "sem estado",
+ "executor_vivo": false
+}
