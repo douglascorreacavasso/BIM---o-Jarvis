@@ -49,3 +49,6 @@ R4: [alocação QA 50/50, recibos reais e feedback auditável](QA_ALLOCATION.md)
 
 
 R5 candidate: optional finite live queue; one start, authorized public/sanitized evidence only, dynamic priority and dependency handling, durable restart, no duplicate dispatch. See [LIVE_QUEUE.md](LIVE_QUEUE.md). Not general autonomous development.
+
+
+R6 candidate: opt-in local receipt-grounded discussion separate from R5 queue; structured numerical fact gate and human review, raw reply preserved and general conversation not homologated. See [DISCUSSION.md](DISCUSSION.md).

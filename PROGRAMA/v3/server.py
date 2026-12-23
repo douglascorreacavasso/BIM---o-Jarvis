@@ -5,8 +5,8 @@ from urllib.parse import urlparse
 from runtime import Store,Governor,telemetry,Lease,Council,Context,Catalog,Ollama,Proposal,MANIFEST,Refused,canonical,sha,HERE
 SOURCE=HERE.parent/"conversa_orbital"
 class App:
-    def __init__(self,stage,catalog_path=None,inference=False,broker=None,measure=telemetry,manager_native_path=None,resume_queue=False):
-        self.s=Store(stage);self.manager=None;self.queue=None;self.profile_lock=None
+    def __init__(self,stage,catalog_path=None,inference=False,broker=None,measure=telemetry,manager_native_path=None,resume_queue=False,discussion_enabled=False):
+        self.s=Store(stage);self.manager=None;self.queue=None;self.profile_lock=None;self.discussion=None
         if manager_native_path:
             from manager_hub import ManagerHub
             from live_queue import LiveQueue,ProfileLock
@@ -14,6 +14,9 @@ class App:
             try:
                 self.manager=ManagerHub(self.s,manager_native_path)
                 self.queue=LiveQueue(self.manager,measure,auto_resume=resume_queue)
+                if discussion_enabled:
+                    from discussion import Discussion
+                    self.discussion=Discussion(self.manager)
             except Exception:
                 if self.manager:self.manager.close()
                 self.profile_lock.close()
@@ -34,9 +37,18 @@ class App:
         try:models=self.broker.inventory()
         except (OSError,ValueError,Refused) as e:models=[];self.s.audit("inventory","inventory_error",{"type":type(e).__name__})
         programs=self.catalog.list()
-        return {"models":[{"name":m["name"],"size":m["size"]} for m in models],"programs":programs,"program_count":len(programs),"manager_enabled":self.manager is not None,"roles":MANIFEST["roles"],"resources":self.measure(),"controls":MANIFEST["controls"],"inference":self.inference,"weight_pager":self.weight_pager_status(),"adapter_status":{"triangle":"not-tested","new_api":"RIP schema candidate tested only","paging":"blocked-no-compatible-tensor-backend","media":"blocked-unverified-weights"}}
+        return {"models":[{"name":m["name"],"size":m["size"]} for m in models],"programs":programs,"program_count":len(programs),"manager_enabled":self.manager is not None,"discussion_enabled":self.discussion is not None,"roles":MANIFEST["roles"],"resources":self.measure(),"controls":MANIFEST["controls"],"inference":self.inference,"weight_pager":self.weight_pager_status(),"adapter_status":{"triangle":"not-tested","new_api":"RIP schema candidate tested only","paging":"blocked-no-compatible-tensor-backend","media":"blocked-unverified-weights"}}
     def route(self,path,data):
         if not isinstance(data,dict):raise Refused("Contrato inválido")
+        if path=="/api/discussion/review":
+            if self.discussion is None or set(data)!={"turn_id","verdict","note","reviewer","confirmed"}:raise Refused("Discussion review disabled or invalid")
+            return self.discussion.review(data["turn_id"],data["verdict"],data["note"],data["reviewer"],data["confirmed"])
+        if path=="/api/discussion/facts":
+            if self.discussion is None or set(data)!={"attachments","confirmed"}:raise Refused("Discussion attachment disabled or invalid")
+            return self.discussion.attach(data["attachments"],data["confirmed"])
+        if path=="/api/discussion":
+            if self.discussion is None or set(data)!={"text","event_ids","fact_ids","confirmed"}:raise Refused("Discussion disabled or contract invalid")
+            return self.discussion.answer(data["text"],data["event_ids"],data["fact_ids"],data["confirmed"])
         if path=="/api/manager/queue":
             if self.queue is None:raise Refused("Queue disabled")
             action=data.get("action")
@@ -97,6 +109,9 @@ class App:
             def json(self,status,obj):self.send(status,canonical(obj).encode(),"application/json")
             def do_GET(self):
                 p=urlparse(self.path).path
+                if p=="/api/discussion":
+                    if a.discussion is None:return self.json(403,{"error":"Discussion disabled"})
+                    return self.json(200,a.discussion.history())
                 if p=="/api/manager/queue":
                     if a.queue is None:return self.json(403,{"error":"Queue disabled"})
                     return self.json(200,a.queue.status())
@@ -120,7 +135,7 @@ class App:
                 origin="http://127.0.0.1:"+str(self.server.server_port)
                 try:n=int(self.headers.get("Content-Length","0"))
                 except ValueError:n=0
-                if self.headers.get("Origin")!=origin or self.headers.get("X-BIM-UI")!="1" or self.headers.get("Content-Type")!="application/json" or not 1<=n<=(2900000 if self.path=="/api/manager/queue" else 400000 if self.path=="/api/manager/ingest" else 48000 if self.path=="/api/manager/qa" else 8192):return self.json(403,{"error":"Origem ou contrato não permitido"})
+                if self.headers.get("Origin")!=origin or self.headers.get("X-BIM-UI")!="1" or self.headers.get("Content-Type")!="application/json" or not 1<=n<=(800000 if self.path=="/api/discussion/facts" else 2900000 if self.path=="/api/manager/queue" else 400000 if self.path=="/api/manager/ingest" else 48000 if self.path=="/api/manager/qa" else 8192):return self.json(403,{"error":"Origem ou contrato não permitido"})
                 try:return self.json(200,a.route(urlparse(self.path).path,json.loads(self.rfile.read(n))))
                 except (Refused,ValueError,KeyError,TypeError) as e:return self.json(409,{"error":str(e)})
                 except Exception as e:
@@ -133,10 +148,10 @@ class App:
         if self.manager:self.manager.close()
         if self.profile_lock:self.profile_lock.close()
 if __name__=="__main__":
-    ap=argparse.ArgumentParser();ap.add_argument("--stage",required=True);ap.add_argument("--catalog");ap.add_argument("--manager-native");ap.add_argument("--resume-manager",action="store_true");ap.add_argument("--resume-queue",action="store_true");args=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument("--stage",required=True);ap.add_argument("--catalog");ap.add_argument("--manager-native");ap.add_argument("--resume-manager",action="store_true");ap.add_argument("--resume-queue",action="store_true");ap.add_argument("--discussion",action="store_true");args=ap.parse_args()
     p=pathlib.Path(args.stage).resolve()
     if p.exists() and not (args.resume_manager and args.manager_native and (p/"manager-hub-meta.json").is_file()):raise SystemExit("Use stage novo ou --resume-manager explícito em stage candidato marcado")
     if args.resume_manager and not p.exists():raise SystemExit("Stage de recuperação não encontrado")
-    app=App(p,args.catalog,manager_native_path=args.manager_native,resume_queue=args.resume_queue);print(app.web(),flush=True)
+    app=App(p,args.catalog,manager_native_path=args.manager_native,resume_queue=args.resume_queue,discussion_enabled=args.discussion);print(app.web(),flush=True)
     try:input("Enter para encerrar: ")
     finally:app.close()
