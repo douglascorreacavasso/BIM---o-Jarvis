@@ -64,3 +64,6 @@ R9 experimental: explicit review-derived retrieval index and two pre-registered 
 
 
 R10 candidate: opt-in four-factory cognitive sidecar connected to ManagerHub/Orb; actual synthetic bounded review and native feedback quarantine, not NERAEL import or weights. See [COGNITIVE_BRIDGE.md](COGNITIVE_BRIDGE.md).
+
+
+R11 experimental sidecar: nine trainable synthetic rankers, typed DAG microflows, deterministic coordinator/bridge, preregistered A/B/C and checkpoint replay. See [MICROFLOWS_R11.md](MICROFLOWS_R11.md); no default activation or general reasoning claim.
