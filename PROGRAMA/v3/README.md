@@ -61,3 +61,6 @@ R8 candidate: optional deterministic mini-executable pool (.pyz, not native exe)
 
 
 R9 experimental: explicit review-derived retrieval index and two pre-registered novel paired model decisions; safe abstention improved in one pair, no grounded completeness gain, no weight training or production activation. See [EXPERIENCE_R9.md](EXPERIENCE_R9.md).
+
+
+R10 candidate: opt-in four-factory cognitive sidecar connected to ManagerHub/Orb; actual synthetic bounded review and native feedback quarantine, not NERAEL import or weights. See [COGNITIVE_BRIDGE.md](COGNITIVE_BRIDGE.md).

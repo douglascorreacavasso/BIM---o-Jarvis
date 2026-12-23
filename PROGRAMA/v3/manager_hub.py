@@ -77,7 +77,7 @@ def verified_result(e,raw):
     return result
 class ManagerHub:
     def __init__(self,store,native_module):
-        self.s=store;self.lock=threading.RLock();self.pending={};self.bridge_jobs=0
+        self.s=store;self.lock=threading.RLock();self.pending={};self.bridge_jobs=0;self.cognitive=None
         from manager_allocation import QAAllocation
         self.allocation=QAAllocation(store)
         p=pathlib.Path(native_module).resolve();require(p.is_file() and sha(p.read_bytes())==NATIVE_SHA,"Native API module not pinned/approved")
@@ -177,5 +177,10 @@ class ManagerHub:
         try:raw=base64.b64decode(obj["proof_b64"],validate=True)
         except (ValueError,TypeError) as e:raise Refused("Invalid proof encoding") from e
         return self.ingest(obj["event"],raw,obj["confirmed"])
+    def open_cognitive(self,aux_root,native_module,measure):
+        require(self.cognitive is None,"Cognitive sidecar already open")
+        from cognitive_bridge import CognitiveBridge
+        self.cognitive=CognitiveBridge(self.s,aux_root,native_module,measure);return self.cognitive
     def close(self):
+        if self.cognitive:self.cognitive.close()
         self.api.shutdown();self.api.server_close();self.api_thread.join(3)
