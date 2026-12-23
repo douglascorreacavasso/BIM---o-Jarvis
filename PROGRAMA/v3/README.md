@@ -44,3 +44,5 @@ R1 é **parcial**. Falta homologar inferência e devolução física de modelo, 
 R2 disponível: [contrato tensorial bloqueado](weight_pager/README.md). O alvo é peso do modelo, não grafo; piloto de grafos não representa esta solicitação.
 
 R3: [gerência de eventos autorizados, read-only e retomável](MANAGER_EVENTS.md), opcional e sem monitoramento contínuo. R1/R2 preservados.
+
+R4: [alocação QA 50/50, recibos reais e feedback auditável](QA_ALLOCATION.md), candidato parcial; R3 e anteriores preservados.

@@ -6,7 +6,7 @@ OP="bim.manager.verify-event.v2"
 ID=re.compile(r"^[a-z0-9][a-z0-9._:-]{1,79}$")
 KEY=re.compile(r"^[A-Za-z0-9_:-]{1,80}$")
 HEX=re.compile(r"^[0-9a-f]{64}$")
-KINDS={"boolean_checks","json_counts","manager_receipt"}
+KINDS={"boolean_checks","json_counts","manager_receipt","technical_qa"}
 MAX_EVIDENCE=262144
 def require(v,msg):
     if not v:raise Refused(msg)
@@ -40,12 +40,15 @@ def verified_result(e,raw):
     try:obj=json.loads(raw)
     except (UnicodeDecodeError,ValueError) as x:raise Refused("Evidence JSON invalid") from x
     require(type(obj) is dict,"Evidence must be a JSON object")
-    derived={};prior=None
+    derived={};prior=None;technical=None
     if e["kind"]=="boolean_checks":
         flags={k:v for k,v in obj.items() if type(v) is bool}
         require(1<=len(flags)<=200 and set(obj)==set(flags)|{"errors","blocked"} and type(obj.get("errors")) is int and type(obj.get("blocked")) is int,"Boolean evidence contract invalid")
         derived={"checks_total":len(flags),"checks_passed":sum(flags.values()),"errors":obj["errors"],"blocked":obj["blocked"]}
         source={"derived":derived}
+    elif e["kind"]=="technical_qa":
+        from technical_qa import check_bundle
+        t=check_bundle(raw);source={"derived":t["derived"]};technical={"total":t["derived"]["checks_total"],"passed":t["derived"]["checks_passed"],"rows":t["rows"],"documents":t["documents"]}
     elif e["kind"]=="manager_receipt":
         st=obj.get("status");t=st.get("ticket") if isinstance(st,dict) else None
         require(type(t) is dict and t.get("status")=="completed" and isinstance(t.get("job_id"),str) and ID.fullmatch(t["job_id"]),"Completed prior ticket absent")
@@ -56,16 +59,27 @@ def verified_result(e,raw):
         require(type(prior["model_attempts"]) is int and 0<=prior["model_attempts"]<=1,"Invalid model attempt record")
         source=obj
     else:source=obj
-    facts={}
+    facts={};claim_failures=[]
     for name,c in e["claims"].items():
-        value=pointer(source,c["path"]);require(type(value) is type(c["expected"]) and value==c["expected"],"Claim mismatch: "+name);facts[name]=value
+        value=pointer(source,c["path"]);ok=type(value) is type(c["expected"]) and value==c["expected"]
+        if not ok and technical is not None:claim_failures.append(name);continue
+        require(ok,"Claim mismatch: "+name);facts[name]=value
     for r in e["relations"]:
+        if not all(x in facts for x in [*r["sum"],r["equals"]]) and technical is not None:claim_failures.append("numeric relation missing");continue
         values=[facts[x] for x in r["sum"]];target=facts[r["equals"]]
-        require(type(target) is int and all(type(x) is int for x in values) and sum(values)==target,"Numeric relation mismatch")
-    return {"facts":facts,"prior":prior,"evidence_sha":e["proof_sha256"],"read_only":True,"model_executed":False,"commands_executed":False}
+        ok=type(target) is int and all(type(x) is int for x in values) and sum(values)==target
+        if not ok and technical is not None:claim_failures.append("numeric relation mismatch");continue
+        require(ok,"Numeric relation mismatch")
+    result={"facts":facts,"prior":prior,"evidence_sha":e["proof_sha256"],"read_only":True,"model_executed":False,"commands_executed":False}
+    if technical is not None:
+        result["technical_qa"]=technical
+        if technical["passed"]!=technical["total"] or claim_failures:result["verification_passed"]=False;result["claim_failures"]=claim_failures
+    return result
 class ManagerHub:
     def __init__(self,store,native_module):
         self.s=store;self.lock=threading.RLock();self.pending={};self.bridge_jobs=0
+        from manager_allocation import QAAllocation
+        self.allocation=QAAllocation(store)
         p=pathlib.Path(native_module).resolve();require(p.is_file() and sha(p.read_bytes())==NATIVE_SHA,"Native API module not pinned/approved")
         spec=importlib.util.spec_from_file_location("bim_manager_pinned_api",p);mod=importlib.util.module_from_spec(spec);sys.modules[spec.name]=mod;spec.loader.exec_module(mod)
         with self.s.db() as d:
@@ -100,7 +114,7 @@ class ManagerHub:
                     require(prior[0]==fp,"Conflicting replay identifier")
                     saved=json.loads(prior[2]) if prior[2] else None
                     revalidated=False
-                    if prior[1]=="verified":
+                    if prior[1] in ("verified","verified_failed"):
                         checked=verified_result(e,raw)
                         require(saved is not None and saved["facts"]==checked["facts"] and saved.get("prior")==checked.get("prior"),"Stored claim projection differs on revalidation")
                         revalidated=True
@@ -137,13 +151,14 @@ class ManagerHub:
                     d.execute("INSERT INTO manager_tickets VALUES(?,?,?,?)",(job_id,eid,result["receipt_sha"],"imported" if e["kind"]=="manager_receipt" else "completed"))
                     current=json.loads(project[2]) if project else {};current.update(result["facts"])
                     d.execute("INSERT INTO manager_projects VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET seq=excluded.seq,last_event=excluded.last_event,facts=excluded.facts,context=excluded.context",(e["project_id"],e["sequence"],eid,canonical(current),e["operator_context"]))
-                    d.execute("UPDATE manager_events SET state='verified',result=?,ticket_id=? WHERE id=?",(canonical(result),job_id,eid))
-                    checkpoint={"state":"verified","next":"await explicit authorized evidence","event_id":eid,"sequence":e["sequence"]}
+                    state="verified_failed" if result.get("verification_passed") is False else "verified"
+                    d.execute("UPDATE manager_events SET state=?,result=?,ticket_id=? WHERE id=?",(state,canonical(result),job_id,eid))
+                    checkpoint={"state":state,"next":"await explicit authorized evidence","event_id":eid,"sequence":e["sequence"]}
                     d.execute("INSERT OR REPLACE INTO checkpoints VALUES(?,?,?)",(checkpoint_id,canonical(checkpoint),time.time()))
                 committed=True
                 self.s.audit(eid,"manager_event_verified",{"ticket_id":job_id,"receipt_sha":result["receipt_sha"],"dispatch":e["kind"]!="manager_receipt","model_executed":False})
-                self.s.audit(checkpoint_id,"checkpoint",{"state":"verified","next":"await explicit authorized evidence"})
-                return {"idempotent":False,"event_id":eid,"state":"verified","result":result,"ticket_id":job_id,"new_dispatch":e["kind"]!="manager_receipt"}
+                self.s.audit(checkpoint_id,"checkpoint",{"state":state,"next":"await explicit authorized evidence"})
+                return {"idempotent":False,"event_id":eid,"state":state,"result":result,"ticket_id":job_id,"new_dispatch":e["kind"]!="manager_receipt"}
             except Exception as exc:
                 if committed:raise Refused("Receipt and checkpoint committed; review audit append, do not replay") from exc
                 with self.s.db() as d:d.execute("UPDATE manager_events SET state='awaiting_authorized_revalidation',ticket_id=? WHERE id=?",(job_id,eid))
@@ -156,7 +171,7 @@ class ManagerHub:
             rows=d.execute("SELECT id,project,seq,proof_sha,state,ticket_id,result FROM manager_events ORDER BY project,seq").fetchall()
             events=[{"id":r[0],"project":r[1],"sequence":r[2],"proof_sha":r[3],"state":r[4],"ticket_id":r[5],"receipt":json.loads(r[6]) if r[6] else None} for r in rows]
             tickets=d.execute("SELECT COUNT(*) FROM manager_tickets").fetchone()[0]
-        return {"projects":projects,"events":events,"tickets":tickets,"new_bridge_jobs_this_session":self.bridge_jobs,"model_calls":0,"continuous_monitoring":False,"context_is_operator_reported":True}
+        return {"projects":projects,"events":events,"tickets":tickets,"new_bridge_jobs_this_session":self.bridge_jobs,"model_calls":0,"continuous_monitoring":False,"context_is_operator_reported":True,"allocation":self.allocation.status()}
     def ingest_body(self,obj):
         require(type(obj) is dict and set(obj)=={"event","proof_b64","confirmed"} and isinstance(obj["proof_b64"],str) and len(obj["proof_b64"])<=350000,"Invalid event transport")
         try:raw=base64.b64decode(obj["proof_b64"],validate=True)

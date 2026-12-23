@@ -29,6 +29,19 @@ class App:
         return {"models":[{"name":m["name"],"size":m["size"]} for m in models],"programs":programs,"program_count":len(programs),"manager_enabled":self.manager is not None,"roles":MANIFEST["roles"],"resources":self.measure(),"controls":MANIFEST["controls"],"inference":self.inference,"weight_pager":self.weight_pager_status(),"adapter_status":{"triangle":"not-tested","new_api":"RIP schema candidate tested only","paging":"blocked-no-compatible-tensor-backend","media":"blocked-unverified-weights"}}
     def route(self,path,data):
         if not isinstance(data,dict):raise Refused("Contrato inválido")
+        if path=="/api/manager/qa":
+            if self.manager is None:raise Refused("Gerência desabilitada")
+            a=self.manager.allocation;action=data.get("action");fields=set(data)
+            if action=="allocate" and fields=={"action","plan","confirmed"}:return a.allocate(data["plan"],data["confirmed"])
+            if data.get("confirmed") is not True:raise Refused("Confirmação explícita necessária")
+            if action=="start" and fields=={"action","id","confirmed"}:a.start_bim(data["id"]);return {"state":"running"}
+            if action=="finish" and fields=={"action","id","event_id","confirmed"}:return a.finish_bim(data["id"],data["event_id"])
+            if action=="root-result" and fields=={"action","id","proof_b64","proof_sha","confirmed"}:
+                import base64
+                if not isinstance(data["proof_b64"],str) or len(data["proof_b64"])>45000:raise Refused("Recibo root inválido")
+                return a.record_root(data["id"],base64.b64decode(data["proof_b64"],validate=True),data["proof_sha"],True)
+            if action=="feedback" and fields=={"action","id","reviewer","verdict","text","confirmed"}:return a.feedback(data["id"],data["reviewer"],data["verdict"],data["text"],True)
+            raise Refused("Operação QA não permitida")
         if path=="/api/manager/ingest":
             if self.manager is None:raise Refused("Gerência de eventos desabilitada")
             return self.manager.ingest_body(data)
@@ -87,7 +100,7 @@ class App:
                 origin="http://127.0.0.1:"+str(self.server.server_port)
                 try:n=int(self.headers.get("Content-Length","0"))
                 except ValueError:n=0
-                if self.headers.get("Origin")!=origin or self.headers.get("X-BIM-UI")!="1" or self.headers.get("Content-Type")!="application/json" or not 1<=n<=(400000 if self.path=="/api/manager/ingest" else 8192):return self.json(403,{"error":"Origem ou contrato não permitido"})
+                if self.headers.get("Origin")!=origin or self.headers.get("X-BIM-UI")!="1" or self.headers.get("Content-Type")!="application/json" or not 1<=n<=(400000 if self.path=="/api/manager/ingest" else 48000 if self.path=="/api/manager/qa" else 8192):return self.json(403,{"error":"Origem ou contrato não permitido"})
                 try:return self.json(200,a.route(urlparse(self.path).path,json.loads(self.rfile.read(n))))
                 except (Refused,ValueError,KeyError,TypeError) as e:return self.json(409,{"error":str(e)})
                 except Exception as e:
