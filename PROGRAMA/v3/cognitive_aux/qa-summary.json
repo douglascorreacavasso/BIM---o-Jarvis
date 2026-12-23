@@ -1,0 +1,612 @@
+{
+  "checks": {
+    "causal_guard_new_id": true,
+    "cpu_affinity_verified": true,
+    "cycle_origin_refused": true,
+    "fail_blocks_dependents_independent_continues": true,
+    "idempotent_no_repeat": true,
+    "minimal_env_no_sentinel": true,
+    "native_all_four": true,
+    "native_meta_counterproof": true,
+    "new_fixture_env_guard": true,
+    "new_input_eligible": true,
+    "no_model_external_or_promotion": true,
+    "recipe_independent_witness_replay": true,
+    "reopen_feedback_state": true,
+    "rule_blocked": true,
+    "same_id_conflict": true,
+    "simple_native_rule": true,
+    "unique_positive_feedback": true,
+    "unknown_abstains": true
+  },
+  "complex": {
+    "cpu": 0.125,
+    "wall": 0.511833
+  },
+  "counts": {
+    "feedback": 2,
+    "tasks": 9
+  },
+  "full_receipt_sha256": "b671465a90c003085bc4e08a6c9ccb43bc043e17fcfe46283f5cbb8e2203b26d",
+  "prior_runs": {
+    "first_failed": "NumPy user-site excluded under -I; recipe insufficient negative examples; preserved as failure",
+    "previous_13_checks": "0051b3ba1b9088a3cf5f106382dc334fd5ec944a4768202b5e606e4fca555c0f",
+    "previous_16_checks": "0beb4eb15098792e71b5ac0d5f31e9ac70d9b2450565689f60fc695aa4092666"
+  },
+  "records": {
+    "blocked": {
+      "contributions": [
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.015625,
+          "dependencies": [],
+          "environment_sentinel_absent": true,
+          "formula": null,
+          "id": "rule",
+          "meta_metrics": null,
+          "native_verdict": "proibido",
+          "proof_sha": "b20d2f736f7ed6437a596edefc2b758ba3b1dac601f6b1a57ed23cc9551d566f",
+          "reason": null,
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "10e81124265f27a7bca2041596071526bb2da2a7",
+            "repo": "douglascorreacavasso/F-brica-de-Regras"
+          },
+          "specialist": "rule_check",
+          "status": "blocked",
+          "wall_seconds": 0.089389
+        }
+      ],
+      "elapsed_seconds": 0.089522,
+      "external_actions": false,
+      "invocations_this_call": 1,
+      "model_tokens": 0,
+      "promoted": false,
+      "receipt_sha": "f68453727b06478335bcab3f99acf221f8860c1de6e266fb3bde2fb3a9d6c963",
+      "state": "partial_or_abstain"
+    },
+    "complex_positive": {
+      "contributions": [
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.03125,
+          "dependencies": [],
+          "environment_sentinel_absent": true,
+          "formula": "(2.9999999999999911)*(1)+(2.4999999999999996)*(x)",
+          "id": "formula",
+          "meta_metrics": null,
+          "native_verdict": "validada_empiricamente",
+          "proof_sha": "bc0cbf4ebf834746a20abce595e16a588d622f8124859643e61e4ebb87e457b3",
+          "reason": null,
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "4f2e3ee768d7a4a01d87fa3456dcbf25fafff5f1",
+            "repo": "douglascorreacavasso/FABRICA_DE_FORMULAS"
+          },
+          "specialist": "numeric_formula",
+          "status": "candidate",
+          "wall_seconds": 0.152361
+        },
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.015625,
+          "dependencies": [],
+          "environment_sentinel_absent": true,
+          "formula": null,
+          "id": "rule",
+          "meta_metrics": null,
+          "native_verdict": "permitido",
+          "proof_sha": "268f30866f151d23be101705583d71ede4973e51b1eb879dd8420fdd95630e14",
+          "reason": null,
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "10e81124265f27a7bca2041596071526bb2da2a7",
+            "repo": "douglascorreacavasso/F-brica-de-Regras"
+          },
+          "specialist": "rule_check",
+          "status": "candidate",
+          "wall_seconds": 0.089141
+        },
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.03125,
+          "dependencies": [
+            "formula"
+          ],
+          "environment_sentinel_absent": true,
+          "formula": null,
+          "id": "meta",
+          "meta_metrics": {
+            "acerto": 1.0,
+            "intervalo": [
+              0.5,
+              17.5
+            ],
+            "mae": 1.2878587085651816e-14,
+            "n": 18
+          },
+          "native_verdict": "apta_para_revisao",
+          "proof_sha": "3a0e6f905ddb33f49644af4bce01b4dd6c6a376828b31ae0f405051a37a44f90",
+          "reason": null,
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "fc5356a3218ff0332cee093f4bd293fe22dd2200",
+            "repo": "douglascorreacavasso/Fabrica_Metacognicao"
+          },
+          "specialist": "meta_review",
+          "status": "candidate",
+          "wall_seconds": 0.162262
+        },
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.046875,
+          "dependencies": [
+            "rule"
+          ],
+          "environment_sentinel_absent": true,
+          "formula": null,
+          "id": "recipe",
+          "meta_metrics": null,
+          "native_verdict": "sequencia_observada_verificada",
+          "proof_sha": "55f56f7e13524a827075354908f6afd0f0b60919faf67575d42ed79dfb661656",
+          "reason": null,
+          "recipe_witness_count": 2,
+          "source": {
+            "commit": "5a3838d74e35a8dd98eb62bc5b928880de8f86e4",
+            "repo": "douglascorreacavasso/F-brica-de-Receitas"
+          },
+          "specialist": "procedure_review",
+          "status": "candidate",
+          "wall_seconds": 0.107212
+        }
+      ],
+      "elapsed_seconds": 0.511833,
+      "external_actions": false,
+      "invocations_this_call": 4,
+      "model_tokens": 0,
+      "promoted": false,
+      "receipt_sha": "aaa0fac82b33da0e2884e9b5e562c931a847ee0d73da6fc85a3a196b111ecb26",
+      "state": "candidate_review_only"
+    },
+    "counterproof": {
+      "contributions": [
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.03125,
+          "dependencies": [],
+          "environment_sentinel_absent": true,
+          "formula": "(2.9999999999999911)*(1)+(2.4999999999999996)*(x)",
+          "id": "formula",
+          "meta_metrics": null,
+          "native_verdict": "validada_empiricamente",
+          "proof_sha": "ca9ff282dd9172855cd11a4fefb2079afecaeb3ef2bacb75bb9d9021c2da68cd",
+          "reason": null,
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "4f2e3ee768d7a4a01d87fa3456dcbf25fafff5f1",
+            "repo": "douglascorreacavasso/FABRICA_DE_FORMULAS"
+          },
+          "specialist": "numeric_formula",
+          "status": "candidate",
+          "wall_seconds": 0.152052
+        },
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.03125,
+          "dependencies": [],
+          "environment_sentinel_absent": true,
+          "formula": null,
+          "id": "rule",
+          "meta_metrics": null,
+          "native_verdict": "permitido",
+          "proof_sha": "e113568a361c5e005445d2ad628037779ec2093164e0d65a4b0d5387b198c245",
+          "reason": null,
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "10e81124265f27a7bca2041596071526bb2da2a7",
+            "repo": "douglascorreacavasso/F-brica-de-Regras"
+          },
+          "specialist": "rule_check",
+          "status": "candidate",
+          "wall_seconds": 0.088626
+        },
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.0,
+          "dependencies": [
+            "formula"
+          ],
+          "environment_sentinel_absent": true,
+          "formula": null,
+          "id": "meta",
+          "meta_metrics": {
+            "acerto": 0.0,
+            "intervalo": [
+              0.5,
+              17.5
+            ],
+            "mae": 100.00000000000001,
+            "n": 18
+          },
+          "native_verdict": "nao_sei",
+          "proof_sha": "adf6b9360140479ff8c734e831e725611fb7147603c9b956e7d99a26d603eb35",
+          "reason": null,
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "fc5356a3218ff0332cee093f4bd293fe22dd2200",
+            "repo": "douglascorreacavasso/Fabrica_Metacognicao"
+          },
+          "specialist": "meta_review",
+          "status": "abstain",
+          "wall_seconds": 0.161182
+        },
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.03125,
+          "dependencies": [
+            "rule"
+          ],
+          "environment_sentinel_absent": true,
+          "formula": null,
+          "id": "recipe",
+          "meta_metrics": null,
+          "native_verdict": "sequencia_observada_verificada",
+          "proof_sha": "8398f11311d362a6917699b4cd82d5e99956c3c239ff70ef125c1790293a16e9",
+          "reason": null,
+          "recipe_witness_count": 2,
+          "source": {
+            "commit": "5a3838d74e35a8dd98eb62bc5b928880de8f86e4",
+            "repo": "douglascorreacavasso/F-brica-de-Receitas"
+          },
+          "specialist": "procedure_review",
+          "status": "candidate",
+          "wall_seconds": 0.109619
+        }
+      ],
+      "elapsed_seconds": 0.512369,
+      "external_actions": false,
+      "invocations_this_call": 4,
+      "model_tokens": 0,
+      "promoted": false,
+      "receipt_sha": "677112953f2c9a16a86f570e25a592afe92553ad0679c98dc89476e11616a71d",
+      "state": "partial_or_abstain"
+    },
+    "env_guard_new_formula": {
+      "contributions": [
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.015625,
+          "dependencies": [],
+          "environment_sentinel_absent": true,
+          "formula": "(7.9999999999999796)*(1)+(1.75)*(x)",
+          "id": "formula",
+          "meta_metrics": null,
+          "native_verdict": "validada_empiricamente",
+          "proof_sha": "05aeacfe4cfe0e37b295211d69464a82ca18b7f27ddf50a5bbc0a68d5534eb00",
+          "reason": null,
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "4f2e3ee768d7a4a01d87fa3456dcbf25fafff5f1",
+            "repo": "douglascorreacavasso/FABRICA_DE_FORMULAS"
+          },
+          "specialist": "numeric_formula",
+          "status": "candidate",
+          "wall_seconds": 0.15585
+        }
+      ],
+      "elapsed_seconds": 0.156107,
+      "external_actions": false,
+      "invocations_this_call": 1,
+      "model_tokens": 0,
+      "promoted": false,
+      "receipt_sha": "738d34a1fa7bbb2bf03a8e6b501b76c419b886652cea03368149b13a7b98743f",
+      "state": "candidate_review_only"
+    },
+    "failure_independent": {
+      "contributions": [
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.0,
+          "dependencies": [],
+          "environment_sentinel_absent": true,
+          "formula": null,
+          "id": "formula",
+          "meta_metrics": null,
+          "native_verdict": null,
+          "proof_sha": "cd792b7a9f289a591a4eb359d6cbf23f13930345efdc41891ce04e345b5dc769",
+          "reason": "ValueError",
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "4f2e3ee768d7a4a01d87fa3456dcbf25fafff5f1",
+            "repo": "douglascorreacavasso/FABRICA_DE_FORMULAS"
+          },
+          "specialist": "numeric_formula",
+          "status": "error",
+          "wall_seconds": 0.136585
+        },
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.03125,
+          "dependencies": [],
+          "environment_sentinel_absent": true,
+          "formula": null,
+          "id": "rule",
+          "meta_metrics": null,
+          "native_verdict": "permitido",
+          "proof_sha": "c19abe47c2e69ffa53d6bd235e546bd805cc24aee6884cfc551512c3a7543082",
+          "reason": null,
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "10e81124265f27a7bca2041596071526bb2da2a7",
+            "repo": "douglascorreacavasso/F-brica-de-Regras"
+          },
+          "specialist": "rule_check",
+          "status": "candidate",
+          "wall_seconds": 0.094573
+        },
+        {
+          "affinity_verified": null,
+          "cpu_seconds": 0,
+          "dependencies": [
+            "formula"
+          ],
+          "environment_sentinel_absent": null,
+          "formula": null,
+          "id": "meta",
+          "meta_metrics": null,
+          "native_verdict": null,
+          "proof_sha": "33703b010e470be59535cf14b3f8df0afb5f1c4156dd6006996dae3c9e6b62f6",
+          "reason": "dependency_not_candidate",
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "fc5356a3218ff0332cee093f4bd293fe22dd2200",
+            "repo": "douglascorreacavasso/Fabrica_Metacognicao"
+          },
+          "specialist": "meta_review",
+          "status": "skipped_dependency",
+          "wall_seconds": 0
+        }
+      ],
+      "elapsed_seconds": 0.231596,
+      "external_actions": false,
+      "invocations_this_call": 2,
+      "model_tokens": 0,
+      "promoted": false,
+      "receipt_sha": "2973721f2cb3b9e879a2fd7ae6db12ff1a29b6f2db628d87eb833de8cf7a5f67",
+      "state": "partial_or_abstain"
+    },
+    "fresh_input": {
+      "contributions": [
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.03125,
+          "dependencies": [],
+          "environment_sentinel_absent": true,
+          "formula": "(3.9999999999999969)*(1)+(3.7499999999999987)*(x)",
+          "id": "formula",
+          "meta_metrics": null,
+          "native_verdict": "validada_empiricamente",
+          "proof_sha": "626bba285dca8a15e6ba9ae3d5b3a2a9e17a36ed81fbc7246f22de1fd0ec5e40",
+          "reason": null,
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "4f2e3ee768d7a4a01d87fa3456dcbf25fafff5f1",
+            "repo": "douglascorreacavasso/FABRICA_DE_FORMULAS"
+          },
+          "specialist": "numeric_formula",
+          "status": "candidate",
+          "wall_seconds": 0.151282
+        }
+      ],
+      "elapsed_seconds": 0.151479,
+      "external_actions": false,
+      "invocations_this_call": 1,
+      "model_tokens": 0,
+      "promoted": false,
+      "receipt_sha": "3f3d9a58f6f229c148afb9d167469df5948d5e8e318761207c14f8d50c5a36f0",
+      "state": "candidate_review_only"
+    },
+    "idempotent": {
+      "contributions": [
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.03125,
+          "dependencies": [],
+          "environment_sentinel_absent": true,
+          "formula": "(2.9999999999999911)*(1)+(2.4999999999999996)*(x)",
+          "id": "formula",
+          "meta_metrics": null,
+          "native_verdict": "validada_empiricamente",
+          "proof_sha": "bc0cbf4ebf834746a20abce595e16a588d622f8124859643e61e4ebb87e457b3",
+          "reason": null,
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "4f2e3ee768d7a4a01d87fa3456dcbf25fafff5f1",
+            "repo": "douglascorreacavasso/FABRICA_DE_FORMULAS"
+          },
+          "specialist": "numeric_formula",
+          "status": "candidate",
+          "wall_seconds": 0.152361
+        },
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.015625,
+          "dependencies": [],
+          "environment_sentinel_absent": true,
+          "formula": null,
+          "id": "rule",
+          "meta_metrics": null,
+          "native_verdict": "permitido",
+          "proof_sha": "268f30866f151d23be101705583d71ede4973e51b1eb879dd8420fdd95630e14",
+          "reason": null,
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "10e81124265f27a7bca2041596071526bb2da2a7",
+            "repo": "douglascorreacavasso/F-brica-de-Regras"
+          },
+          "specialist": "rule_check",
+          "status": "candidate",
+          "wall_seconds": 0.089141
+        },
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.03125,
+          "dependencies": [
+            "formula"
+          ],
+          "environment_sentinel_absent": true,
+          "formula": null,
+          "id": "meta",
+          "meta_metrics": {
+            "acerto": 1.0,
+            "intervalo": [
+              0.5,
+              17.5
+            ],
+            "mae": 1.2878587085651816e-14,
+            "n": 18
+          },
+          "native_verdict": "apta_para_revisao",
+          "proof_sha": "3a0e6f905ddb33f49644af4bce01b4dd6c6a376828b31ae0f405051a37a44f90",
+          "reason": null,
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "fc5356a3218ff0332cee093f4bd293fe22dd2200",
+            "repo": "douglascorreacavasso/Fabrica_Metacognicao"
+          },
+          "specialist": "meta_review",
+          "status": "candidate",
+          "wall_seconds": 0.162262
+        },
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.046875,
+          "dependencies": [
+            "rule"
+          ],
+          "environment_sentinel_absent": true,
+          "formula": null,
+          "id": "recipe",
+          "meta_metrics": null,
+          "native_verdict": "sequencia_observada_verificada",
+          "proof_sha": "55f56f7e13524a827075354908f6afd0f0b60919faf67575d42ed79dfb661656",
+          "reason": null,
+          "recipe_witness_count": 2,
+          "source": {
+            "commit": "5a3838d74e35a8dd98eb62bc5b928880de8f86e4",
+            "repo": "douglascorreacavasso/F-brica-de-Receitas"
+          },
+          "specialist": "procedure_review",
+          "status": "candidate",
+          "wall_seconds": 0.107212
+        }
+      ],
+      "elapsed_seconds": 0.511833,
+      "external_actions": false,
+      "invocations_this_call": 0,
+      "model_tokens": 0,
+      "promoted": false,
+      "receipt_sha": "aaa0fac82b33da0e2884e9b5e562c931a847ee0d73da6fc85a3a196b111ecb26",
+      "state": "candidate_review_only"
+    },
+    "post_feedback_new_id": {
+      "contributions": [
+        {
+          "affinity_verified": null,
+          "cpu_seconds": 0,
+          "dependencies": [],
+          "environment_sentinel_absent": null,
+          "formula": null,
+          "id": "formula",
+          "meta_metrics": null,
+          "native_verdict": null,
+          "proof_sha": "3189e6281b2e9c56f38458e347aa835fd2ec6636fc40a0d79aea1c86a7e2a27c",
+          "reason": "prior_counterproof_same_input_requires_new_evidence",
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "4f2e3ee768d7a4a01d87fa3456dcbf25fafff5f1",
+            "repo": "douglascorreacavasso/FABRICA_DE_FORMULAS"
+          },
+          "specialist": "numeric_formula",
+          "status": "abstain",
+          "wall_seconds": 0
+        }
+      ],
+      "elapsed_seconds": 0.000161,
+      "external_actions": false,
+      "invocations_this_call": 0,
+      "model_tokens": 0,
+      "promoted": false,
+      "receipt_sha": "f4ccd195545166d1563c8b565b68570d95d89542b17ffcba9415e04f99266cf6",
+      "state": "partial_or_abstain"
+    },
+    "simple": {
+      "contributions": [
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.015625,
+          "dependencies": [],
+          "environment_sentinel_absent": true,
+          "formula": null,
+          "id": "rule",
+          "meta_metrics": null,
+          "native_verdict": "permitido",
+          "proof_sha": "4193aa862cf610940439aa58d2d4da3cbe2ecebcd6f105ff8d3c928f0c607fd3",
+          "reason": null,
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "10e81124265f27a7bca2041596071526bb2da2a7",
+            "repo": "douglascorreacavasso/F-brica-de-Regras"
+          },
+          "specialist": "rule_check",
+          "status": "candidate",
+          "wall_seconds": 0.097859
+        }
+      ],
+      "elapsed_seconds": 0.098021,
+      "external_actions": false,
+      "invocations_this_call": 1,
+      "model_tokens": 0,
+      "promoted": false,
+      "receipt_sha": "5ac51930e6795440ccd0980cd2a5f2e92eee4efb97e1984cbe3b5d70299c3ea0",
+      "state": "candidate_review_only"
+    },
+    "unknown": {
+      "contributions": [
+        {
+          "affinity_verified": true,
+          "cpu_seconds": 0.015625,
+          "dependencies": [],
+          "environment_sentinel_absent": true,
+          "formula": null,
+          "id": "rule",
+          "meta_metrics": null,
+          "native_verdict": "adiado",
+          "proof_sha": "d1aaf1c640c70e38b1b7e6eaec5e2c2e7f4eb2dc0c50baa4c09c722d3d7728f2",
+          "reason": null,
+          "recipe_witness_count": 0,
+          "source": {
+            "commit": "10e81124265f27a7bca2041596071526bb2da2a7",
+            "repo": "douglascorreacavasso/F-brica-de-Regras"
+          },
+          "specialist": "rule_check",
+          "status": "abstain",
+          "wall_seconds": 0.087494
+        }
+      ],
+      "elapsed_seconds": 0.087635,
+      "external_actions": false,
+      "invocations_this_call": 1,
+      "model_tokens": 0,
+      "promoted": false,
+      "receipt_sha": "f8a530ebd6def8c4f8c4dbe3393f67bcb2ed1ba9ec94c079d1ad5919b6f205aa",
+      "state": "partial_or_abstain"
+    }
+  },
+  "schema": "bim.cognitive.qa-summary/1",
+  "scope": "synthetic only, independent native factory proof and explicit counterproof guard, no neural training",
+  "simple": {
+    "cpu": 0.015625,
+    "wall": 0.098021
+  }
+}

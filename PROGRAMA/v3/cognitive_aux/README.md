@@ -1,0 +1,37 @@
+# BIM V3 — Auxiliar cognitivo candidato, inspirado nas mesas/regiões NERAEL
+**Auxiliar lateral, não integrado ao core R8/R9 e não promovido.** O nome literal "poços cognitivos" não foi comprovado: a vistoria focal de 697 arquivos técnicos em documentos e mapa Forja encontrou apenas usos da palavra poço em lista de lugares aquáticos. A documentação descreve mesa global, regiões de conhecimento, território funcional e recrutador, não evidência de funcionamento atual. Na localização canônica, oito partes tinham zero bytes; não houve restauração, leitura de registros ou execução de extensões de cérebro. O protótipo reaproveita o **desenho**, não importa cérebro, pesos ou dados NERAEL. Nenhuma alegação de consciência, treinamento neural ou raciocínio geral.
+ 
+## Contrato
+Entrada fechada bim.cognitive.task/1, origin synthetic_fixture, goal e task_id simbólicos, 1–4 steps DAG: id, kind, depends_on, payload. Tipos rule_check, numeric_formula, procedure_review, meta_review; único especialista por tipo. Ordenação topológica determinística, bloqueia ciclos, dependências ausentes, tipos fora da lista e origem não sintética. Meta exige dependência da fórmula realmente calculada, fonte pinada, unidade e contexto declarados. Falha/abstenção bloqueia dependentes mas independentes continuam. Sem votação como prova, sem modelo externo, sem eval de texto, shell, comandos de usuário, mídia, rede ou ações.
+ 
+Cada contribuição contém status candidate/blocked/abstain/error/skipped_dependency, especialista, escopo, dependências, commit fonte, hash da alegação, SHA-256 do recibo, resultado nativo, CPU/wall, afinidade e 0 tokens. Candidate é proposta para revisão, não permissão. Idempotência task_id+digest retorna recibo anterior sem invocação; conflito recusado. SQLite de QA isolado, application_id/schema marcados; reabre somente pasta QA própria, não banco BIM ou cérebro. Feedback surge apenas de contribuição Meta efetivamente ligada a uma fórmula, aceita revisão ou contraprova; hash verificado. Recusa duplicação/feedback não discriminante. Contraprova bloqueia reutilização idêntica em ID novo; dado diferente pode ser testado, não promovido. Sem ajuste de pesos. Memória contém apenas dados sintéticos deste QA. 
+ 
+## APIs nativas e origem verificável
+source-pins.json lista 22 arquivos Git e blobs exatos; os 22 são conferidos antes do uso. APIs selecionadas:
+- Regras, douglascorreacavasso/F-brica-de-Regras commit 10e81124265f27a7bca2041596071526bb2da2a7, MotorRegras.decidir + autorizar apenas na fixture artificial local, sem Banco produtivo. Unknown≠false; proteção de regras rejeitadas no motor usado, não integração com rejeições de produção.
+- Receitas, douglascorreacavasso/F-brica-de-Receitas commit 5a3838d74e35a8dd98eb62bc5b928880de8f86e4, aprendiz_review.review com schema receitas.aprendiz.observado/1, testemunhos exatos e sem ações.
+- Fórmulas, douglascorreacavasso/FABRICA_DE_FORMULAS commit 4f2e3ee768d7a4a01d87fa3456dcbf25fafff5f1, fabrica.engine.discover quick/advanced=false, 12–64 pontos artificiais distintos, split real treino/seleção/holdout, sem extrapolação universal.
+- Metacognição, douglascorreacavasso/Fabrica_Metacognicao commit fc5356a3218ff0332cee093f4bd293fe22dd2200, Metacognicao() em memória, preparar_candidato/importar_candidato/avaliar_candidato/rascunho_para_revisao, quarentena; biblioteca ativa preservada.
+ 
+Worker por subprocesso Python -I -B com grupo fixo, timeout20s e saída limitada; verifica só a afinidade do próprio processo (1 CPU, BLAS threads1), não interage com GPU. NumPy de instalação existente: se não estiver disponível no isolamento, usa apenas caminho conhecido do pacote NumPy no Windows, sem processar arquivos .pth; não instala dependências. Testado Windows Python 3.14/NumPy2.5.5; NumPy instalado não tem wheel hash pinado, apenas código-fonte das fábricas. Não é homologação de dependência/plataforma ou sandbox OS. Source-only: não distribuir cópias das 22 dependências aqui; prepare_vendor.py copia somente bytes verificados de quatro checkouts locais explicitamente dados, sem downloads nem execução, recusa vendor existente.
+ 
+## Reproduzir
+Em uma pasta QA nova contendo estes arquivos, com os quatro checkouts nas revisões indicadas e fontes no formato exato do blob Git (se CRLF convertido, materialize o blob exato sem modificar o checkout):
+```sh
+python -B prepare_vendor.py --rules CAMINHO_REGRAS --recipes CAMINHO_RECEITAS --formulas CAMINHO_FORMULAS --meta CAMINHO_META
+python -B test_port.py
+```
+Se vendor pinado já preparado, executar somente o teste. Não rodar em pasta de instalação nem raiz de dados produtivos. Teste cria qa-<id> próprio, sem overwrite. Ver qa-summary.json. 
+ 
+## Resultado e falhas preservadas
+Primeira tentativa: Regras nativas OK, Fórmulas falharam ModuleNotFoundError (NumPy instalado em user-site, omitido por -I), Receita absteve sem contraprovas suficientes, Meta corretamente pulou dependência. Correção: carregar exclusivamente pacote NumPy conhecido, sem .pth; fixture de Receitas passou a conter enumeração explícita de estados positivos/negativos com treino/validação disjuntos (não mudar mecanismo nem reutilizar holdout de fórmula). Segunda QA 13/13, 8 tasks/2 feedback; afinidade ainda não comprovada. Terceira QA 16/16, reabertura real de base própria preserva feedback, testemunhos reexecutados independentemente no sentido simbólico, afinidade própria verificada. Quarta QA final 18/18: ambiente mínimo e marcador sintético ausente em todos os workers, nova fórmula inédita y=1,75x+8 aprovada. O subprocesso não herda variáveis de credenciais/proxy/PYTHONPATH; somente SystemRoot/WINDIR/HOME/USERPROFILE/APPDATA se disponíveis, sinalizadores de threads, LANG e temporários próprios. Não afirma isolamento de rede pelo sistema operacional; o código chamado e teste não incluem operações externas. Hash completo QA final b671465a90c003085bc4e08a6c9ccb43bc043e17fcfe46283f5cbb8e2203b26d.
+- Simples: uma chamada Regras, 0,098021 s wall /0,015625 s CPU (contador Windows de resolução limitada), permitido apenas no cenário artificial. Error verdadeiro proibido, desconhecido adiado.
+- DAG: 4 chamadas reais, 0,511833 s wall /0,125 s CPU. Fórmula inferida ~2,5x+3, Meta 18/18 entradas novas, MAE≈1,3e-14; receita prepare→verify, dois testemunhos válidos; regra conferida.
+- Contraprova local Meta: 18 entradas no domínio com deslocamento +100, 0/18, MAE100, não sei. Feedback não promove; reenviar mesma fórmula com outro ID após reabrir QA gera abstenção, zero chamadas. Dado novo ~3,75x+4 usa uma chamada; não autenticado para produção. Falha input fórmula duplicado: erro, meta dependente pulado, regra independente computada.
+- Idempotência de tarefa e feedback, conflito e ciclo recusados; 9 tarefas únicas, 2 feedback, 0 modelo/tokens/ações externas/promoção. Hash de recibo agregado final registrado no relatório; nenhum banco, dados privados ou extensões NERAEL publicados.
+ 
+## Próximos gates
+Porta UI lateral exigirá opt-in, guardas/consentimento do gerente BIM existente, mensagens tipadas de usuários, auditoria do roteamento e entrega independente. Não é adaptação geral de natural language, não abre programas externos, não importa memória real, não é recuperação de canônico, não é homologação do instalador e não substitui os nove grafos BIM.
+
+
+prepare_vendor.py é utilitário de preparação de bytes com validação de pin; a preparação testada usou o conector GitHub para materializar exatamente os 22 blobs no QA (sem instalar), não executou este utilitário de cópia separadamente.

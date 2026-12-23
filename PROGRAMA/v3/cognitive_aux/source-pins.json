@@ -1,0 +1,178 @@
+[
+  {
+    "group": "rules",
+    "repo": "douglascorreacavasso/F-brica-de-Regras",
+    "commit": "10e81124265f27a7bca2041596071526bb2da2a7",
+    "path": "PROGRAMA/mre.py",
+    "relative": "rules/mre.py",
+    "blob": "3e10fa9b61efd6654b792085cbeb947ccc382eb0"
+  },
+  {
+    "group": "rules",
+    "repo": "douglascorreacavasso/F-brica-de-Regras",
+    "commit": "10e81124265f27a7bca2041596071526bb2da2a7",
+    "path": "PROGRAMA/auditoria_promocao.py",
+    "relative": "rules/auditoria_promocao.py",
+    "blob": "67f376311853e65eee070374360db1ea6e2d39cc"
+  },
+  {
+    "group": "recipes",
+    "repo": "douglascorreacavasso/F-brica-de-Receitas",
+    "commit": "5a3838d74e35a8dd98eb62bc5b928880de8f86e4",
+    "path": "src/aprendiz_review.py",
+    "relative": "recipes/aprendiz_review.py",
+    "blob": "76ab19e011b5d17ae5bd87ec8600caca81174543"
+  },
+  {
+    "group": "recipes",
+    "repo": "douglascorreacavasso/F-brica-de-Receitas",
+    "commit": "5a3838d74e35a8dd98eb62bc5b928880de8f86e4",
+    "path": "src/fabrica.py",
+    "relative": "recipes/fabrica.py",
+    "blob": "e89606399074161917cb4e71bf73d2c4e87ce1a4"
+  },
+  {
+    "group": "recipes",
+    "repo": "douglascorreacavasso/F-brica-de-Receitas",
+    "commit": "5a3838d74e35a8dd98eb62bc5b928880de8f86e4",
+    "path": "src/receitas_v32.py",
+    "relative": "recipes/receitas_v32.py",
+    "blob": "97f2a994cbfe3d5e65ddb0693595e75bc8673eb8"
+  },
+  {
+    "group": "recipes",
+    "repo": "douglascorreacavasso/F-brica-de-Receitas",
+    "commit": "5a3838d74e35a8dd98eb62bc5b928880de8f86e4",
+    "path": "src/receitas_v31.py",
+    "relative": "recipes/receitas_v31.py",
+    "blob": "82e860ed804c2548f43d6fcf02a8df4baf3341e4"
+  },
+  {
+    "group": "recipes",
+    "repo": "douglascorreacavasso/F-brica-de-Receitas",
+    "commit": "5a3838d74e35a8dd98eb62bc5b928880de8f86e4",
+    "path": "src/mrc.py",
+    "relative": "recipes/mrc.py",
+    "blob": "0991e3f6179175ed43287fb804ab0f6d31cfc601"
+  },
+  {
+    "group": "recipes",
+    "repo": "douglascorreacavasso/F-brica-de-Receitas",
+    "commit": "5a3838d74e35a8dd98eb62bc5b928880de8f86e4",
+    "path": "src/motriz_aprendiz/__init__.py",
+    "relative": "recipes/motriz_aprendiz/__init__.py",
+    "blob": "9ff61024dabb908348cdd97b23e5fe4a94e98357"
+  },
+  {
+    "group": "recipes",
+    "repo": "douglascorreacavasso/F-brica-de-Receitas",
+    "commit": "5a3838d74e35a8dd98eb62bc5b928880de8f86e4",
+    "path": "src/motriz_aprendiz/motor.py",
+    "relative": "recipes/motriz_aprendiz/motor.py",
+    "blob": "1cbaf6c2b34be46d959b3ac4082f4ed00d26dfeb"
+  },
+  {
+    "group": "recipes",
+    "repo": "douglascorreacavasso/F-brica-de-Receitas",
+    "commit": "5a3838d74e35a8dd98eb62bc5b928880de8f86e4",
+    "path": "src/motriz_aprendiz/p_base.py",
+    "relative": "recipes/motriz_aprendiz/p_base.py",
+    "blob": "6db8453fa454d625d036c9e806d459b0058498e5"
+  },
+  {
+    "group": "recipes",
+    "repo": "douglascorreacavasso/F-brica-de-Receitas",
+    "commit": "5a3838d74e35a8dd98eb62bc5b928880de8f86e4",
+    "path": "src/motriz_aprendiz/p_plano.py",
+    "relative": "recipes/motriz_aprendiz/p_plano.py",
+    "blob": "5f2ba53015fd9a3b3969fbcd00d9fa53d2157bb7"
+  },
+  {
+    "group": "recipes",
+    "repo": "douglascorreacavasso/F-brica-de-Receitas",
+    "commit": "5a3838d74e35a8dd98eb62bc5b928880de8f86e4",
+    "path": "src/motriz_aprendiz/p_ver.py",
+    "relative": "recipes/motriz_aprendiz/p_ver.py",
+    "blob": "0abac028c57387293a1004c03a9bd2556eda2023"
+  },
+  {
+    "group": "formulas",
+    "repo": "douglascorreacavasso/FABRICA_DE_FORMULAS",
+    "commit": "4f2e3ee768d7a4a01d87fa3456dcbf25fafff5f1",
+    "path": "fabrica/__init__.py",
+    "relative": "formulas/fabrica/__init__.py",
+    "blob": "563c0b69c1e797b434b2a4b5dc68784e28fe698f"
+  },
+  {
+    "group": "formulas",
+    "repo": "douglascorreacavasso/FABRICA_DE_FORMULAS",
+    "commit": "4f2e3ee768d7a4a01d87fa3456dcbf25fafff5f1",
+    "path": "fabrica/engine.py",
+    "relative": "formulas/fabrica/engine.py",
+    "blob": "2e489d39592aa8963d2493abc5d04e5d4c0c9892"
+  },
+  {
+    "group": "formulas",
+    "repo": "douglascorreacavasso/FABRICA_DE_FORMULAS",
+    "commit": "4f2e3ee768d7a4a01d87fa3456dcbf25fafff5f1",
+    "path": "fabrica/selection.py",
+    "relative": "formulas/fabrica/selection.py",
+    "blob": "da5f699028faf2a5b4339c19052f86b236535ccc"
+  },
+  {
+    "group": "formulas",
+    "repo": "douglascorreacavasso/FABRICA_DE_FORMULAS",
+    "commit": "4f2e3ee768d7a4a01d87fa3456dcbf25fafff5f1",
+    "path": "fabrica/esfinge.py",
+    "relative": "formulas/fabrica/esfinge.py",
+    "blob": "47b4aecf8a9daa9914edb05f9cd2479fd896fe4a"
+  },
+  {
+    "group": "meta",
+    "repo": "douglascorreacavasso/Fabrica_Metacognicao",
+    "commit": "fc5356a3218ff0332cee093f4bd293fe22dd2200",
+    "path": "app/meta.py",
+    "relative": "meta/meta.py",
+    "blob": "ecbc7a51278ace820087044cbdc4939e215c5d7b"
+  },
+  {
+    "group": "meta",
+    "repo": "douglascorreacavasso/Fabrica_Metacognicao",
+    "commit": "fc5356a3218ff0332cee093f4bd293fe22dd2200",
+    "path": "app/transferencia_formulas.py",
+    "relative": "meta/transferencia_formulas.py",
+    "blob": "3623e21bc19ef63173e2b9e2f225275ac8973633"
+  },
+  {
+    "group": "meta",
+    "repo": "douglascorreacavasso/Fabrica_Metacognicao",
+    "commit": "fc5356a3218ff0332cee093f4bd293fe22dd2200",
+    "path": "app/mfo.py",
+    "relative": "meta/mfo.py",
+    "blob": "092fb2fffff2f6fd07d584720335ac238dd0b156"
+  },
+  {
+    "group": "meta",
+    "repo": "douglascorreacavasso/Fabrica_Metacognicao",
+    "commit": "fc5356a3218ff0332cee093f4bd293fe22dd2200",
+    "path": "app/mre.py",
+    "relative": "meta/mre.py",
+    "blob": "53b275528304e97c2252ada307ad6ed1845ade86"
+  },
+  {
+    "group": "meta",
+    "repo": "douglascorreacavasso/Fabrica_Metacognicao",
+    "commit": "fc5356a3218ff0332cee093f4bd293fe22dd2200",
+    "path": "app/mrc.py",
+    "relative": "meta/mrc.py",
+    "blob": "59a1ee54c015f568a7ce7d97082c8ee00afe7520"
+  },
+  {
+    "group": "meta",
+    "repo": "douglascorreacavasso/Fabrica_Metacognicao",
+    "commit": "fc5356a3218ff0332cee093f4bd293fe22dd2200",
+    "path": "app/calibracao_seletiva.py",
+    "relative": "meta/calibracao_seletiva.py",
+    "blob": "e9183f3d2433714c41a7c58a4660dbdbc9277808"
+  }
+]
