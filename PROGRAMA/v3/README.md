@@ -58,3 +58,6 @@ R7 candidate: deterministic relation summaries over receipt-grounded cards and e
 
 
 R8 candidate: optional deterministic mini-executable pool (.pyz, not native exe), persisted build/run checkpoints, two bounded CPU slots, actual fixed artifact production and verification. See [MINI_EXECUTORS.md](MINI_EXECUTORS.md).
+
+
+R9 experimental: explicit review-derived retrieval index and two pre-registered novel paired model decisions; safe abstention improved in one pair, no grounded completeness gain, no weight training or production activation. See [EXPERIENCE_R9.md](EXPERIENCE_R9.md).
