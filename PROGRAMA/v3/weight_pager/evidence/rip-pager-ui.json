@@ -1,0 +1,39 @@
+{
+  "checks": [
+    "actual prior BIM R1 registry card",
+    "R2 recipe prepared through actual dossier",
+    "UI refuses without confirmation",
+    "wrong reference rejected",
+    "actual native job: contract only, no tensor pager",
+    "same BIM challenge card R2 updated without claiming complete",
+    "R1 receipt retained and one challenge registry entry",
+    "generated weight-pager-contract.json digest",
+    "generated weight_pager_gate.py digest",
+    "idempotent replay",
+    "legacy cards unchanged",
+    "no renderer network"
+  ],
+  "receipt": {
+    "schema": "rip.bim.weight-pager.contract.r2",
+    "job_id": "ccf0e1bc60d41223d59729e0",
+    "recipe_sha256": "aa5304549619c2e96ada10ae318faaaac8ebc8f01cc1a2a2e6d30827bb65fa8e",
+    "files": {
+      "weight-pager-contract.json": "11c7cd0c40e2b5b45c7d933b5d619769b80529bb867935b13d631d28eae2650a",
+      "weight_pager_gate.py": "b47394e40aaec4d6588e673553d1cea7008b2aedff6882f27d21fde3f7813337"
+    },
+    "logical_tests": 22,
+    "native_gate": true,
+    "backend_available": false,
+    "tensor_paging_proven": false,
+    "physical_ab_verified": false,
+    "original_recovered": false,
+    "model_inference_executed_by_this_job": false,
+    "scope": "Contract and refusal gates only; no model weight paging, no heavy run, no install",
+    "idempotent": false
+  },
+  "card": {
+    "id": "intake-bim-v3-r1",
+    "status": "rip-bim-pager-contract-verified",
+    "complete": false
+  }
+}

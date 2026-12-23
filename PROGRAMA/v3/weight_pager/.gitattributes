@@ -1,0 +1,4 @@
+weight-pager-contract.json -text
+weight_pager_gate.py -text
+rip_dev/weight-pager-recipe.json -text
+evidence/*.json -text

@@ -6,3 +6,5 @@
 #miniPanel{order:-1;background:#182633;border:1px solid #4b6c80;border-radius:18px;padding:16px;width:100%;box-shadow:0 8px 40px #0009}
 #miniPanel header{display:flex;align-items:center;gap:8px;justify-content:space-between}#miniPanel header b{margin-right:auto}#miniPanel p,#miniResult{font-size:.78rem;color:#b7c9d6;overflow-wrap:anywhere}
 #miniPanel button:not(#miniLauncher){border:1px solid #4b6c80;border-radius:8px;background:#2c465b;padding:8px;color:white;cursor:pointer}#miniForm{display:flex;gap:5px}#miniInput{min-width:0;flex:1;border-radius:9px;border:1px solid #4b6c80;background:#111c27;color:#fff;padding:9px}
+
+.weightBlocked{color:#ffb578!important;font-weight:700;display:block!important}.weight-pager-card p{line-height:1.55;display:block}

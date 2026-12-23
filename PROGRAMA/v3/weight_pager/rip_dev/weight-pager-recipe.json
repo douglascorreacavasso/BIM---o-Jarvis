@@ -1,0 +1,66 @@
+{
+  "schema": "bim.weight-pager.recipe.r2",
+  "project": "bim-v3-r1",
+  "target": "tensor-weight paging independent of graph",
+  "original_method_source": "not-recovered",
+  "model": {
+    "name": "gemma3:4b",
+    "digest": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "format": "ollama-gguf",
+    "size_bytes": 3338801804
+  },
+  "budget": {
+    "target_incremental_gpu_mib": 2048,
+    "min_ram_available_mib": 6144,
+    "min_vram_free_mib": 1536,
+    "max_gpu_util_before_pct": 15,
+    "telemetry_max_age_s": 5,
+    "cap_scope": "weights+KV+activation+workspace+staging model incremental GPU allocation",
+    "cpu_compute_fallback": false,
+    "preload_only_explicit": true
+  },
+  "research": {
+    "native_mmap": "load mapping, not tensor paging guarantee",
+    "native_lazy": "only specific marked tensor rows, not installed compatible proven",
+    "layer_stream": "external backend; dependencies/checkpoint compatibility absent",
+    "available_backend": false
+  },
+  "baseline": {
+    "status": "single-run measured requested use_mmap=true",
+    "context": 1024,
+    "batch": 32,
+    "num_thread": 2,
+    "num_predict": 24,
+    "seed": 42,
+    "temperature": 0,
+    "ram_min_mib": 7226.5859375,
+    "gpu_increment_peak_mib": 3621,
+    "wall_s": 9.459117399994284,
+    "ttft_s": 9.340245599974878,
+    "decode_tokens_s": 100.91241643190514,
+    "unloaded": true,
+    "gpu_full_residency_verified": false,
+    "mmap_false_run": false,
+    "weight_page_trace": false
+  },
+  "comparison": {
+    "minimum_trials_each": 3,
+    "prompt_ids": [
+      "neutral-1",
+      "neutral-2",
+      "neutral-3"
+    ],
+    "same_model_digest": true,
+    "same_quantization": true,
+    "same_tokenizer_digest": true,
+    "same_seed": true,
+    "same_context": true,
+    "exact_tokens": true,
+    "logit_max_abs_diff_max": 0.001,
+    "required_page_trace": true,
+    "restore_gpu_tolerance_mib": 256,
+    "max_p95_ttft_multiplier": 5,
+    "min_decode_tokens_s": 2,
+    "allow_synthetic_as_physical": false
+  }
+}

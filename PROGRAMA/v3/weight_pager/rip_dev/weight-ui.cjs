@@ -1,0 +1,30 @@
+'use strict';
+const {app,BrowserWindow,session}=require('electron'),fs=require('fs'),p=require('path'),assert=require('assert/strict'),crypto=require('crypto');
+const W=process.env.RIP_BIM_WORKSPACE,profile=p.join(W,'rip-profile-r5'),root=p.join(W,'project-fixture'),src=p.join(W,'rip','src');
+assert(fs.existsSync(p.join(profile,'userData','project-intake-v1.json')));for(const k of ['userData','appData','documents','downloads','temp','sessionData','logs'])app.setPath(k,p.join(profile,k));
+const checks=[],ck=(n,v)=>{assert(v,n);checks.push(n)},sha=x=>crypto.createHash('sha256').update(x).digest('hex'),ref=fs.readFileSync(p.join(root,'weight-pager-recipe.json'),'utf8'),ID='bim-v3-r1';
+const timer=setTimeout(()=>app.exit(1),80000);
+app.whenReady().then(async()=>{try{
+ const blocked=[];session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(d,cb)=>{blocked.push(d.url);cb({cancel:true})});
+ const win=new BrowserWindow({show:false,width:1440,height:1300,webPreferences:{preload:p.join(src,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false}});
+ require(p.join(src,'mesa-ipc.cjs'))(win);await win.loadFile(p.join(src,'interface','project-brief.html'));
+ const run=s=>win.webContents.executeJavaScript(s),call=(k,d)=>run('Oficina.call('+JSON.stringify(k)+','+JSON.stringify(d||{})+')'),wait=async(fn)=>{for(let i=0;i<240;i++){if(await run(fn))return;await new Promise(r=>setTimeout(r,50))}throw Error('UI timeout '+fn)};
+ const before=await call('casos7');ck('actual prior BIM R1 registry card',before.length===4&&before.at(-1).destino==='rip-bim-schema-verified');
+ await run('(async()=>{for(const [id,v] of Object.entries('+JSON.stringify({id:ID,objective:'Contrato de paginação de pesos de modelo - R2, motor não homologado',language:'Python 3.11+',targetFile:'Gate de compatibilidade de tensor pager (não executor)',criteria:'Backend compatível e A/B físico obrigatórios, 2GiB como meta medida',interface:'Desafio BIM existente R1'})+')){const x=document.getElementById(id);x.value=v;x.dispatchEvent(new Event("input",{bubbles:true}))};const d=new DataTransfer();d.items.add(new File(['+JSON.stringify(ref)+'],"weight-pager-recipe.txt",{type:"text/plain"}));const f=document.getElementById("attachments");f.files=d.files;f.dispatchEvent(new Event("change",{bubbles:true}));})()');
+ await wait('document.getElementById("list").textContent.includes("weight-pager-recipe.txt")');await run('document.getElementById("queue").click()');ck('R2 recipe prepared through actual dossier',await run('!document.getElementById("register-brief").disabled'));
+ await run('document.getElementById("pager-run").click()');ck('UI refuses without confirmation',await run('document.getElementById("pager-result").textContent.includes("confirme")'));
+ await assert.rejects(()=>call('bimWeightPager7',{id:ID,confirmed:true,recipe_sha256:'0'.repeat(64)}));checks.push('wrong reference rejected');
+ await run('document.getElementById("pager-confirm").click();document.getElementById("pager-run").scrollIntoView({block:"center"})');
+ fs.writeFileSync(p.join(W,'proof','rip-pager-before.png'),(await win.webContents.capturePage()).toPNG());
+ await run('document.getElementById("pager-run").click()');await wait('document.getElementById("pager-result").textContent.includes("recipe_sha256")');
+ const receipt=JSON.parse(await run('document.getElementById("pager-result").textContent'));
+ ck('actual native job: contract only, no tensor pager',receipt.native_gate&&receipt.logical_tests>=20&&!receipt.backend_available&&!receipt.tensor_paging_proven&&!receipt.physical_ab_verified&&!receipt.original_recovered);
+ const after=await call('casos7');ck('same BIM challenge card R2 updated without claiming complete',after.length===4&&after.at(-1).destino==='rip-bim-pager-contract-verified'&&!after.at(-1).completo);
+ const rows=JSON.parse(fs.readFileSync(p.join(app.getPath('userData'),'project-intake-v1.json'),'utf8'));
+ ck('R1 receipt retained and one challenge registry entry',rows.length===1&&rows[0].bim.job_id==='55767e259f7c67696a37d76c'&&rows[0].pager.job_id===receipt.job_id);
+ for(const [n,h] of Object.entries(receipt.files))ck('generated '+n+' digest',sha(fs.readFileSync(p.join(app.getPath('userData'),'bim-v3-r2-pager-contract',n)))===h);
+ await run('document.getElementById("pager-result").scrollIntoView({block:"end"})');await new Promise(r=>setTimeout(r,400));fs.writeFileSync(p.join(W,'proof','rip-pager-contract.png'),(await win.webContents.capturePage()).toPNG());
+ await run('document.getElementById("pager-run").click()');await wait('document.getElementById("pager-result").textContent.includes(\'"idempotent": true\')');ck('idempotent replay',JSON.parse(await run('document.getElementById("pager-result").textContent')).job_id===receipt.job_id);
+ ck('legacy cards unchanged',JSON.stringify(after.slice(0,3))===JSON.stringify(before.slice(0,3)));ck('no renderer network',blocked.length===0);
+ fs.writeFileSync(p.join(W,'proof','rip-pager-ui.json'),JSON.stringify({checks,receipt,card:{id:after.at(-1).id,status:after.at(-1).destino,complete:after.at(-1).completo}},null,2));clearTimeout(timer);app.exit(0)
+ }catch(e){console.error(e.stack);clearTimeout(timer);app.exit(1)}});

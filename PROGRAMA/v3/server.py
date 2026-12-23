@@ -11,11 +11,18 @@ class App:
             records=json.loads(pathlib.Path(catalog_path).read_text(encoding="utf8"))
             if not isinstance(records,list) or len(records)>2000:raise ValueError("Catálogo excede limite")
             for p in records:self.catalog.add(p["id"],p["name"],p["source"])
+    def weight_pager_status(self):
+        p=HERE/"weight_pager"/"weight-pager-contract.json"
+        source=HERE/"weight_pager"/"weight_pager_gate.py"
+        if not p.exists() or not source.exists():return {"status":"blocked-no-contract","tensor_paging_proven":False}
+        if sha(p.read_bytes())!="11c7cd0c40e2b5b45c7d933b5d619769b80529bb867935b13d631d28eae2650a" or sha(source.read_bytes())!="b47394e40aaec4d6588e673553d1cea7008b2aedff6882f27d21fde3f7813337":return {"status":"blocked-contract-integrity","tensor_paging_proven":False}
+        c=json.loads(p.read_text(encoding="utf8"))
+        return {"status":c["status"],"tensor_paging_proven":False,"original_recovered":False,"target_incremental_gpu_mib":c["budget"]["target_incremental_gpu_mib"],"baseline":c["baseline"],"execution_available":False}
     def get_state(self):
         try:models=self.broker.inventory()
         except (OSError,ValueError,Refused) as e:models=[];self.s.audit("inventory","inventory_error",{"type":type(e).__name__})
         programs=self.catalog.list()
-        return {"models":[{"name":m["name"],"size":m["size"]} for m in models],"programs":programs,"program_count":len(programs),"roles":MANIFEST["roles"],"resources":self.measure(),"controls":MANIFEST["controls"],"inference":self.inference,"adapter_status":{"triangle":"not-tested","new_api":"RIP schema candidate tested only","paging":"blocked-unvalidated","media":"blocked-unverified-weights"}}
+        return {"models":[{"name":m["name"],"size":m["size"]} for m in models],"programs":programs,"program_count":len(programs),"roles":MANIFEST["roles"],"resources":self.measure(),"controls":MANIFEST["controls"],"inference":self.inference,"weight_pager":self.weight_pager_status(),"adapter_status":{"triangle":"not-tested","new_api":"RIP schema candidate tested only","paging":"blocked-no-compatible-tensor-backend","media":"blocked-unverified-weights"}}
     def route(self,path,data):
         if not isinstance(data,dict):raise Refused("Contrato inválido")
         if path=="/api/compact" and data=={}:

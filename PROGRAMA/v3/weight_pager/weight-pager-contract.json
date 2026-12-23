@@ -1,0 +1,70 @@
+{
+  "baseline": {
+    "batch": 32,
+    "context": 1024,
+    "decode_tokens_s": 100.91241643190514,
+    "gpu_full_residency_verified": false,
+    "gpu_increment_peak_mib": 3621,
+    "mmap_false_run": false,
+    "num_predict": 24,
+    "num_thread": 2,
+    "ram_min_mib": 7226.5859375,
+    "seed": 42,
+    "status": "single-run measured requested use_mmap=true",
+    "temperature": 0,
+    "ttft_s": 9.340245599974878,
+    "unloaded": true,
+    "wall_s": 9.459117399994284,
+    "weight_page_trace": false
+  },
+  "budget": {
+    "cap_scope": "weights+KV+activation+workspace+staging model incremental GPU allocation",
+    "cpu_compute_fallback": false,
+    "max_gpu_util_before_pct": 15,
+    "min_ram_available_mib": 6144,
+    "min_vram_free_mib": 1536,
+    "preload_only_explicit": true,
+    "target_incremental_gpu_mib": 2048,
+    "telemetry_max_age_s": 5
+  },
+  "comparison": {
+    "allow_synthetic_as_physical": false,
+    "exact_tokens": true,
+    "logit_max_abs_diff_max": 0.001,
+    "max_p95_ttft_multiplier": 5,
+    "min_decode_tokens_s": 2,
+    "minimum_trials_each": 3,
+    "prompt_ids": [
+      "neutral-1",
+      "neutral-2",
+      "neutral-3"
+    ],
+    "required_page_trace": true,
+    "restore_gpu_tolerance_mib": 256,
+    "same_context": true,
+    "same_model_digest": true,
+    "same_quantization": true,
+    "same_seed": true,
+    "same_tokenizer_digest": true
+  },
+  "model": {
+    "digest": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "format": "ollama-gguf",
+    "name": "gemma3:4b",
+    "size_bytes": 3338801804
+  },
+  "normal_model_inference_baseline_only": true,
+  "original_implementation_recovered": false,
+  "original_method_source": "not-recovered",
+  "project": "bim-v3-r1",
+  "research": {
+    "available_backend": false,
+    "layer_stream": "external backend; dependencies/checkpoint compatibility absent",
+    "native_lazy": "only specific marked tensor rows, not installed compatible proven",
+    "native_mmap": "load mapping, not tensor paging guarantee"
+  },
+  "schema": "bim.weight-pager.contract.r2",
+  "status": "blocked-no-compatible-tensor-paging-backend",
+  "target": "tensor-weight paging independent of graph",
+  "tensor_paging_proven": false
+}

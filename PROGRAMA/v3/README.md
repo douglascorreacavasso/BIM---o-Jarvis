@@ -40,3 +40,5 @@ Reproduzir o RIP: preparar workspace descartável, fonte do RIP L7-02 R2 já val
 ## Limites e próximo passo
 
 R1 é **parcial**. Falta homologar inferência e devolução física de modelo, integração de catálogo e cada ferramenta, handoff especialista real, aprendizado/curadoria de grafos, compactação do prompt real, interface desktop flutuante, instalador, rollback de produção, áudio (bloqueado até decisão futura ORFEU) e revisões independentes. Nenhuma alteração ao cérebro do Nerael, Forja original, main BIM ou instalação existente. A promoção depende de testes reais e autorização.
+
+R2 disponível: [contrato tensorial bloqueado](weight_pager/README.md). O alvo é peso do modelo, não grafo; piloto de grafos não representa esta solicitação.
