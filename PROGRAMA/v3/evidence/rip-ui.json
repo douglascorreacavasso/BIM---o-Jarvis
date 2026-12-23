@@ -1,0 +1,40 @@
+{
+  "checks": [
+    "legacy cards preserved before",
+    "real dossier prepared",
+    "actual native registry new queued card",
+    "prior RIP finite controller cannot generate BIM (observed limitation)",
+    "new adapter refuses unconfirmed",
+    "UI requires confirmation",
+    "actual native job and generated artifacts",
+    "same BIM challenge card updated",
+    "durable registration once",
+    "generated manifest.json hash matches",
+    "generated migration.py hash matches",
+    "duplicate call preserved same job",
+    "legacy cards unchanged",
+    "no renderer network"
+  ],
+  "receipt": {
+    "schema": "rip.bim.v3-r1-proof",
+    "job_id": "55767e259f7c67696a37d76c",
+    "recipe_sha256": "051c4bc0c0dc4e7c35357bed0181047bd7558f82cbf10ccd05b7b282a3a5be97",
+    "files": {
+      "manifest.json": "5956686065256db70e0bee415dd23343a1ad3f4350c7c34a0851500560c80123",
+      "migration.py": "24a9b3788b4135cfb06dff627c31612f6a192e30302d23de972195764babdb0a"
+    },
+    "db_count": 11,
+    "native_gate": true,
+    "migration_idempotent": true,
+    "ledger_append_only": true,
+    "activated": false,
+    "scope": "Generated schema and manifest only; no installation or autonomous general program generation.",
+    "idempotent": false
+  },
+  "card": {
+    "id": "intake-bim-v3-r1",
+    "status": "rip-bim-schema-verified",
+    "complete": false
+  },
+  "scope": "isolated real RIP candidate profile, not installed profile"
+}

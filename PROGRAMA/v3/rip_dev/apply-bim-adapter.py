@@ -1,0 +1,14 @@
+import pathlib,os
+b=pathlib.Path(os.environ["RIP_BIM_WORKSPACE"])
+r=b/"rip"/"src"
+p=r/"mesa-ipc.cjs";s=p.read_text(encoding="utf8");anchor=" if(key==='finiteProgram7')";assert s.count(anchor)==1
+s=s.replace(anchor,"  if(key==='bimSchema7'){return require('./bim-schema-r1.cjs').run(app,require('./project-intake.cjs'),d)}\n"+anchor);p.write_text(s,encoding="utf8",newline="\n")
+p=r/"project-intake.cjs";s=p.read_text(encoding="utf8");anchor="return read(app).map(r=>{";assert s.count(anchor)==1
+s=s.replace(anchor,anchor+"""if(r.status==='rip-bim-schema-verified'){const f=pasta('intake-'+r.id,'Projeto BIM V3 candidato',r.root);return {id:'intake-'+r.id,tag:'Desafio BIM V3',nome:r.id,destino:r.status,resumo:r.objective,passos:[{titulo:'Dossiê registrado',estado:'ok',detalhe:r.provenance},{titulo:'New API e Fábricas',estado:'ok',detalhe:r.bim.job_id},{titulo:'Manifesto e 11 bancos gerados e verificados',estado:'ok',detalhe:r.bim.files['migration.py']},{titulo:'Aplicativo completo e homologação',estado:'pendente',detalhe:'R1 parcial; não instalado'}],feitos:3,completo:false,registrado:true,pastas:[f],final:f}}""")
+anchor="module.exports=";assert s.count(anchor)==1
+s=s.replace(anchor,"""function recordBim(app,id,result){const rows=read(app),idx=rows.findIndex(r=>r.id===id);if(idx<0||rows[idx].status!=='queued'||result?.schema!=='rip.bim.v3-r1-proof')throw Error('Recibo BIM inválido');rows[idx]={...rows[idx],status:'rip-bim-schema-verified',bim:result};const f=file(app),tmp=f+'.'+crypto.randomUUID()+'.tmp';fs.writeFileSync(tmp,JSON.stringify(rows,null,2),{flag:'wx'});try{fs.renameSync(tmp,f)}catch(e){fs.unlinkSync(tmp);throw e}return rows[idx]}\n"""+anchor)
+s=s.replace("recordAnalysis,recordProgram}","recordAnalysis,recordProgram,recordBim}");p.write_text(s,encoding="utf8",newline="\n")
+p=r/"interface"/"project-brief.js";s=p.read_text(encoding="utf8");anchor="function download(value,suffix)";assert s.count(anchor)==1
+s=s.replace(anchor,"""const bim=document.createElement('section');bim.className='card';bim.innerHTML='<h3>Desafio BIM V3 — R1 (candidato)</h3><p>Gerar manifesto e migrações SQLite por contrato fechado; sem voz, desktop, execução arbitrária ou instalação.</p><label><input type="checkbox" id="bim-confirm"> Confirmo somente a geração e verificação de schema local</label><button id="bim-run">Desenvolver R1 pelo RIP</button><pre role="status" id="bim-result">Aguardando dossiê.</pre>';host.append(bim);
+$('bim-run').onclick=async()=>{if(!queued||!globalThis.Oficina||!$('bim-confirm').checked){$('bim-result').textContent='Registre e confirme a geração R1 primeiro.';return}const b=$('bim-run');b.disabled=true;try{$('bim-result').textContent=JSON.stringify(await Oficina.call('bimSchema7',{id:queued.id,confirmed:true}),null,2)}catch(e){$('bim-result').textContent=e.message}finally{b.disabled=false}};
+"""+anchor);p.write_text(s,encoding="utf8",newline="\n")

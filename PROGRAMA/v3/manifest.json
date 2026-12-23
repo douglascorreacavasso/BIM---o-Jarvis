@@ -1,0 +1,107 @@
+{
+  "base_ui_sha256": "2e5faf2d80d66d3d21e60a660bc8899553ec017969beef6fc06fb56db144cdf3",
+  "budgets": {
+    "context_tokens": 2048,
+    "cpu_offload": false,
+    "cpu_threads": 2,
+    "daily_slot_max_mb": 6144,
+    "max_hops": 4,
+    "max_lease_seconds": 900,
+    "min_ram_mb": 6144,
+    "min_vram_reserve_mb": 1536,
+    "rare_slot_max_mb": 10240,
+    "telemetry_max_age_sec": 5
+  },
+  "controls": {
+    "camera": false,
+    "external_actions": "approval",
+    "keep_alive": 0,
+    "mic": false,
+    "production": "proposal_only",
+    "screen": false,
+    "startup": false,
+    "tts": false
+  },
+  "dbs": [
+    "global",
+    "core",
+    "g1",
+    "g2",
+    "g3",
+    "g4",
+    "g5",
+    "g6",
+    "g7",
+    "g8",
+    "g9"
+  ],
+  "default_model": "gemma3:4b",
+  "fallbacks": [
+    "phi3",
+    "llama3.1:8b"
+  ],
+  "id": "bim-v3-r1",
+  "python": "3.11+",
+  "roles": [
+    {
+      "db": "g1.sqlite",
+      "domain": "planner",
+      "id": "g1",
+      "policy": "standard"
+    },
+    {
+      "db": "g2.sqlite",
+      "domain": "skeptic",
+      "id": "g2",
+      "policy": "standard"
+    },
+    {
+      "db": "g3.sqlite",
+      "domain": "architecture",
+      "id": "g3",
+      "policy": "standard"
+    },
+    {
+      "db": "g4.sqlite",
+      "domain": "code",
+      "id": "g4",
+      "policy": "standard"
+    },
+    {
+      "db": "g5.sqlite",
+      "domain": "data",
+      "id": "g5",
+      "policy": "standard"
+    },
+    {
+      "db": "g6.sqlite",
+      "domain": "ui",
+      "id": "g6",
+      "policy": "standard"
+    },
+    {
+      "db": "g7.sqlite",
+      "domain": "validation",
+      "id": "g7",
+      "policy": "standard"
+    },
+    {
+      "db": "g8.sqlite",
+      "domain": "memory",
+      "id": "g8",
+      "policy": "standard"
+    },
+    {
+      "db": "g9.sqlite",
+      "domain": "life_planning",
+      "id": "g9",
+      "policy": "standard"
+    }
+  ],
+  "schema": "bim.v3.r1.recipe",
+  "slots": {
+    "default": "gemma3:4b",
+    "media": "blocked-unverified-image-weights-video-deferred",
+    "specialist": "explicit-installed-llama3.1:8b-or-qwen2.5"
+  }
+}

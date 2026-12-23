@@ -1,0 +1,38 @@
+'use strict';
+const {app,BrowserWindow,dialog,session}=require('electron'),fs=require('fs'),p=require('path'),assert=require('assert/strict'),crypto=require('crypto');
+const W=process.env.RIP_BIM_WORKSPACE,profile=p.join(W,process.env.RIP_BIM_PROFILE),root=p.join(W,'project-fixture'),src=p.join(W,'rip','src');
+assert(!fs.existsSync(profile));for(const k of ['userData','appData','documents','downloads','temp','sessionData','logs']){const d=p.join(profile,k);fs.mkdirSync(d,{recursive:true});app.setPath(k,d)}
+dialog.showOpenDialog=async()=>({canceled:false,filePaths:[root]});
+const checks=[],ck=(s,v)=>{assert(v,s);checks.push(s)},sha=x=>crypto.createHash('sha256').update(x).digest('hex');
+const C=require(p.join(src,'bim-schema-r1.cjs')),ref=fs.readFileSync(p.join(root,'recipe.json'),'utf8');
+const timer=setTimeout(()=>app.exit(1),90000);
+app.whenReady().then(async()=>{try{
+ let blocked=[];session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(d,cb)=>{blocked.push(d.url);cb({cancel:true})});
+ const win=new BrowserWindow({show:false,width:1440,height:1300,webPreferences:{preload:p.join(src,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false}});
+ require(p.join(src,'mesa-ipc.cjs'))(win);await win.loadFile(p.join(src,'interface','project-brief.html'));
+ const run=s=>win.webContents.executeJavaScript(s),call=(k,d)=>run('Oficina.call('+JSON.stringify(k)+','+JSON.stringify(d||{})+')');
+ const wait=async(fn)=>{for(let i=0;i<220;i++){if(await run(fn))return;await new Promise(r=>setTimeout(r,50))}throw Error('UI timeout '+fn)};
+ const legacy=await call('casos7');ck('legacy cards preserved before',legacy.length===3);
+ await run('(async()=>{for(const [id,v] of Object.entries('+JSON.stringify({id:C.ID,objective:C.OBJECTIVE,language:'Python 3.11+ e SQLite',targetFile:'BIM V3 - manifesto e migrações',criteria:'11 DBs, política padrão, voz desligada, sem instalação',interface:'Base orbital oficial do BIM; preservada'})+')){const x=document.getElementById(id);x.value=v;x.dispatchEvent(new Event("input",{bubbles:true}))};const d=new DataTransfer();d.items.add(new File(['+JSON.stringify(ref)+'],"bim-v3-recipe.txt",{type:"text/plain"}));const f=document.getElementById("attachments");f.files=d.files;f.dispatchEvent(new Event("change",{bubbles:true}));})()');
+ await wait('document.getElementById("list").textContent.includes("bim-v3-recipe.txt")');
+ await run('document.getElementById("queue").click()');ck('real dossier prepared',await run('!document.getElementById("register-brief").disabled'));
+ await run('document.getElementById("register-brief").click()');await wait('document.getElementById("analysis-result").textContent.includes("Projeto registrado na fila")');
+ const queue=await call('casos7');ck('actual native registry new queued card',queue.length===4&&queue.at(-1).destino==='queued');
+ await assert.rejects(()=>call('finiteProgram7',{id:C.ID,confirmed:true}));checks.push('prior RIP finite controller cannot generate BIM (observed limitation)');
+ await assert.rejects(()=>call('bimSchema7',{id:C.ID,confirmed:false}));checks.push('new adapter refuses unconfirmed');
+ await run('document.getElementById("bim-run").click()');ck('UI requires confirmation',await run('document.getElementById("bim-result").textContent.includes("confirme")'));
+ await run('document.getElementById("bim-confirm").click();document.getElementById("bim-run").scrollIntoView({block:"center"})');
+ fs.writeFileSync(p.join(W,'proof','rip-dossier.png'),(await win.webContents.capturePage()).toPNG());
+ await run('document.getElementById("bim-run").click()');await wait('document.getElementById("bim-result").textContent.includes("recipe_sha256")');
+ const receipt=JSON.parse(await run('document.getElementById("bim-result").textContent'));
+ ck('actual native job and generated artifacts',receipt.db_count===11&&receipt.native_gate===true&&receipt.migration_idempotent===true&&!receipt.activated);
+ const cards=await call('casos7');ck('same BIM challenge card updated',cards.length===4&&cards.at(-1).destino==='rip-bim-schema-verified'&&!cards.at(-1).completo);
+ const rows=JSON.parse(fs.readFileSync(p.join(app.getPath('userData'),'project-intake-v1.json'),'utf8'));ck('durable registration once',rows.length===1&&rows[0].bim.job_id===receipt.job_id);
+ for(const [n,h] of Object.entries(receipt.files))ck('generated '+n+' hash matches',sha(fs.readFileSync(p.join(app.getPath('userData'),'bim-v3-r1-generated',n)))===h);
+ await run('document.getElementById("bim-result").scrollIntoView({block:"end"})'); await new Promise(r=>setTimeout(r,500));
+ fs.writeFileSync(p.join(W,'proof','rip-generated.png'),(await win.webContents.capturePage()).toPNG());
+ await run('document.getElementById("bim-run").click()');await wait('document.getElementById("bim-result").textContent.includes(\'"idempotent": true\')');
+ ck('duplicate call preserved same job',JSON.parse(await run('document.getElementById("bim-result").textContent')).job_id===receipt.job_id);
+ ck('legacy cards unchanged',JSON.stringify((await call('casos7')).slice(0,3))===JSON.stringify(legacy));
+ ck('no renderer network',blocked.length===0);fs.writeFileSync(p.join(W,'proof','rip-ui.json'),JSON.stringify({checks,receipt,card:{id:cards.at(-1).id,status:cards.at(-1).destino,complete:cards.at(-1).completo},scope:'isolated real RIP candidate profile, not installed profile'},null,2));clearTimeout(timer);app.exit(0);
+ }catch(e){console.error(e.stack);clearTimeout(timer);app.exit(1)}});

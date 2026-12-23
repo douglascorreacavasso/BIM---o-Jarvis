@@ -1,0 +1,87 @@
+"""BIM V3 R1 isolated local UI, no startup registration or background capture."""
+import pathlib,sys,os,json,threading,argparse,uuid,re
+from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
+from urllib.parse import urlparse
+from runtime import Store,Governor,telemetry,Lease,Council,Context,Catalog,Ollama,Proposal,MANIFEST,Refused,canonical,sha,HERE
+SOURCE=HERE.parent/"conversa_orbital"
+class App:
+    def __init__(self,stage,catalog_path=None,inference=False,broker=None,measure=telemetry):
+        self.s=Store(stage);self.catalog=Catalog(self.s);self.lease=Lease(self.s);self.ctx=Context(self.s);self.proposal=Proposal(self.s);self.broker=broker or Ollama();self.measure=measure;self.inference=inference
+        if catalog_path:
+            records=json.loads(pathlib.Path(catalog_path).read_text(encoding="utf8"))
+            if not isinstance(records,list) or len(records)>2000:raise ValueError("Catálogo excede limite")
+            for p in records:self.catalog.add(p["id"],p["name"],p["source"])
+    def get_state(self):
+        try:models=self.broker.inventory()
+        except (OSError,ValueError,Refused) as e:models=[];self.s.audit("inventory","inventory_error",{"type":type(e).__name__})
+        programs=self.catalog.list()
+        return {"models":[{"name":m["name"],"size":m["size"]} for m in models],"programs":programs,"program_count":len(programs),"roles":MANIFEST["roles"],"resources":self.measure(),"controls":MANIFEST["controls"],"inference":self.inference,"adapter_status":{"triangle":"not-tested","new_api":"RIP schema candidate tested only","paging":"blocked-unvalidated","media":"blocked-unverified-weights"}}
+    def route(self,path,data):
+        if not isinstance(data,dict):raise Refused("Contrato inválido")
+        if path=="/api/compact" and data=={}:
+            return self.ctx.compact()
+        if path=="/api/lease":
+            a=data.get("action");fields=set(data)
+            if a=="prepare" and fields=={"action","model"}:
+                inventory={x["name"]:x for x in self.broker.inventory()}
+                model=data["model"];row=inventory.get(model)
+                if not row or type(row.get("size")) is not int:raise Refused("Modelo ou tamanho não confirmado")
+                fit=Governor().evaluate(self.measure(),(row["size"]+1048575)//1048576+1200)
+                if fit!="allowed":raise Refused(fit)
+                return self.lease.request(model,"analysis",120,inventory)
+            if a=="confirm" and fields=={"action","id","hash","confirmed"}:self.lease.confirm(data["id"],data["hash"],data["confirmed"]);return {"state":"active"}
+            if a=="return" and fields=={"action","id"}:self.lease.return_default(data["id"]);return {"state":"returned"}
+        if path=="/api/proposal":
+            a=data.get("action")
+            if a=="prepare" and set(data)=={"action"}:return self.proposal.propose()
+            if set(data)=={"action","id","hash","confirmed"} and a in ("apply","rollback"):
+                h=getattr(self.proposal,a)(data["id"],data["hash"],data["confirmed"]);return {"state":"applied" if a=="apply" else "restored","receipt_sha":h}
+        if path=="/api/text" and set(data)=={"text","model","lease_id","confirmed"}:
+            if not self.inference:raise Refused("Inferência física ainda não homologada neste candidato. Nenhum modelo carregado.")
+            if data["model"]!="gemma3:4b" and data["lease_id"] is None and data["model"] not in ("phi3","phi3:latest"):raise Refused("Modelo especialista requer ticket")
+            cid=uuid.uuid4().hex
+            result=self.broker.chat(data["model"],data["text"],self.measure,self.s,cid,confirmed=data["confirmed"],lease=self.lease,lease_id=data["lease_id"])
+            self.ctx.append(cid,data["text"],[],[],"local response verified")
+            return result
+        raise Refused("Rota ou campos não permitidos")
+    def web(self):
+        a=self
+        class H(BaseHTTPRequestHandler):
+            def log_message(self,*args):pass
+            def send(self,status,raw,typ):
+                self.send_response(status);self.send_header("Content-Type",typ);self.send_header("Content-Length",str(len(raw)));self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff");self.send_header("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");self.send_header("Permissions-Policy","camera=(), microphone=(), geolocation=(), display-capture=()");self.end_headers();self.wfile.write(raw)
+            def json(self,status,obj):self.send(status,canonical(obj).encode(),"application/json")
+            def do_GET(self):
+                p=urlparse(self.path).path
+                if p=="/api/state":
+                    try:return self.json(200,a.get_state())
+                    except Exception as e:return self.json(503,{"error":type(e).__name__})
+                if p=="/baseline":
+                    bytes_=(SOURCE/"index.html").read_bytes()
+                    # Exact installed source pin; disable legacy runtime scripts. Only the visual shader is allowed.
+                    baseline=bytes_.decode("utf8").replace('href="orbital.css?v=20261214-30"','href="/orbital.css"')
+                    baseline=re.sub(r'<script[^>]*src="[^"]*"[^>]*></script>','',baseline)
+                    baseline=baseline.replace("</body>",'<script src="/orbital_webgl.js"></script></body>')
+                    return self.send(200,baseline.encode(),"text/html; charset=utf-8")
+                files={"/":(HERE/"index.html","text/html"),"/v3.css":(HERE/"v3.css","text/css"),"/v3.js":(HERE/"v3.js","text/javascript"),"/orbital.css":(SOURCE/"orbital.css","text/css"),"/orbital_webgl.js":(SOURCE/"orbital_webgl.js","text/javascript")}
+                if p not in files:return self.json(404,{"error":"Rota inexistente"})
+                f,t=files[p];return self.send(200,f.read_bytes(),t+"; charset=utf-8")
+            def do_POST(self):
+                origin="http://127.0.0.1:"+str(self.server.server_port)
+                try:n=int(self.headers.get("Content-Length","0"))
+                except ValueError:n=0
+                if self.headers.get("Origin")!=origin or self.headers.get("X-BIM-UI")!="1" or self.headers.get("Content-Type")!="application/json" or not 1<=n<=8192:return self.json(403,{"error":"Origem ou contrato não permitido"})
+                try:return self.json(200,a.route(urlparse(self.path).path,json.loads(self.rfile.read(n))))
+                except (Refused,ValueError,KeyError,TypeError) as e:return self.json(409,{"error":str(e)})
+                except Exception as e:
+                    a.s.audit("route","controlled_error",{"type":type(e).__name__})
+                    return self.json(503,{"error":"Falha controlada: "+type(e).__name__})
+        self.http=ThreadingHTTPServer(("127.0.0.1",0),H);self.thread=threading.Thread(target=self.http.serve_forever,daemon=True);self.thread.start();return "http://127.0.0.1:"+str(self.http.server_port)
+    def close(self):self.http.shutdown();self.http.server_close();self.thread.join(3)
+if __name__=="__main__":
+    ap=argparse.ArgumentParser();ap.add_argument("--stage",required=True);ap.add_argument("--catalog");args=ap.parse_args()
+    p=pathlib.Path(args.stage).resolve()
+    if p.exists():raise SystemExit("Use novo stage descartável")
+    app=App(p,args.catalog);print(app.web(),flush=True)
+    try:input("Enter para encerrar: ")
+    finally:app.close()

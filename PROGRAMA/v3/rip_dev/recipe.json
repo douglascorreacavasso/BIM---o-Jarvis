@@ -1,0 +1,62 @@
+{
+  "schema": "bim.v3.r1.recipe",
+  "id": "bim-v3-r1",
+  "base_ui_sha256": "2e5faf2d80d66d3d21e60a660bc8899553ec017969beef6fc06fb56db144cdf3",
+  "python": "3.11+",
+  "default_model": "gemma3:4b",
+  "fallbacks": [
+    "phi3",
+    "llama3.1:8b"
+  ],
+  "roles": [
+    "planner",
+    "skeptic",
+    "architecture",
+    "code",
+    "data",
+    "ui",
+    "validation",
+    "memory",
+    "life_planning"
+  ],
+  "slots": {
+    "default": "gemma3:4b",
+    "specialist": "explicit-installed-llama3.1:8b-or-qwen2.5",
+    "media": "blocked-unverified-image-weights-video-deferred"
+  },
+  "controls": {
+    "startup": false,
+    "mic": false,
+    "tts": false,
+    "camera": false,
+    "screen": false,
+    "external_actions": "approval",
+    "production": "proposal_only",
+    "keep_alive": 0
+  },
+  "budgets": {
+    "cpu_threads": 2,
+    "min_ram_mb": 6144,
+    "min_vram_reserve_mb": 1536,
+    "daily_slot_max_mb": 6144,
+    "rare_slot_max_mb": 10240,
+    "context_tokens": 2048,
+    "max_hops": 4,
+    "max_lease_seconds": 900,
+    "telemetry_max_age_sec": 5,
+    "cpu_offload": false
+  },
+  "dbs": [
+    "global",
+    "core",
+    "g1",
+    "g2",
+    "g3",
+    "g4",
+    "g5",
+    "g6",
+    "g7",
+    "g8",
+    "g9"
+  ]
+}
