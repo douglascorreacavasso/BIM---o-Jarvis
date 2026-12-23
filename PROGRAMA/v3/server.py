@@ -5,8 +5,9 @@ from urllib.parse import urlparse
 from runtime import Store,Governor,telemetry,Lease,Council,Context,Catalog,Ollama,Proposal,MANIFEST,Refused,canonical,sha,HERE
 SOURCE=HERE.parent/"conversa_orbital"
 class App:
-    def __init__(self,stage,catalog_path=None,inference=False,broker=None,measure=telemetry,manager_native_path=None,resume_queue=False,discussion_enabled=False):
-        self.s=Store(stage);self.manager=None;self.queue=None;self.profile_lock=None;self.discussion=None
+    def __init__(self,stage,catalog_path=None,inference=False,broker=None,measure=telemetry,manager_native_path=None,resume_queue=False,discussion_enabled=False,mini_enabled=False,resume_mini=False):
+        if resume_queue and resume_mini:raise Refused("Only one work pool may resume at startup")
+        self.s=Store(stage);self.manager=None;self.queue=None;self.profile_lock=None;self.discussion=None;self.mini=None;self.work_control_lock=threading.RLock()
         if manager_native_path:
             from manager_hub import ManagerHub
             from live_queue import LiveQueue,ProfileLock
@@ -17,6 +18,9 @@ class App:
                 if discussion_enabled:
                     from discussion import Discussion
                     self.discussion=Discussion(self.manager)
+                if mini_enabled:
+                    from mini_pool import MiniPool
+                    self.mini=MiniPool(self.s,manager_native_path,measure,auto_resume=resume_mini)
             except Exception:
                 if self.manager:self.manager.close()
                 self.profile_lock.close()
@@ -37,9 +41,22 @@ class App:
         try:models=self.broker.inventory()
         except (OSError,ValueError,Refused) as e:models=[];self.s.audit("inventory","inventory_error",{"type":type(e).__name__})
         programs=self.catalog.list()
-        return {"models":[{"name":m["name"],"size":m["size"]} for m in models],"programs":programs,"program_count":len(programs),"manager_enabled":self.manager is not None,"discussion_enabled":self.discussion is not None,"roles":MANIFEST["roles"],"resources":self.measure(),"controls":MANIFEST["controls"],"inference":self.inference,"weight_pager":self.weight_pager_status(),"adapter_status":{"triangle":"not-tested","new_api":"RIP schema candidate tested only","paging":"blocked-no-compatible-tensor-backend","media":"blocked-unverified-weights"}}
+        return {"models":[{"name":m["name"],"size":m["size"]} for m in models],"programs":programs,"program_count":len(programs),"manager_enabled":self.manager is not None,"discussion_enabled":self.discussion is not None,"mini_enabled":self.mini is not None,"roles":MANIFEST["roles"],"resources":self.measure(),"controls":MANIFEST["controls"],"inference":self.inference,"weight_pager":self.weight_pager_status(),"adapter_status":{"triangle":"not-tested","new_api":"RIP schema candidate tested only","paging":"blocked-no-compatible-tensor-backend","media":"blocked-unverified-weights"}}
     def route(self,path,data):
         if not isinstance(data,dict):raise Refused("Contrato inválido")
+        if path=="/api/mini":
+            if self.mini is None:raise Refused("Mini workers disabled")
+            action=data.get("action")
+            if action=="add" and set(data)=={"action","items","confirmed"}:return self.mini.add(data["items"],data["confirmed"])
+            if action in ("start","pause","resume") and set(data)=={"action","confirmed"}:
+                with self.work_control_lock:
+                    if action in ("start","resume") and self.queue:
+                        q=self.queue.status()
+                        if q["mode"]=="running" or any(x["state"]=="running" for x in q["items"]):raise Refused("QA queue active; mini pool waits")
+                    return self.mini.control(action,data["confirmed"])
+            if action=="cancel" and set(data)=={"action","confirmed","id"}:return self.mini.control(action,data["confirmed"],data["id"])
+            if action=="reprioritize" and set(data)=={"action","confirmed","id","priority"}:return self.mini.control(action,data["confirmed"],data["id"],data["priority"])
+            raise Refused("Mini operation forbidden")
         if path=="/api/discussion/review":
             if self.discussion is None or set(data)!={"turn_id","verdict","note","reviewer","confirmed"}:raise Refused("Discussion review disabled or invalid")
             return self.discussion.review(data["turn_id"],data["verdict"],data["note"],data["reviewer"],data["confirmed"])
@@ -56,7 +73,12 @@ class App:
             if self.queue is None:raise Refused("Queue disabled")
             action=data.get("action")
             if action=="add" and set(data)=={"action","items","confirmed"}:return self.queue.add(data["items"],data["confirmed"])
-            if action in ("start","pause","resume") and set(data)=={"action","confirmed"}:return self.queue.control(action,data["confirmed"])
+            if action in ("start","pause","resume") and set(data)=={"action","confirmed"}:
+                with self.work_control_lock:
+                    if action in ("start","resume") and self.mini:
+                        q=self.mini.status()
+                        if q["mode"]=="running" or any(x["state"] in ("building","running") for x in q["items"]):raise Refused("Mini pool active; QA queue waits")
+                    return self.queue.control(action,data["confirmed"])
             if action=="cancel" and set(data)=={"action","confirmed","id"}:return self.queue.control(action,data["confirmed"],data["id"])
             if action=="reprioritize" and set(data)=={"action","confirmed","id","priority"}:return self.queue.control(action,data["confirmed"],data["id"],data["priority"])
             raise Refused("Queue operation forbidden")
@@ -76,6 +98,9 @@ class App:
         if path=="/api/manager/ingest":
             if self.manager is None:raise Refused("Gerência de eventos desabilitada")
             if self.queue and self.queue.status()["mode"]=="running":raise Refused("Live queue active; add authorized item instead")
+            if self.mini:
+                q=self.mini.status()
+                if q["mode"]=="running" or any(x["state"] in ("building","running") for x in q["items"]):raise Refused("Mini pool active; wait until boundary")
             return self.manager.ingest_body(data)
         if path=="/api/compact" and data=={}:
             return self.ctx.compact()
@@ -112,6 +137,9 @@ class App:
             def json(self,status,obj):self.send(status,canonical(obj).encode(),"application/json")
             def do_GET(self):
                 p=urlparse(self.path).path
+                if p=="/api/mini":
+                    if a.mini is None:return self.json(403,{"error":"Mini workers disabled"})
+                    return self.json(200,a.mini.status())
                 if p=="/api/discussion":
                     if a.discussion is None:return self.json(403,{"error":"Discussion disabled"})
                     return self.json(200,a.discussion.history())
@@ -138,7 +166,7 @@ class App:
                 origin="http://127.0.0.1:"+str(self.server.server_port)
                 try:n=int(self.headers.get("Content-Length","0"))
                 except ValueError:n=0
-                if self.headers.get("Origin")!=origin or self.headers.get("X-BIM-UI")!="1" or self.headers.get("Content-Type")!="application/json" or not 1<=n<=(800000 if self.path=="/api/discussion/facts" else 2900000 if self.path=="/api/manager/queue" else 400000 if self.path=="/api/manager/ingest" else 48000 if self.path=="/api/manager/qa" else 8192):return self.json(403,{"error":"Origem ou contrato não permitido"})
+                if self.headers.get("Origin")!=origin or self.headers.get("X-BIM-UI")!="1" or self.headers.get("Content-Type")!="application/json" or not 1<=n<=(1400000 if self.path=="/api/mini" else 800000 if self.path=="/api/discussion/facts" else 2900000 if self.path=="/api/manager/queue" else 400000 if self.path=="/api/manager/ingest" else 48000 if self.path=="/api/manager/qa" else 8192):return self.json(403,{"error":"Origem ou contrato não permitido"})
                 try:return self.json(200,a.route(urlparse(self.path).path,json.loads(self.rfile.read(n))))
                 except (Refused,ValueError,KeyError,TypeError) as e:return self.json(409,{"error":str(e)})
                 except Exception as e:
@@ -147,14 +175,15 @@ class App:
         self.http=ThreadingHTTPServer(("127.0.0.1",0),H);self.thread=threading.Thread(target=self.http.serve_forever,daemon=True);self.thread.start();return "http://127.0.0.1:"+str(self.http.server_port)
     def close(self):
         self.http.shutdown();self.http.server_close();self.thread.join(3)
+        if self.mini:self.mini.close()
         if self.queue:self.queue.close()
         if self.manager:self.manager.close()
         if self.profile_lock:self.profile_lock.close()
 if __name__=="__main__":
-    ap=argparse.ArgumentParser();ap.add_argument("--stage",required=True);ap.add_argument("--catalog");ap.add_argument("--manager-native");ap.add_argument("--resume-manager",action="store_true");ap.add_argument("--resume-queue",action="store_true");ap.add_argument("--discussion",action="store_true");args=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument("--stage",required=True);ap.add_argument("--catalog");ap.add_argument("--manager-native");ap.add_argument("--resume-manager",action="store_true");ap.add_argument("--resume-queue",action="store_true");ap.add_argument("--discussion",action="store_true");ap.add_argument("--mini-workers",action="store_true");ap.add_argument("--resume-mini",action="store_true");args=ap.parse_args()
     p=pathlib.Path(args.stage).resolve()
     if p.exists() and not (args.resume_manager and args.manager_native and (p/"manager-hub-meta.json").is_file()):raise SystemExit("Use stage novo ou --resume-manager explícito em stage candidato marcado")
     if args.resume_manager and not p.exists():raise SystemExit("Stage de recuperação não encontrado")
-    app=App(p,args.catalog,manager_native_path=args.manager_native,resume_queue=args.resume_queue,discussion_enabled=args.discussion);print(app.web(),flush=True)
+    app=App(p,args.catalog,manager_native_path=args.manager_native,resume_queue=args.resume_queue,discussion_enabled=args.discussion,mini_enabled=args.mini_workers,resume_mini=args.resume_mini);print(app.web(),flush=True)
     try:input("Enter para encerrar: ")
     finally:app.close()

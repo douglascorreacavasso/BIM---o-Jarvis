@@ -55,3 +55,6 @@ R6 candidate: opt-in local receipt-grounded discussion separate from R5 queue; s
 
 
 R7 candidate: deterministic relation summaries over receipt-grounded cards and explicit abstention; manual no-model preview verified. Real-model plan generation not homologated. See [RELATIONS.md](RELATIONS.md).
+
+
+R8 candidate: optional deterministic mini-executable pool (.pyz, not native exe), persisted build/run checkpoints, two bounded CPU slots, actual fixed artifact production and verification. See [MINI_EXECUTORS.md](MINI_EXECUTORS.md).
