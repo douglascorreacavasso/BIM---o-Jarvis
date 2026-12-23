@@ -1,0 +1,43 @@
+{
+  "scope": "synthetic deterministic fixture only, no desktop queue or network",
+  "baseline": {
+    "tasks": 64,
+    "attempts": 320,
+    "query_calls": 320,
+    "completion_events": 320
+  },
+  "candidate": {
+    "tasks": 64,
+    "attempts": 320,
+    "query_calls": 64,
+    "new_completions": 64,
+    "replays": 256
+  },
+  "negative_and_concurrent_checks": {
+    "tampered_checkpoint": true,
+    "tampered_receipt_even_rehashed_checkpoint": true,
+    "external_digest_mismatch": true,
+    "dependency_ok": true,
+    "dependency_missing": true,
+    "dependency_divergent": true,
+    "hash_conflict": true,
+    "no_calls_on_refusals": true,
+    "bad_model": true,
+    "bad_prompt": true,
+    "failure_before": true,
+    "query_count_before": true,
+    "failure_replay_before": true,
+    "failure_query": true,
+    "query_count_query": true,
+    "failure_replay_query": true,
+    "lost_commit": true,
+    "uncertain_recovery": true,
+    "concurrent_abstain": true,
+    "concurrent_one_complete": true,
+    "concurrent_post_replay": true
+  },
+  "native_pure_regressions": 4,
+  "check_count": 21,
+  "concurrent_callers": 17,
+  "concurrent_queries": 1
+}
