@@ -5,8 +5,12 @@ from urllib.parse import urlparse
 from runtime import Store,Governor,telemetry,Lease,Council,Context,Catalog,Ollama,Proposal,MANIFEST,Refused,canonical,sha,HERE
 SOURCE=HERE.parent/"conversa_orbital"
 class App:
-    def __init__(self,stage,catalog_path=None,inference=False,broker=None,measure=telemetry):
-        self.s=Store(stage);self.catalog=Catalog(self.s);self.lease=Lease(self.s);self.ctx=Context(self.s);self.proposal=Proposal(self.s);self.broker=broker or Ollama();self.measure=measure;self.inference=inference
+    def __init__(self,stage,catalog_path=None,inference=False,broker=None,measure=telemetry,manager_native_path=None):
+        self.s=Store(stage);self.manager=None
+        if manager_native_path:
+            from manager_hub import ManagerHub
+            self.manager=ManagerHub(self.s,manager_native_path)
+        self.catalog=Catalog(self.s);self.lease=Lease(self.s);self.ctx=Context(self.s);self.proposal=Proposal(self.s);self.broker=broker or Ollama();self.measure=measure;self.inference=inference
         if catalog_path:
             records=json.loads(pathlib.Path(catalog_path).read_text(encoding="utf8"))
             if not isinstance(records,list) or len(records)>2000:raise ValueError("Catálogo excede limite")
@@ -22,9 +26,12 @@ class App:
         try:models=self.broker.inventory()
         except (OSError,ValueError,Refused) as e:models=[];self.s.audit("inventory","inventory_error",{"type":type(e).__name__})
         programs=self.catalog.list()
-        return {"models":[{"name":m["name"],"size":m["size"]} for m in models],"programs":programs,"program_count":len(programs),"roles":MANIFEST["roles"],"resources":self.measure(),"controls":MANIFEST["controls"],"inference":self.inference,"weight_pager":self.weight_pager_status(),"adapter_status":{"triangle":"not-tested","new_api":"RIP schema candidate tested only","paging":"blocked-no-compatible-tensor-backend","media":"blocked-unverified-weights"}}
+        return {"models":[{"name":m["name"],"size":m["size"]} for m in models],"programs":programs,"program_count":len(programs),"manager_enabled":self.manager is not None,"roles":MANIFEST["roles"],"resources":self.measure(),"controls":MANIFEST["controls"],"inference":self.inference,"weight_pager":self.weight_pager_status(),"adapter_status":{"triangle":"not-tested","new_api":"RIP schema candidate tested only","paging":"blocked-no-compatible-tensor-backend","media":"blocked-unverified-weights"}}
     def route(self,path,data):
         if not isinstance(data,dict):raise Refused("Contrato inválido")
+        if path=="/api/manager/ingest":
+            if self.manager is None:raise Refused("Gerência de eventos desabilitada")
+            return self.manager.ingest_body(data)
         if path=="/api/compact" and data=={}:
             return self.ctx.compact()
         if path=="/api/lease":
@@ -60,6 +67,9 @@ class App:
             def json(self,status,obj):self.send(status,canonical(obj).encode(),"application/json")
             def do_GET(self):
                 p=urlparse(self.path).path
+                if p=="/api/manager/status":
+                    if a.manager is None:return self.json(403,{"error":"Gerência desabilitada"})
+                    return self.json(200,a.manager.status())
                 if p=="/api/state":
                     try:return self.json(200,a.get_state())
                     except Exception as e:return self.json(503,{"error":type(e).__name__})
@@ -77,18 +87,21 @@ class App:
                 origin="http://127.0.0.1:"+str(self.server.server_port)
                 try:n=int(self.headers.get("Content-Length","0"))
                 except ValueError:n=0
-                if self.headers.get("Origin")!=origin or self.headers.get("X-BIM-UI")!="1" or self.headers.get("Content-Type")!="application/json" or not 1<=n<=8192:return self.json(403,{"error":"Origem ou contrato não permitido"})
+                if self.headers.get("Origin")!=origin or self.headers.get("X-BIM-UI")!="1" or self.headers.get("Content-Type")!="application/json" or not 1<=n<=(400000 if self.path=="/api/manager/ingest" else 8192):return self.json(403,{"error":"Origem ou contrato não permitido"})
                 try:return self.json(200,a.route(urlparse(self.path).path,json.loads(self.rfile.read(n))))
                 except (Refused,ValueError,KeyError,TypeError) as e:return self.json(409,{"error":str(e)})
                 except Exception as e:
                     a.s.audit("route","controlled_error",{"type":type(e).__name__})
                     return self.json(503,{"error":"Falha controlada: "+type(e).__name__})
         self.http=ThreadingHTTPServer(("127.0.0.1",0),H);self.thread=threading.Thread(target=self.http.serve_forever,daemon=True);self.thread.start();return "http://127.0.0.1:"+str(self.http.server_port)
-    def close(self):self.http.shutdown();self.http.server_close();self.thread.join(3)
+    def close(self):
+        self.http.shutdown();self.http.server_close();self.thread.join(3)
+        if self.manager:self.manager.close()
 if __name__=="__main__":
-    ap=argparse.ArgumentParser();ap.add_argument("--stage",required=True);ap.add_argument("--catalog");args=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument("--stage",required=True);ap.add_argument("--catalog");ap.add_argument("--manager-native");ap.add_argument("--resume-manager",action="store_true");args=ap.parse_args()
     p=pathlib.Path(args.stage).resolve()
-    if p.exists():raise SystemExit("Use novo stage descartável")
-    app=App(p,args.catalog);print(app.web(),flush=True)
+    if p.exists() and not (args.resume_manager and args.manager_native and (p/"manager-hub-meta.json").is_file()):raise SystemExit("Use stage novo ou --resume-manager explícito em stage candidato marcado")
+    if args.resume_manager and not p.exists():raise SystemExit("Stage de recuperação não encontrado")
+    app=App(p,args.catalog,manager_native_path=args.manager_native);print(app.web(),flush=True)
     try:input("Enter para encerrar: ")
     finally:app.close()
