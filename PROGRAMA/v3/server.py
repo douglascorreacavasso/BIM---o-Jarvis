@@ -46,9 +46,12 @@ class App:
         if path=="/api/discussion/facts":
             if self.discussion is None or set(data)!={"attachments","confirmed"}:raise Refused("Discussion attachment disabled or invalid")
             return self.discussion.attach(data["attachments"],data["confirmed"])
+        if path=="/api/discussion/preview":
+            if self.discussion is None or set(data)!={"text","event_ids","fact_ids","plan","confirmed"}:raise Refused("Discussion preview disabled or invalid")
+            return self.discussion.preview_relations(data["text"],data["event_ids"],data["fact_ids"],data["plan"],data["confirmed"])
         if path=="/api/discussion":
-            if self.discussion is None or set(data)!={"text","event_ids","fact_ids","confirmed"}:raise Refused("Discussion disabled or contract invalid")
-            return self.discussion.answer(data["text"],data["event_ids"],data["fact_ids"],data["confirmed"])
+            if self.discussion is None or set(data) not in ({"text","event_ids","fact_ids","confirmed"},{"text","event_ids","fact_ids","confirmed","mode"}):raise Refused("Discussion disabled or contract invalid")
+            return self.discussion.answer(data["text"],data["event_ids"],data["fact_ids"],data["confirmed"],data.get("mode","relations"))
         if path=="/api/manager/queue":
             if self.queue is None:raise Refused("Queue disabled")
             action=data.get("action")

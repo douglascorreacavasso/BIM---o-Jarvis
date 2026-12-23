@@ -52,3 +52,6 @@ R5 candidate: optional finite live queue; one start, authorized public/sanitized
 
 
 R6 candidate: opt-in local receipt-grounded discussion separate from R5 queue; structured numerical fact gate and human review, raw reply preserved and general conversation not homologated. See [DISCUSSION.md](DISCUSSION.md).
+
+
+R7 candidate: deterministic relation summaries over receipt-grounded cards and explicit abstention; manual no-model preview verified. Real-model plan generation not homologated. See [RELATIONS.md](RELATIONS.md).

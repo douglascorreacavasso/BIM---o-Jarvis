@@ -3,6 +3,7 @@ import contextlib,json,time,threading,uuid,subprocess,pathlib,os
 from runtime import Ollama,Governor,Refused,canonical,sha,Context
 from manager_hub import ID,require
 from discussion_facts import cards_from_bundle,validate_answer,FORMAT
+from discussion_relations import verify_plan,FORMAT as RELATION_FORMAT
 import base64
 MODEL="gemma3:4b"
 def gpu_read():
@@ -38,9 +39,9 @@ class Discussion:
         cards=[]
         with self.s.db() as d:
             for eid in ids:
-                r=d.execute("SELECT cards FROM discussion_cards WHERE event_id=?",(eid,)).fetchone()
+                r=d.execute("SELECT cards,proof_sha FROM discussion_cards WHERE event_id=?",(eid,)).fetchone()
                 require(r,"Anexe mapa tipado do recibo antes do debate factual")
-                cards.extend(json.loads(r[0]))
+                cards.extend([{**c,"event_id":eid,"proof_sha":r[1]} for c in json.loads(r[0])])
         require(type(selected) is list and 1<=len(selected)<=6 and len(set(selected))==len(selected),"Selecione 1-6 fatos tipados")
         index={c["id"]:c for c in cards}
         require(len(index)==len(cards) and all(x in index for x in selected),"Fato ausente nos recibos selecionados")
@@ -72,8 +73,17 @@ class Discussion:
         with self.s.db() as d:available=[{"event_id":x[0],"cards":json.loads(x[1])} for x in d.execute("SELECT event_id,cards FROM discussion_cards")]
         with self.s.db() as d:reviews=[{"id":x[0],"turn_id":x[1],"created":x[2],"verdict":x[3],"note":x[4],"reviewer_reported":x[5]} for x in d.execute("SELECT * FROM discussion_reviews ORDER BY created")]
         return {"reviews":reviews,"available_cards":available,"turns":[{"id":r[0],"created":r[1],"question":r[2],"references":json.loads(r[3]),"response":r[4],"metrics":json.loads(r[5]),"state":r[6]} for r in reversed(rows)],"attempts_this_session":self.attempts,"task_actions_available":False,"scope":"local textual discussion"}
-    def answer(self,question,ids,selected,confirmed):
-        require(confirmed is True and isinstance(question,str) and 1<=len(question)<=600,"Confirme texto local de debate e recibos")
+    def preview_relations(self,question,ids,selected,plan,confirmed):
+        require(confirmed is True and isinstance(question,str) and 1<=len(question)<=600,"Confirme preview local de relacoes")
+        require(type(plan) is dict,"Plano deve ser JSON")
+        refs=self.references(ids);cards=self.selected_cards(ids,selected);raw=canonical(plan)
+        gate=verify_plan(raw,cards,"stop","operator_preview");cid=uuid.uuid4().hex
+        metrics={"relation_gate":gate,"verified_cards":cards,"model_executed":False,"task_actions":0}
+        with self.s.db() as d:d.execute("INSERT INTO discussion_turns VALUES(?,?,?,?,?,?,?)",(cid,time.time(),question,canonical(refs),raw,canonical(metrics),"previewed"))
+        self.s.audit(cid,"discussion_relation_preview",{"plan_sha":sha(raw),"status":gate["status"],"refs":[r["event_id"] for r in refs],"task_actions":0,"model_executed":False})
+        return {"id":cid,"state":"previewed","response":raw,"metrics":metrics,"task_actions":0}
+    def answer(self,question,ids,selected,confirmed,mode="relations"):
+        require(confirmed is True and isinstance(question,str) and 1<=len(question)<=600 and mode in ("relations","claims"),"Confirme texto local de debate e recibos")
         require(self.lock.acquire(False),"Canal de debate ocupado")
         cid=uuid.uuid4().hex;created=time.time();refs=[];metrics={};result="";state="blocked"
         try:
@@ -86,6 +96,9 @@ class Discussion:
             prompt=("BIM debate PT-BR, sem tarefas. Retorne JSON curto: answer sem numeros livres, claims todos os fatos abaixo copiando id,value,unit,ratio exatamente. "
                     "A resposta e opiniao, nao declare conclusao geral. Corrija erros anteriores com os fatos; diferencie metadados de treino; jamais altere fila. "
                     "Use so estes fatos; escopo vem do recibo.\nFATOS "+evidence+"\nPERGUNTA "+question)
+            if mode=="relations":
+                compact=[{k:c[k] for k in ("id","label","scope","value","unit","ratio","event_id","doc","path","denominator_path")} for c in cards]
+                prompt=("BIM debate sem acoes, escolha APENAS JSON disposition e relations. Nao escreva prosa nem numeros novos. Cada relacao tem kind,ids,assertion. compare: dois fatos mesma medida/escope, lt/gt/eq; describe: um id, fact; transfer_index: casos, execution_required_for_import=false, training_eligible=false do mesmo indice, metadata_only; gate: campo gate.passed, pass/fail. Use todos fatos selecionados ou disposition insufficient_evidence, relations []. Nunca conclua promocao. FATOS "+json.dumps(compact,ensure_ascii=False,separators=(",",":"))+" PERGUNTA "+question)
             inventory={m["name"]:m for m in self.oll.inventory()};m=inventory.get(MODEL);require(m and type(m.get("size")) is int,"Gemma3:4b ausente")
             pre=self.measure();estimate=(m["size"]+1048575)//1048576+1200;gate=Governor().evaluate(pre,estimate)
             metrics.update({"pre":pre,"estimated_gpu_mib":estimate,"gate":gate,"ram_admission_mib":9841,"digest":m.get("digest")})
@@ -103,7 +116,7 @@ class Discussion:
             thread=threading.Thread(target=monitor,daemon=True);thread.start()
             parts=[];first=None;done=False;active=[];timing={};err=None
             try:
-                payload={"model":MODEL,"prompt":prompt,"stream":True,"format":FORMAT,"keep_alive":"2s","options":{"num_ctx":2048,"num_batch":32,"num_predict":192,"num_thread":2,"num_gpu":999,"use_mmap":True,"temperature":0,"seed":42}}
+                payload={"model":MODEL,"prompt":prompt,"stream":True,"format":RELATION_FORMAT if mode=="relations" else FORMAT,"keep_alive":"2s","options":{"num_ctx":2048,"num_batch":32,"num_predict":192,"num_thread":2,"num_gpu":999,"use_mmap":True,"temperature":0,"seed":42}}
                 with contextlib.closing(self.oll.stream_request(payload)) as stream:
                     for row in stream:
                         require(not pressure.is_set(),"Pressao de RAM/VRAM")
@@ -126,7 +139,9 @@ class Discussion:
             resident=len(active)==1 and active[0].get("name",active[0].get("model"))==MODEL and type(active[0].get("size")) is int and active[0]["size"]>0 and active[0]["size"]==active[0].get("size_vram")
             metrics.update({"ttft_s":first,"wall_s":wall,"timing":timing,"tokens_s":timing["eval_count"]/(timing["eval_duration"]/1e9) if timing.get("eval_count") and timing.get("eval_duration") else None,"min_ram_mib":min([pre["ram_available_mb"]]+[x["ram_available_mb"] for x in samples]),"peak_gpu_increment_mib":max([pre["vram_used_mb"]]+[x["vram_used_mb"] for x in samples])-pre["vram_used_mb"],"residency_verified":resident,"post_loaded_count":len(post_loaded),"post":post,"release_s":time.perf_counter()-release_start,"pressure":pressure.is_set(),"error":err,"tensor_paging_proven":False})
             require(not err and not pressure.is_set() and resident and not post_loaded and pre["vram_free_mb"]-post["vram_free_mb"]<=256,"Inferencia/retorno de recursos nao homologado")
-            metrics["factual_gate"]=validate_answer(result,cards,timing.get("done_reason"));state="answered"
+            if mode=="relations":metrics["relation_gate"]=verify_plan(result,cards,timing.get("done_reason"),"model_plan")
+            else:metrics["factual_gate"]=validate_answer(result,cards,timing.get("done_reason"))
+            state="answered"
         except Exception as e:
             metrics["blocked_reason"]=str(e)[:400];state="blocked"
         finally:
