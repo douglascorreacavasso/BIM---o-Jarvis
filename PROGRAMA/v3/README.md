@@ -46,3 +46,6 @@ R2 disponível: [contrato tensorial bloqueado](weight_pager/README.md). O alvo �
 R3: [gerência de eventos autorizados, read-only e retomável](MANAGER_EVENTS.md), opcional e sem monitoramento contínuo. R1/R2 preservados.
 
 R4: [alocação QA 50/50, recibos reais e feedback auditável](QA_ALLOCATION.md), candidato parcial; R3 e anteriores preservados.
+
+
+R5 candidate: optional finite live queue; one start, authorized public/sanitized evidence only, dynamic priority and dependency handling, durable restart, no duplicate dispatch. See [LIVE_QUEUE.md](LIVE_QUEUE.md). Not general autonomous development.
