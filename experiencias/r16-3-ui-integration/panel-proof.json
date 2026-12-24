@@ -1,0 +1,16 @@
+{
+  "tests": 9,
+  "passed": 9,
+  "gates": [
+    "frontend_dom_panel",
+    "frontend_dom_consent_disabled",
+    "frontend_dom_accept_enables",
+    "frontend_actual_http_register",
+    "frontend_actual_http_batch",
+    "frontend_render_text_only",
+    "frontend_replay",
+    "frontend_displays_negative",
+    "frontend_disables_after_revoke"
+  ],
+  "method": "exact panel/native fetch handlers, Node DOM fixture + real loopback HTTP; not browser layout/rendering"
+}

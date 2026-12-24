@@ -1,0 +1,12 @@
+{
+  "PROGRAMA/v3/server.py": "443c952a7aebd82b2b2c6b6396d4e77ed612e31fbf71403eba5b9b1d80f4f5c1",
+  "PROGRAMA/v3/v3.js": "596902801fb27b22bc819c14808a70330cff210b0821232e70d2e873692cbab3",
+  "PROGRAMA/v3/triage_r163.py": "1cc4aad454b4b11c10ff280c3ba2adbf0a2113240913209399216a23d20837fa",
+  "PROGRAMA/v3/test_http_integration.py": "e2fd22aa6925c205487c22b674e83f5f7f612197295ccf999446f22bc3128f30",
+  "PROGRAMA/v3/test_panel_contract.cjs": "c368ddcf16d8695bc1c3124c8e43968b1aef16ce32da4f9882cc67d4f84abdfa",
+  "PROGRAMA/v3/test_panel_contract.py": "5464bda33dc817a606ed7236169ade104a14d4664f5506f6c58f2d2594e09e1e",
+  "PROGRAMA/v3/test_ui_integration.py": "6b275c251b45c37a160aee8efd436aaa26bd5e9e22502cda46c1c0e7256a44e2",
+  "http-proof.json": "59fd4b06a180390445bd9d6b3cb65404abe91a82a4fd11eb41b8612cadba6b33",
+  "panel-proof.json": "a6c9ec5a7f2ff611f58016de79d29bede3b05ec71ea95b283f18195bd7fad5c4",
+  "selector-proof.json": "420e7b2ff5ad07b15174be103bc819c211f3703b2a72e44b9754b1c08b3ff1ff"
+}

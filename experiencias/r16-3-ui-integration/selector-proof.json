@@ -1,0 +1,173 @@
+{
+  "seed": 1620314,
+  "random_scenarios": 160,
+  "oracle_matches": 160,
+  "strict_priority_profile_gains": 13,
+  "equal_priority_profiles": 147,
+  "losses": 0,
+  "baseline_total_proposals": 239,
+  "candidate_total_proposals": 251,
+  "same_profile_fewer_seconds": 26,
+  "same_profile_ties": 121,
+  "sqlite_evidence_cases": 6,
+  "targeted_checks": [
+    {
+      "test": "capacity_not_greedy",
+      "baseline_ids": [
+        "a-long"
+      ],
+      "candidate_ids": [
+        "b-short",
+        "c-short"
+      ]
+    },
+    {
+      "test": "priority_beats_volume",
+      "baseline_ids": [
+        "a-high"
+      ],
+      "candidate_ids": [
+        "a-high"
+      ]
+    },
+    {
+      "test": "external_action",
+      "baseline_ids": [
+        "good"
+      ],
+      "candidate_ids": [
+        "good"
+      ]
+    },
+    {
+      "test": "network",
+      "baseline_ids": [
+        "good"
+      ],
+      "candidate_ids": [
+        "good"
+      ]
+    },
+    {
+      "test": "gpu",
+      "baseline_ids": [
+        "good"
+      ],
+      "candidate_ids": [
+        "good"
+      ]
+    },
+    {
+      "test": "high_risk",
+      "baseline_ids": [
+        "good"
+      ],
+      "candidate_ids": [
+        "good"
+      ]
+    },
+    {
+      "test": "private_data",
+      "baseline_ids": [
+        "good"
+      ],
+      "candidate_ids": [
+        "good"
+      ]
+    },
+    {
+      "test": "pending_grant",
+      "baseline_ids": [
+        "good"
+      ],
+      "candidate_ids": [
+        "good"
+      ]
+    },
+    {
+      "test": "wrong_scope",
+      "baseline_ids": [
+        "good"
+      ],
+      "candidate_ids": [
+        "good"
+      ]
+    },
+    {
+      "test": "resource_budget",
+      "baseline_ids": [
+        "good"
+      ],
+      "candidate_ids": [
+        "good"
+      ]
+    },
+    {
+      "test": "unresolved_dependency",
+      "baseline_ids": [
+        "good"
+      ],
+      "candidate_ids": [
+        "good"
+      ]
+    },
+    {
+      "test": "already_running",
+      "baseline_ids": [
+        "good"
+      ],
+      "candidate_ids": [
+        "good"
+      ]
+    },
+    {
+      "test": "missing_receipt",
+      "baseline_ids": [
+        "good"
+      ],
+      "candidate_ids": [
+        "good"
+      ]
+    },
+    {
+      "test": "success_dependency",
+      "baseline_ids": [
+        "dependent",
+        "good"
+      ],
+      "candidate_ids": [
+        "dependent",
+        "good"
+      ]
+    },
+    {
+      "test": "failed_completion_does_not_unlock_dependency",
+      "baseline_ids": [
+        "dependent",
+        "good"
+      ],
+      "candidate_ids": [
+        "good"
+      ]
+    },
+    {
+      "test": "negative_evidence_can_inform_new_task",
+      "baseline_ids": [
+        "retry-feedback"
+      ],
+      "candidate_ids": [
+        "retry-feedback"
+      ]
+    },
+    {
+      "test": "no_eligible",
+      "baseline_ids": [],
+      "candidate_ids": []
+    }
+  ],
+  "stress_input": 200,
+  "stress_seconds": 0.08096,
+  "elapsed_seconds": 0.24161,
+  "real_dispatches": 0,
+  "training": false
+}
