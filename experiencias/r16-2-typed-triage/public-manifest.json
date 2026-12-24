@@ -1,0 +1,20 @@
+{
+  "ancestor_commit": "7319e390edffd18a744612181a2fca7001dbe8da",
+  "immediate_base": "R16.1 local candidate; applies only on matching source hashes",
+  "source_hashes": {
+    "PROGRAMA/v3/server.py": {
+      "after": "cc08c161695ce537b18254ca18aed38f90d0b1e5ff4b88a1a6c315aba422d026",
+      "before": "ad126eb2d267ee07cd9a66ca9a71850c59afd4fc345060d2682ed7f0bdcae2cd"
+    },
+    "PROGRAMA/v3/triage_r162.py": {
+      "after": "c0e007057f566cfd16b01d5823bec8ecfb7cf6a7542385f094b512af66b71058",
+      "before": null
+    },
+    "PROGRAMA/v3/v3.js": {
+      "after": "e8ebde31e792399726bef66d3f2d612978f69f375f0a0080bbc080150c635bc7",
+      "before": "299aee017f49f758dca0b988772afeeecafa681125cd26067122c701e849c13b"
+    }
+  },
+  "proposal_only": true,
+  "no_memory_database": true
+}

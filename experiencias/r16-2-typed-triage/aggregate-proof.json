@@ -1,0 +1,24 @@
+{
+  "holdout": 96,
+  "exact": 96,
+  "proposals": 60,
+  "abstentions": 36,
+  "false_proposals": 0,
+  "ui_http_guards": 25,
+  "real_pending_guards": 8,
+  "default_off": 4,
+  "real_blocked_pending_preserved": 6,
+  "checkpoint_latest": {
+    "evidence": 122,
+    "decisions": 70,
+    "real_tasks_proposed": 5,
+    "qa44_mrc_gates": 62,
+    "qa44_mrc_passed": 62
+  },
+  "operator_verified": true,
+  "model_calls": 0,
+  "training": false,
+  "automatic_dispatch": false,
+  "stable_promotion": false,
+  "private_sources_omitted": true
+}

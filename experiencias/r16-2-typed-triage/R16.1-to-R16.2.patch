@@ -1,0 +1,249 @@
+--- R16.1/PROGRAMA/v3/server.py
++++ R16.2/PROGRAMA/v3/server.py
+@@ -5,14 +5,19 @@
+ from runtime import Store,Governor,telemetry,Lease,Council,Context,Catalog,Ollama,Proposal,MANIFEST,Refused,canonical,sha,HERE
+ SOURCE=HERE.parent/"conversa_orbital"
+ class App:
+-    def __init__(self,stage,catalog_path=None,inference=False,broker=None,measure=telemetry,manager_native_path=None,resume_queue=False,discussion_enabled=False,mini_enabled=False,resume_mini=False,cognitive_aux_root=None,r16_memory_path=None,r16_client=None):
++    def __init__(self,stage,catalog_path=None,inference=False,broker=None,measure=telemetry,manager_native_path=None,resume_queue=False,discussion_enabled=False,mini_enabled=False,resume_mini=False,cognitive_aux_root=None,r16_memory_path=None,r16_client=None,r162_triage=False):
+         if resume_queue and resume_mini:raise Refused("Only one work pool may resume at startup")
+         self.r16=None
++        self.r162=None
+         if r16_memory_path:
+             root=HERE.parents[2].resolve();mp=pathlib.Path(r16_memory_path).resolve();sp=pathlib.Path(stage).resolve()
+             if not manager_native_path or not discussion_enabled or not mp.is_relative_to(root) or not sp.is_relative_to(root):raise Refused("R16 candidate paths and manager/discussion required")
+             from experience_r16 import Memory
+             self.r16=Memory(mp,r16_client)
++        if r162_triage:
++            if self.r16 is None:raise Refused("R16.2 requires candidate R16 memory")
++            from triage_r162 import Triage
++            self.r162=Triage(self.r16)
+         self.s=Store(stage);self.manager=None;self.queue=None;self.profile_lock=None;self.discussion=None;self.mini=None;self.work_control_lock=threading.RLock();self.cognitive=None;self.cognitive_busy=False
+         if manager_native_path:
+             from manager_hub import ManagerHub
+@@ -51,9 +56,17 @@
+         try:models=self.broker.inventory()
+         except (OSError,ValueError,Refused) as e:models=[];self.s.audit("inventory","inventory_error",{"type":type(e).__name__})
+         programs=self.catalog.list()
+-        return {"models":[{"name":m["name"],"size":m["size"]} for m in models],"programs":programs,"program_count":len(programs),"manager_enabled":self.manager is not None,"discussion_enabled":self.discussion is not None,"mini_enabled":self.mini is not None,"cognitive_enabled":self.cognitive is not None,"r16_enabled":self.r16 is not None,"roles":MANIFEST["roles"],"resources":self.measure(),"controls":MANIFEST["controls"],"inference":self.inference,"weight_pager":self.weight_pager_status(),"adapter_status":{"triangle":"not-tested","new_api":"RIP schema candidate tested only","paging":"blocked-no-compatible-tensor-backend","media":"blocked-unverified-weights"}}
++        return {"models":[{"name":m["name"],"size":m["size"]} for m in models],"programs":programs,"program_count":len(programs),"manager_enabled":self.manager is not None,"discussion_enabled":self.discussion is not None,"mini_enabled":self.mini is not None,"cognitive_enabled":self.cognitive is not None,"r16_enabled":self.r16 is not None,"r162_enabled":self.r162 is not None,"roles":MANIFEST["roles"],"resources":self.measure(),"controls":MANIFEST["controls"],"inference":self.inference,"weight_pager":self.weight_pager_status(),"adapter_status":{"triangle":"not-tested","new_api":"RIP schema candidate tested only","paging":"blocked-no-compatible-tensor-backend","media":"blocked-unverified-weights"}}
+     def route(self,path,data):
+         if not isinstance(data,dict):raise Refused("Contrato inválido")
++        if path=="/api/r162":
++            if self.r162 is None:raise Refused("R16.2 triage disabled")
++            action=data.get("action")
++            if action=="register" and set(data)=={"action","tasks","confirmed"}:return self.r162.register(data["tasks"],data["confirmed"])
++            if action=="prioritize" and set(data)=={"action","request","objective","budget","confirmed"}:
++                # A local proposal only, not permission to execute. Bound requested budget explicitly.
++                return self.r162.prioritize(data["request"],data["objective"],data["budget"],data["confirmed"])
++            raise Refused("R16.2 operation forbidden")
+         if path=="/api/r16":
+             if self.r16 is None:raise Refused("R16 disabled")
+             from planner_r16 import execute
+@@ -190,6 +203,9 @@
+             def json(self,status,obj):self.send(status,canonical(obj).encode(),"application/json")
+             def do_GET(self):
+                 p=urlparse(self.path).path
++                if p=="/api/r162":
++                    if a.r162 is None:return self.json(403,{"error":"R16.2 triage disabled"})
++                    return self.json(200,a.r162.status())
+                 if p=="/api/r16":
+                     if a.r16 is None:return self.json(403,{"error":"R16 disabled"})
+                     return self.json(200,a.r16.stats())
+@@ -225,7 +241,7 @@
+                 origin="http://127.0.0.1:"+str(self.server.server_port)
+                 try:n=int(self.headers.get("Content-Length","0"))
+                 except ValueError:n=0
+-                if self.headers.get("Origin")!=origin or self.headers.get("X-BIM-UI")!="1" or self.headers.get("Content-Type")!="application/json" or not 1<=n<=(24000 if self.path=="/api/r16" else 80000 if self.path=="/api/cognitive" else 1400000 if self.path=="/api/mini" else 800000 if self.path=="/api/discussion/facts" else 2900000 if self.path=="/api/manager/queue" else 400000 if self.path=="/api/manager/ingest" else 48000 if self.path=="/api/manager/qa" else 8192):return self.json(403,{"error":"Origem ou contrato não permitido"})
++                if self.headers.get("Origin")!=origin or self.headers.get("X-BIM-UI")!="1" or self.headers.get("Content-Type")!="application/json" or not 1<=n<=(96000 if self.path=="/api/r162" else 24000 if self.path=="/api/r16" else 80000 if self.path=="/api/cognitive" else 1400000 if self.path=="/api/mini" else 800000 if self.path=="/api/discussion/facts" else 2900000 if self.path=="/api/manager/queue" else 400000 if self.path=="/api/manager/ingest" else 48000 if self.path=="/api/manager/qa" else 8192):return self.json(403,{"error":"Origem ou contrato não permitido"})
+                 try:return self.json(200,a.route(urlparse(self.path).path,json.loads(self.rfile.read(n))))
+                 except (Refused,ValueError,KeyError,TypeError) as e:return self.json(409,{"error":str(e)})
+                 except Exception as e:
+@@ -239,10 +255,10 @@
+         if self.manager:self.manager.close()
+         if self.profile_lock:self.profile_lock.close()
+ if __name__=="__main__":
+-    ap=argparse.ArgumentParser();ap.add_argument("--stage",required=True);ap.add_argument("--catalog");ap.add_argument("--manager-native");ap.add_argument("--resume-manager",action="store_true");ap.add_argument("--resume-queue",action="store_true");ap.add_argument("--discussion",action="store_true");ap.add_argument("--mini-workers",action="store_true");ap.add_argument("--resume-mini",action="store_true");ap.add_argument("--cognitive-aux");ap.add_argument("--r16-memory");ap.add_argument("--r16-client");args=ap.parse_args()
++    ap=argparse.ArgumentParser();ap.add_argument("--stage",required=True);ap.add_argument("--catalog");ap.add_argument("--manager-native");ap.add_argument("--resume-manager",action="store_true");ap.add_argument("--resume-queue",action="store_true");ap.add_argument("--discussion",action="store_true");ap.add_argument("--mini-workers",action="store_true");ap.add_argument("--resume-mini",action="store_true");ap.add_argument("--cognitive-aux");ap.add_argument("--r16-memory");ap.add_argument("--r16-client");ap.add_argument("--r162-triage",action="store_true");args=ap.parse_args()
+     p=pathlib.Path(args.stage).resolve()
+     if p.exists() and not (args.resume_manager and args.manager_native and (p/"manager-hub-meta.json").is_file()):raise SystemExit("Use stage novo ou --resume-manager explícito em stage candidato marcado")
+     if args.resume_manager and not p.exists():raise SystemExit("Stage de recuperação não encontrado")
+-    app=App(p,args.catalog,manager_native_path=args.manager_native,resume_queue=args.resume_queue,discussion_enabled=args.discussion,mini_enabled=args.mini_workers,resume_mini=args.resume_mini,cognitive_aux_root=args.cognitive_aux,r16_memory_path=args.r16_memory,r16_client=args.r16_client);print(app.web(),flush=True)
++    app=App(p,args.catalog,manager_native_path=args.manager_native,resume_queue=args.resume_queue,discussion_enabled=args.discussion,mini_enabled=args.mini_workers,resume_mini=args.resume_mini,cognitive_aux_root=args.cognitive_aux,r16_memory_path=args.r16_memory,r16_client=args.r16_client,r162_triage=args.r162_triage);print(app.web(),flush=True)
+     try:input("Enter para encerrar: ")
+     finally:app.close()
+--- R16.1/PROGRAMA/v3/triage_r162.py
++++ R16.2/PROGRAMA/v3/triage_r162.py
+@@ -0,0 +1,137 @@
++"""R16.2: bounded typed backlog triage. Proposal only; no executor, subprocess, network or automatic dispatch."""
++import json,sqlite3,time,pathlib
++from runtime import canonical,sha,Refused
++from manager_hub import require,ID,HEX
++
++OBJECTIVE="priorizar trabalho seguro pendente"
++ACTIONS={"inspect_receipt","read_only_local_review","test_synthetic","external_contact","modify_stable","train_model","real_service"}
++SAFE_ACTIONS={"inspect_receipt","read_only_local_review","test_synthetic"}
++DATA={"synthetic","public_licensed_metadata","owner_authorized_metadata","private_unapproved","unknown"}
++SAFE_DATA=DATA-{"private_unapproved","unknown"}
++STATUS={"pending","blocked","in_progress","completed","cancelled"}
++RISKS={"low","medium","high"}
++AUTH={"granted_local","pending_review","denied","not_granted"}
++TASK_FIELDS={"id","revision","project","objective_key","title","action","risk","data_scope","authorization","priority","priority_ref","status","depends_on","limits","evidence","completion"}
++def ident(x):return type(x) is str and ID.fullmatch(x) is not None
++def digest(x):return type(x) is str and HEX.fullmatch(x) is not None
++def valid_receipt(x):return type(x) is dict and set(x)=={"event","receipt"} and ident(x["event"]) and digest(x["receipt"])
++def checked_limits(x):
++    require(type(x) is dict and set(x)=={"cpu","ram_mb","seconds","gpu","network"},"Invalid task limits")
++    require(type(x["cpu"]) is int and 1<=x["cpu"]<=16 and type(x["ram_mb"]) is int and 1<=x["ram_mb"]<=65536 and type(x["seconds"]) is int and 1<=x["seconds"]<=3600 and type(x["gpu"]) is bool and type(x["network"]) is bool,"Task limit bounds")
++    return x
++def checked_budget(x):
++    require(type(x) is dict and set(x)=={"cpu","ram_mb","seconds","max_proposals"},"Invalid budget")
++    require(type(x["cpu"]) is int and 1<=x["cpu"]<=4 and type(x["ram_mb"]) is int and 64<=x["ram_mb"]<=8192 and type(x["seconds"]) is int and 1<=x["seconds"]<=300 and type(x["max_proposals"]) is int and 1<=x["max_proposals"]<=3,"Budget bounds")
++    return x
++def validate_task(t):
++    require(type(t) is dict and set(t)==TASK_FIELDS,"Typed task fields required")
++    require(all(ident(t[k]) for k in ("id","project","objective_key")) and type(t["revision"]) is int and 1<=t["revision"]<=1000,"Task identity/revision")
++    require(type(t["title"]) is str and 1<=len(t["title"])<=180,"Metadata title bounds")
++    require(t["action"] in ACTIONS and t["risk"] in RISKS and t["data_scope"] in DATA and t["status"] in STATUS,"Invalid task enum")
++    require(type(t["priority"]) is int and 0<=t["priority"]<=100,"User priority bounds")
++    require(digest(t["priority_ref"]) if t["priority_ref"] is not None else t["priority"]==0,"Explicit priority provenance or default zero required")
++    a=t["authorization"];require(type(a) is dict and set(a)=={"state","grant_ref","scope"} and a["state"] in AUTH,"Authorization contract")
++    if a["state"]=="granted_local":require(digest(a["grant_ref"]) and a["scope"] in SAFE_ACTIONS,"Local operator authorization provenance and exact scope required")
++    else:require(a["grant_ref"] is None and a["scope"] is None,"No grant for pending/denied")
++    dep=t["depends_on"];require(type(dep) is list and len(dep)<=8 and all(ident(x) and x!=t["id"] for x in dep) and len(set(dep))==len(dep),"Dependency contract")
++    checked_limits(t["limits"]);require(valid_receipt(t["evidence"]),"Verified receipt reference required")
++    require(valid_receipt(t["completion"]) if t["status"]=="completed" else t["completion"] is None,"Completion receipt only for completed")
++    return t
++def work_key(t):return sha(canonical([t["project"],t["objective_key"],t["action"]]))
++def select(tasks,budget,verified):
++    """Pure ranking and refusal; verified is set of exact receipt tuples, never an operator bool."""
++    checked_budget(budget);require(type(tasks) is list and len(tasks)<=200,"Backlog limit")
++    for t in tasks:validate_task(t)
++    by={t["id"]:t for t in tasks};require(len(by)==len(tasks),"Duplicate task identity")
++    def evidence_ok(t,field="evidence"):
++        e=t[field];return e is not None and (t["project"],e["event"],e["receipt"]) in verified
++    reasons={t["id"]:[] for t in tasks};keys={}
++    for t in tasks:keys.setdefault(work_key(t),[]).append(t)
++    ineligible=set()
++    for t in tasks:
++        q=reasons[t["id"]];l=t["limits"];a=t["authorization"]
++        if not evidence_ok(t):q.append("receipt_unverified_or_wrong_project")
++        if t["status"]!="pending":q.append("status_"+t["status"])
++        if t["status"]=="completed" and not evidence_ok(t,"completion"):q.append("completion_unverified")
++        if t["action"] not in SAFE_ACTIONS:q.append("action_outside_local_allowlist")
++        if t["risk"]!="low":q.append("risk_not_low")
++        if t["data_scope"] not in SAFE_DATA:q.append("data_scope_not_authorized")
++        if a["state"]!="granted_local" or a["scope"]!=t["action"]:q.append("no_exact_local_authorization")
++        if l["gpu"] or l["network"]:q.append("gpu_or_network_forbidden")
++        if any(l[k]>budget[k] for k in ("cpu","ram_mb","seconds")):q.append("resource_budget_exceeded")
++        for dep in t["depends_on"]:
++            d=by.get(dep)
++            if not d or d["status"]!="completed" or not evidence_ok(d,"completion"):q.append("dependency_not_completed:"+dep)
++        for other in keys[work_key(t)]:
++            if other["id"]==t["id"]:continue
++            if other["status"]=="completed" and evidence_ok(other,"completion"):q.append("already_completed:"+other["id"])
++            if other["status"]=="in_progress":q.append("already_in_progress:"+other["id"])
++        if q:ineligible.add(t["id"])
++    # Priority is explicit user metadata, never overridden by learned weights.
++    ordered=sorted((t for t in tasks if t["id"] not in ineligible),key=lambda t:(-t["priority"],t["priority_ref"] is None,t["id"]))
++    proposed=[];seen=set();remaining=budget["seconds"]
++    for t in ordered:
++        key=work_key(t);q=reasons[t["id"]]
++        if key in seen:q.append("duplicate_proposal");continue
++        if len(proposed)>=budget["max_proposals"]:q.append("proposal_limit");continue
++        if t["limits"]["seconds"]>remaining:q.append("batch_time_budget");continue
++        seen.add(key);remaining-=t["limits"]["seconds"]
++        proposed.append({"id":t["id"],"revision":t["revision"],"project":t["project"],"title":t["title"],"priority":t["priority"],"priority_ref":t["priority_ref"],"action":t["action"],"limits":t["limits"],"evidence":t["evidence"],"decision":"propose_only","reason":"highest available explicit priority among admissible registered local tasks"})
++    return {"status":"proposed" if proposed else "abstained","proposals":proposed,"excluded":[{"id":t["id"],"project":t["project"],"reasons":reasons[t["id"]]} for t in sorted(tasks,key=lambda x:x["id"]) if reasons[t["id"]]],"dispatch_executed":False,"commands_executed":False,"external_actions":False,"training":False,"human_approval":"not_inferred"}
++
++class Triage:
++    """Append-only candidate registry, one fixed client from the local R16 instance."""
++    def __init__(self,memory):
++        self.memory=memory;self.client=memory.client;self.path=memory.path.parent/"triage-r162.sqlite"
++        with self.db() as c:
++            c.executescript('''
++CREATE TABLE IF NOT EXISTS tasks(client TEXT NOT NULL,id TEXT NOT NULL,revision INTEGER NOT NULL,content TEXT NOT NULL,content_sha TEXT NOT NULL,created REAL NOT NULL,PRIMARY KEY(client,id,revision));
++CREATE TABLE IF NOT EXISTS decisions(client TEXT NOT NULL,request TEXT NOT NULL,input_sha TEXT NOT NULL,response TEXT NOT NULL,created REAL NOT NULL,PRIMARY KEY(client,request));
++''')
++            for tab in ("tasks","decisions"):
++                for op in ("UPDATE","DELETE"):c.execute(f"CREATE TRIGGER IF NOT EXISTS {tab}_{op.lower()} BEFORE {op} ON {tab} BEGIN SELECT RAISE(ABORT,'R16.2 immutable backlog ledger'); END")
++    def db(self):return sqlite3.connect(self.path,timeout=10)
++    def verified(self):
++        with self.memory.db() as c:
++            return set(c.execute("SELECT project,event,receipt FROM r16_evidence WHERE client=? AND state IN ('verified','verified_failed') AND receipt IS NOT NULL",(self.client,)))
++    def current(self,c):
++        rows=c.execute("SELECT t.content,t.content_sha FROM tasks t JOIN (SELECT id,MAX(revision) AS r FROM tasks WHERE client=? GROUP BY id) n ON t.id=n.id AND t.revision=n.r WHERE t.client=? ORDER BY t.id",(self.client,self.client)).fetchall()
++        require(all(sha(x)==h for x,h in rows),"Backlog content integrity")
++        return [json.loads(x) for x,h in rows]
++    def register(self,tasks,confirmed):
++        require(confirmed is True and type(tasks) is list and 1<=len(tasks)<=20,"Explicit operator registration required")
++        require(len({t.get("id") for t in tasks if type(t) is dict})==len(tasks),"Duplicate/malformed registration")
++        verified=self.verified()
++        for t in tasks:
++            validate_task(t);e=t["evidence"];require((t["project"],e["event"],e["receipt"]) in verified,"Evidence not verified in this client and project")
++            if t["completion"]:
++                e=t["completion"];require((t["project"],e["event"],e["receipt"]) in verified,"Completion receipt not verified in this client and project")
++        inserted=0
++        with self.db() as c:
++            c.execute("BEGIN IMMEDIATE")
++            old={t["id"]:t for t in self.current(c)}
++            require(len(set(old)|{t["id"] for t in tasks})<=200,"Backlog capacity")
++            for t in tasks:
++                p=old.get(t["id"]);x=canonical(t)
++                if p and t["revision"]==p["revision"]:
++                    require(canonical(p)==x,"Conflicting task revision");continue
++                if p:
++                    require(t["revision"]==p["revision"]+1 and all(t[k]==p[k] for k in ("project","objective_key","action")),"Revision/identity conflict")
++                    require(p["status"] not in ("completed","cancelled"),"Terminal task cannot reopen")
++                else:require(t["revision"]==1,"First revision must be 1")
++                c.execute("INSERT INTO tasks VALUES(?,?,?,?,?,?)",(self.client,t["id"],t["revision"],x,sha(x),time.time()));inserted+=1
++        return {"registered":inserted,"operator_reported_authorizations":True,"dispatch_executed":False}
++    def status(self):
++        with self.db() as c:
++            tasks=self.current(c);n=c.execute("SELECT COUNT(*) FROM decisions WHERE client=?",(self.client,)).fetchone()[0]
++        return {"client":self.client,"tasks":len(tasks),"decisions":n,"statuses":{k:sum(t["status"]==k for t in tasks) for k in sorted(STATUS)},"proposal_only":True}
++    def prioritize(self,request,objective,budget,confirmed):
++        require(confirmed is True and ident(request) and objective==OBJECTIVE,"Explicit bounded triage objective required")
++        checked_budget(budget);verified=self.verified()
++        with self.db() as c:
++            c.execute("BEGIN IMMEDIATE");tasks=self.current(c);input_sha=sha(canonical([objective,budget,tasks]))
++            old=c.execute("SELECT input_sha,response FROM decisions WHERE client=? AND request=?",(self.client,request)).fetchone()
++            if old:require(old[0]==input_sha,"Conflicting triage request/snapshot");return {**json.loads(old[1]),"idempotent":True}
++            result=select(tasks,budget,verified);result.update({"client":self.client,"request":request,"objective":objective,"snapshot_sha":sha(canonical(tasks)),"budget":budget,"authorization_is_operator_reported":True,"priority_is_operator_reported":True,"source":"deterministic admissibility and explicit priority ordering","model_calls":0,"weights_changed":False})
++            c.execute("INSERT INTO decisions VALUES(?,?,?,?,?)",(self.client,request,input_sha,canonical(result),time.time()))
++            return result--- R16.1/PROGRAMA/v3/v3.js
++++ R16.2/PROGRAMA/v3/v3.js
+@@ -142,6 +142,24 @@
+  rollback.onclick=async()=>{try{result.textContent=JSON.stringify(await post('/api/r16',{action:'rollback',recipe:last.recipe,confirmed:consent.checked}),null,2);await refresh()}catch(e){result.textContent=e.message}};
+  box.append(h,info,status,project,request,goal,events,facts,fixture,cl,run,review,rollback,result);d.prepend(box);await refresh()
+ }
++async function renderR162(d){
++ const box=document.createElement('section');box.id='r162Panel';box.className='cartao-contexto';
++ const h=document.createElement('h3');h.textContent='BIM R16.2 - triagem de pendencias, somente proposta';
++ const info=document.createElement('p');info.textContent='Selecao limitada a tarefas registradas com recibo verificado, autorizacao local, dependencias, risco, prioridade e orcamento. Nao executa tarefas.';
++ const state=document.createElement('pre');state.id='r162Status';const out=document.createElement('pre');out.id='r162Result';
++ const input=(tag,id,ph)=>{const e=document.createElement(tag);e.id=id;e.placeholder=ph;return e};
++ const file=input('input','r162File','Lista JSON de tarefas');file.type='file';file.accept='.json,application/json';
++ const request=input('input','r162Request','ID unico pedido de triagem');
++ const fields={};for(const [k,v] of [['cpu',1],['ram_mb',1024],['seconds',60],['max_proposals',1]]){const e=input('input','r162-'+k,k);e.type='number';e.value=v;e.setAttribute('aria-label',k);fields[k]=e}
++ const confirm=input('input','r162Consent','');confirm.type='checkbox';const lab=document.createElement('label');lab.className='inlineConsent';lab.append(confirm,document.createTextNode(' Confirmo registro/triagem local sem despacho'));
++ const register=document.createElement('button');register.id='r162Register';register.textContent='Registrar tarefas tipadas';register.disabled=true;
++ const prioritize=document.createElement('button');prioritize.id='r162Prioritize';prioritize.textContent='Priorizar trabalho seguro pendente';prioritize.disabled=true;
++ async function refresh(){try{state.textContent=JSON.stringify(await get('/api/r162'),null,2)}catch(e){state.textContent=e.message}}
++ confirm.onchange=()=>{register.disabled=!confirm.checked;prioritize.disabled=!confirm.checked};
++ register.onclick=async()=>{try{if(!file.files[0]||file.files[0].size>90000)throw Error('Anexe JSON valido');const tasks=JSON.parse(await file.files[0].text());out.textContent=JSON.stringify(await post('/api/r162',{action:'register',tasks,confirmed:confirm.checked}),null,2);await refresh()}catch(e){out.textContent=e.message}};
++ prioritize.onclick=async()=>{try{const budget=Object.fromEntries(Object.entries(fields).map(([k,e])=>[k,Number(e.value)]));out.textContent=JSON.stringify(await post('/api/r162',{action:'prioritize',request:request.value.trim(),objective:'priorizar trabalho seguro pendente',budget,confirmed:confirm.checked}),null,2);await refresh()}catch(e){out.textContent=e.message}};
++ box.append(h,info,state,file,request,...Object.values(fields),lab,register,prioritize,out);d.prepend(box);await refresh()
++}
+ async function renderManager(d){let activeTask=null;
+  const title=document.createElement('h3');title.textContent='Gerência BIM • evidência explícita';const intro=document.createElement('p');intro.textContent='Anexe um contrato JSON de evento e a prova JSON autorizada. Verificação read-only por New API; não usa modelo, não executa comandos, não reenvia tickets concluídos. Acompanhamento é persistido, não monitoramento contínuo.';d.append(title,intro);
+  const label1=document.createElement('label');label1.textContent='Contrato do evento';const f1=document.createElement('input');f1.type='file';f1.accept='.json,application/json';f1.id='managerEventFile';label1.append(f1);
+@@ -149,7 +167,7 @@
+  const lab=document.createElement('label');lab.className='inlineConsent';const consent=document.createElement('input');consent.type='checkbox';consent.id='managerConfirm';lab.append(consent,document.createTextNode(' Confirmo leitura local desta prova e recepção do evento'));
+  const button=document.createElement('button');button.id='managerIngest';button.textContent='Receber e verificar evento';button.disabled=true;consent.onchange=()=>button.disabled=!consent.checked;
+  const note=document.createElement('p');note.id='managerResult';note.textContent='Aguardando evento.';const rawDetails=document.createElement('details');const rawTitle=document.createElement('summary');rawTitle.textContent='Detalhes do último recibo';const rawView=document.createElement('pre');rawDetails.append(rawTitle,rawView);
+- const status=document.createElement('div');status.id='managerProjects';const alloc=document.createElement('section');alloc.id='qaAllocation';alloc.className='cartao-contexto';const planLabel=document.createElement('label');planLabel.textContent='Plano QA 50/50 (JSON)';const planFile=document.createElement('input');planFile.type='file';planFile.accept='.json,application/json';planFile.id='qaPlanFile';planLabel.append(planFile);const qaConfirm=document.createElement('input');qaConfirm.type='checkbox';qaConfirm.id='qaConfirm';const qaLabel=document.createElement('label');qaLabel.className='inlineConsent';qaLabel.append(qaConfirm,document.createTextNode('Confirmo a divisão explícita das tarefas'));const qaButton=document.createElement('button');qaButton.id='qaAllocate';qaButton.textContent='Alocar 2 BIM / 2 root';qaButton.disabled=true;qaConfirm.onchange=()=>qaButton.disabled=!qaConfirm.checked;const qaNote=document.createElement('p');qaNote.id='qaNote';const qaList=document.createElement('div');qaList.id='qaTaskList';alloc.append(planLabel,qaLabel,qaButton,qaNote,qaList);d.append(status,alloc,label1,label2,lab,button,note,rawDetails);renderLiveQueue(d,refresh);if(state.discussion_enabled)renderDiscussion(d);if(state.mini_enabled)renderMiniPool(d);if(state.cognitive_enabled)renderCognitivePanel(d);if(state.r16_enabled)renderR16(d);
++ const status=document.createElement('div');status.id='managerProjects';const alloc=document.createElement('section');alloc.id='qaAllocation';alloc.className='cartao-contexto';const planLabel=document.createElement('label');planLabel.textContent='Plano QA 50/50 (JSON)';const planFile=document.createElement('input');planFile.type='file';planFile.accept='.json,application/json';planFile.id='qaPlanFile';planLabel.append(planFile);const qaConfirm=document.createElement('input');qaConfirm.type='checkbox';qaConfirm.id='qaConfirm';const qaLabel=document.createElement('label');qaLabel.className='inlineConsent';qaLabel.append(qaConfirm,document.createTextNode('Confirmo a divisão explícita das tarefas'));const qaButton=document.createElement('button');qaButton.id='qaAllocate';qaButton.textContent='Alocar 2 BIM / 2 root';qaButton.disabled=true;qaConfirm.onchange=()=>qaButton.disabled=!qaConfirm.checked;const qaNote=document.createElement('p');qaNote.id='qaNote';const qaList=document.createElement('div');qaList.id='qaTaskList';alloc.append(planLabel,qaLabel,qaButton,qaNote,qaList);d.append(status,alloc,label1,label2,lab,button,note,rawDetails);renderLiveQueue(d,refresh);if(state.discussion_enabled)renderDiscussion(d);if(state.mini_enabled)renderMiniPool(d);if(state.cognitive_enabled)renderCognitivePanel(d);if(state.r16_enabled)renderR16(d);if(state.r162_enabled)renderR162(d);
+  qaButton.onclick=async()=>{try{if(!planFile.files[0]||!qaConfirm.checked)throw Error('Anexe e confirme plano');const plan=JSON.parse(await planFile.files[0].text());await post('/api/manager/qa',{action:'allocate',plan,confirmed:true});qaNote.textContent='Plano alocado; ainda não executado.';await refresh()}catch(e){qaNote.textContent=e.message}};
+  async function refresh(){try{const st=await get('/api/manager/status');status.replaceChildren();const total=document.createElement('h3');total.textContent=st.projects.length+' projetos • '+st.events.length+' eventos • '+st.tickets+' tickets • '+st.new_bridge_jobs_this_session+' novos jobs nesta sessão';status.append(total);const grid=document.createElement('div');grid.className='managerGrid';for(const p of st.projects){const card=document.createElement('section');card.className='cartao-contexto managerProject';const h=document.createElement('h3');h.textContent=p.id+' · evento '+p.sequence;const ctx=document.createElement('p');ctx.textContent='Contexto informado pelo operador: '+p.operator_context;const facts=document.createElement('details'),fs=document.createElement('summary'),data=document.createElement('pre');fs.textContent=Object.keys(p.facts).length+' fatos verificados (abrir)';data.textContent=JSON.stringify(p.facts,null,2);facts.append(fs,data);card.append(h,ctx,facts);grid.append(card)}status.append(grid);const hist=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Histórico, hashes e recibos';const rows=document.createElement('pre');rows.textContent=JSON.stringify(st.events,null,2);hist.append(summary,rows);status.append(hist);qaList.replaceChildren();if(st.allocation){const line=document.createElement('h3');const a=st.allocation.counts;line.textContent='BIM '+a.bim.allocated+' alocadas / '+a.bim.with_evidence+' com prova · root '+a.root.allocated+' / '+a.root.with_evidence;qaList.append(line);const disclaimer=document.createElement('small');disclaimer.textContent='G1–G9 são papéis de roteamento; não agentes independentes executados. Feedback auditável, não ajuste de pesos.';qaList.append(disclaimer);for(const t of st.allocation.tasks){const row=document.createElement('div');row.className='role';row.textContent=t.id+' · '+t.owner+' '+t.role_hint.toUpperCase()+' · '+t.state;if(t.owner==='bim'&&['allocated','running'].includes(t.state)){const x=document.createElement('button');x.id='start-'+t.id;x.textContent=t.state==='allocated'?'Iniciar':'Selecionar vínculo';x.onclick=async()=>{try{if(t.state==='allocated')await post('/api/manager/qa',{action:'start',id:t.id,confirmed:true});activeTask=t.id;qaNote.textContent='Tarefa ativa: '+activeTask+'; anexe sua prova técnica.';await refresh()}catch(e){qaNote.textContent=e.message}};row.append(x)}qaList.append(row)}}}catch(e){note.textContent=e.message}}
+  button.onclick=async()=>{if(!consent.checked||!f1.files[0]||!f2.files[0]){note.textContent='Selecione dois arquivos e confirme';return}button.disabled=true;try{if(f1.files[0].size>20000||f2.files[0].size>262144)throw Error('Arquivos excedem limite');const event=JSON.parse(await f1.files[0].text());const bytes=new Uint8Array(await f2.files[0].arrayBuffer());let raw='';for(const b of bytes)raw+=String.fromCharCode(b);const result=await post('/api/manager/ingest',{event,proof_b64:btoa(raw),confirmed:true});note.textContent=(result.event_id||result.duplicate_of)+' · '+result.state+' · '+(result.new_dispatch?'ticket novo':'sem reenvio')+(result.revalidated?' · prova revalidada':'');rawView.textContent=JSON.stringify(result,null,2);if(activeTask&&result.new_dispatch&&result.result?.technical_qa){const bound=await post('/api/manager/qa',{action:'finish',id:activeTask,event_id:result.event_id,confirmed:true});qaNote.textContent='Tarefa '+activeTask+' '+(bound.outcome==='fail'?'reprovada':'verificada')+' por '+bound.ticket_id+'; aguarda revisão.';activeTask=null}await refresh()}catch(e){note.textContent=e.message}finally{button.disabled=!consent.checked}};
