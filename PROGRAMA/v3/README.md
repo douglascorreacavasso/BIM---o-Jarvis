@@ -71,3 +71,5 @@ R11 experimental sidecar: nine trainable synthetic rankers, typed DAG microflows
 R12 experimental: shared immutable technical N1 references and 10 independent role deltas; neural ranker failed paired holdout, R12b 40 native factory invocations with recipe abstentions; no promotion. See [VARIANTS_R12.md](VARIANTS_R12.md).
 
 R13 experimental organizational mesas: pinned shared technical hierarchy and role-local typed routines, dependency-aware scheduling, cache and separate opt-in new need research. See [MESAS_R13.md](MESAS_R13.md). No full native hierarchy or production activation.
+
+R14 scoped real read-only public MRCF aggregate review via New API and R13 typed mesa routines. No MRCF rerun, no model or promotion, missing metrics abstain. See [REAL_REVIEW_R14.md](REAL_REVIEW_R14.md).
