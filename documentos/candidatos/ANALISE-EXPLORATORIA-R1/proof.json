@@ -1,0 +1,31 @@
+{
+  "program": "BIM",
+  "checks": {
+    "13_hypotheses_without_approval_or_receipt": true,
+    "idempotent": true,
+    "conflict_retained": true,
+    "negative_test_retained": true,
+    "stable_paged_snapshot_no_loss": true,
+    "privacy_guard": true,
+    "execution_guard": true,
+    "dispatch_approval_still_required": true,
+    "manager_memory_and_triage_unchanged": true,
+    "no_verified_evidence": true,
+    "append_only": true
+  },
+  "passed": 11,
+  "total": 11,
+  "source_pins": {
+    "triage_r162.py": {
+      "before": "c0e007057f566cfd16b01d5823bec8ecfb7cf6a7542385f094b512af66b71058",
+      "after": "4382eee2d0f3a294ec1fc59c784b6083b4641692218f1802216315c8dcf76f4d"
+    },
+    "server.py": {
+      "before": "cc08c161695ce537b18254ca18aed38f90d0b1e5ff4b88a1a6c315aba422d026",
+      "after": "c6314874cb8902505bee4f5185c76095c33013b7b4d96e1c6d59b47a9494dee0"
+    }
+  },
+  "original_files_unchanged": true,
+  "candidate_only": true,
+  "no_promotion": true
+}
