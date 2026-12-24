@@ -6,7 +6,7 @@ OP="bim.manager.verify-event.v2"
 ID=re.compile(r"^[a-z0-9][a-z0-9._:-]{1,79}$")
 KEY=re.compile(r"^[A-Za-z0-9_:-]{1,80}$")
 HEX=re.compile(r"^[0-9a-f]{64}$")
-KINDS={"boolean_checks","json_counts","manager_receipt","technical_qa"}
+KINDS={"boolean_checks","json_counts","manager_receipt","technical_qa","mesa_public_aggregate"}
 MAX_EVIDENCE=262144
 def require(v,msg):
     if not v:raise Refused(msg)
@@ -40,7 +40,7 @@ def verified_result(e,raw):
     try:obj=json.loads(raw)
     except (UnicodeDecodeError,ValueError) as x:raise Refused("Evidence JSON invalid") from x
     require(type(obj) is dict,"Evidence must be a JSON object")
-    derived={};prior=None;technical=None
+    derived={};prior=None;technical=None;mesa=None
     if e["kind"]=="boolean_checks":
         flags={k:v for k,v in obj.items() if type(v) is bool}
         require(1<=len(flags)<=200 and set(obj)==set(flags)|{"errors","blocked"} and type(obj.get("errors")) is int and type(obj.get("blocked")) is int,"Boolean evidence contract invalid")
@@ -49,6 +49,9 @@ def verified_result(e,raw):
     elif e["kind"]=="technical_qa":
         from technical_qa import check_bundle
         t=check_bundle(raw);source={"derived":t["derived"]};technical={"total":t["derived"]["checks_total"],"passed":t["derived"]["checks_passed"],"rows":t["rows"],"documents":t["documents"]}
+    elif e["kind"]=="mesa_public_aggregate":
+        from mesa_queue_review import review
+        mesa=review(raw);source={"derived":mesa["derived"]}
     elif e["kind"]=="manager_receipt":
         st=obj.get("status");t=st.get("ticket") if isinstance(st,dict) else None
         require(type(t) is dict and t.get("status")=="completed" and isinstance(t.get("job_id"),str) and ID.fullmatch(t["job_id"]),"Completed prior ticket absent")
@@ -74,6 +77,9 @@ def verified_result(e,raw):
     if technical is not None:
         result["technical_qa"]=technical
         if technical["passed"]!=technical["total"] or claim_failures:result["verification_passed"]=False;result["claim_failures"]=claim_failures
+    if mesa is not None:
+        result["mesa_review"]=mesa
+        if not mesa["verification_passed"]:result["verification_passed"]=False
     return result
 class ManagerHub:
     def __init__(self,store,native_module):
@@ -116,7 +122,7 @@ class ManagerHub:
                     revalidated=False
                     if prior[1] in ("verified","verified_failed"):
                         checked=verified_result(e,raw)
-                        require(saved is not None and saved["facts"]==checked["facts"] and saved.get("prior")==checked.get("prior"),"Stored claim projection differs on revalidation")
+                        require(saved is not None and saved["facts"]==checked["facts"] and saved.get("prior")==checked.get("prior") and saved.get("mesa_review")==checked.get("mesa_review"),"Stored claim projection differs on revalidation")
                         revalidated=True
                     return {"idempotent":True,"event_id":eid,"state":prior[1],"result":saved,"ticket_id":prior[3],"new_dispatch":False,"revalidated":revalidated}
                 duplicate=d.execute("SELECT id,state,ticket_id FROM manager_events WHERE semantic=?",(semantic,)).fetchone()

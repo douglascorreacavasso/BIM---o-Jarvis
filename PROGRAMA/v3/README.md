@@ -73,3 +73,5 @@ R12 experimental: shared immutable technical N1 references and 10 independent ro
 R13 experimental organizational mesas: pinned shared technical hierarchy and role-local typed routines, dependency-aware scheduling, cache and separate opt-in new need research. See [MESAS_R13.md](MESAS_R13.md). No full native hierarchy or production activation.
 
 R14 scoped real read-only public MRCF aggregate review via New API and R13 typed mesa routines. No MRCF rerun, no model or promotion, missing metrics abstain. See [REAL_REVIEW_R14.md](REAL_REVIEW_R14.md).
+
+R15 scoped actual live queue + typed mesa public aggregate verification, one start and midflight authorized adenda, native receipts, no replay/model or promotion. See [MESA_QUEUE_R15.md](MESA_QUEUE_R15.md).
