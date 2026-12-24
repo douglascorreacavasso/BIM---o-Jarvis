@@ -1,0 +1,58 @@
+--- before/triage_r162.py
++++ candidate/triage_r162.py
+@@ -134,4 +134,44 @@
+             if old:require(old[0]==input_sha,"Conflicting triage request/snapshot");return {**json.loads(old[1]),"idempotent":True}
+             result=select(tasks,budget,verified);result.update({"client":self.client,"request":request,"objective":objective,"snapshot_sha":sha(canonical(tasks)),"budget":budget,"authorization_is_operator_reported":True,"priority_is_operator_reported":True,"source":"deterministic admissibility and explicit priority ordering","model_calls":0,"weights_changed":False})
+             c.execute("INSERT INTO decisions VALUES(?,?,?,?,?)",(self.client,request,input_sha,canonical(result),time.time()))
+-            return result+            return result
++
++    def exploratory(self,event):
++        """Open synthetic hypothesis/observation ledger; never manager dispatch or verified evidence."""
++        import math
++        require(type(event) is dict and set(event)=={"request","project","kind","claim","data_scope","test"},"Exploratory event shape")
++        require(ident(event["request"]) and ident(event["project"]),"Identity")
++        require(event["data_scope"]=="synthetic","Only synthetic metadata in this lane")
++        require(event["kind"] in ("hypothesis","observation","test"),"Event kind")
++        require(type(event["claim"]) is str and 1<=len(event["claim"])<=4096,"Claim bounds")
++        result=None
++        if event["kind"]=="test":
++            t=event["test"];require(type(t) is dict and set(t)=={"operation","a","b"} and t["operation"] in ("equal","less","greater"),"Synthetic test contract")
++            require(all(type(t[k]) in (int,float) and math.isfinite(t[k]) and abs(t[k])<=1e12 for k in ("a","b")),"Finite synthetic operands")
++            a,b=t["a"],t["b"];result={"observed":a==b if t["operation"]=="equal" else a<b if t["operation"]=="less" else a>b,"status":"synthetic_fixture_only"}
++        else:require(event["test"] is None,"No executed test on claim")
++        data={"namespace":"exploratory","kind":event["kind"],"event":event,"result":result,"verified_evidence":False,"dispatch_executed":False,"promotion_authorized":False,"weights_changed":False}
++        body=canonical(data);h=sha(body)
++        with self.exploration_db() as c:
++            c.execute("BEGIN IMMEDIATE")
++            old=c.execute("SELECT seq,content_sha FROM exploration WHERE client=? AND request=?",(self.client,event["request"])).fetchone()
++            if old:require(old[1]==h,"Exploratory event conflict");seq=old[0]
++            else:seq=c.execute("INSERT INTO exploration(client,request,project,content,content_sha) VALUES(?,?,?,?,?)",(self.client,event["request"],event["project"],body,h)).lastrowid
++        return {**data,"sequence":seq,"sha":h}
++    def exploration_db(self):
++        p=self.memory.path.parent/"exploratory-r163.sqlite"
++        c=sqlite3.connect(p,timeout=10)
++        c.executescript("""CREATE TABLE IF NOT EXISTS exploration(seq INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT NOT NULL,request TEXT NOT NULL,project TEXT NOT NULL,content TEXT NOT NULL,content_sha TEXT NOT NULL,UNIQUE(client,request));
++        CREATE TRIGGER IF NOT EXISTS exp_no_update BEFORE UPDATE ON exploration BEGIN SELECT RAISE(ABORT,'immutable exploration'); END;
++        CREATE TRIGGER IF NOT EXISTS exp_no_delete BEFORE DELETE ON exploration BEGIN SELECT RAISE(ABORT,'immutable exploration'); END;""")
++        return c
++    def exploratory_page(self,after=0,limit=20,snapshot=None):
++        require(type(after) is int and after>=0 and type(limit) is int and 1<=limit<=100,"Page bounds")
++        with self.exploration_db() as c:
++            hi=c.execute("SELECT COALESCE(MAX(seq),0) FROM exploration WHERE client=?",(self.client,)).fetchone()[0]
++            if snapshot is None:snapshot=hi
++            require(type(snapshot) is int and after<=snapshot<=hi,"Snapshot bounds")
++            rows=c.execute("SELECT seq,content,content_sha FROM exploration WHERE client=? AND seq>? AND seq<=? ORDER BY seq LIMIT ?",(self.client,after,snapshot,limit+1)).fetchall()
++            require(all(sha(x)==h for _,x,h in rows),"Exploratory integrity")
++        more=len(rows)>limit;rows=rows[:limit]
++        return {"namespace":"exploratory","snapshot":snapshot,"items":[{**json.loads(x),"sequence":seq,"sha":h} for seq,x,h in rows],"next":rows[-1][0] if more else None,"dispatch_executed":False}
+--- before/server.py
++++ candidate/server.py
+@@ -62,6 +62,8 @@
+         if path=="/api/r162":
+             if self.r162 is None:raise Refused("R16.2 triage disabled")
+             action=data.get("action")
++            if action=="explore_append" and set(data)=={"action","event"}:return self.r162.exploratory(data["event"])
++            if action=="explore_page" and set(data)=={"action","after","limit","snapshot"}:return self.r162.exploratory_page(data["after"],data["limit"],data["snapshot"])
+             if action=="register" and set(data)=={"action","tasks","confirmed"}:return self.r162.register(data["tasks"],data["confirmed"])
+             if action=="prioritize" and set(data)=={"action","request","objective","budget","confirmed"}:
+                 # A local proposal only, not permission to execute. Bound requested budget explicitly.
