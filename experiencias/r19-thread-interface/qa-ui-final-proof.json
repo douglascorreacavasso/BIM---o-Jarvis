@@ -1,0 +1,52 @@
+{
+  "checks": [
+    {
+      "name": "one plus",
+      "pass": true
+    },
+    {
+      "name": "work tab active after restart",
+      "pass": true
+    },
+    {
+      "name": "work history from prior QA",
+      "pass": true
+    },
+    {
+      "name": "work target selector hidden",
+      "pass": true
+    },
+    {
+      "name": "plus new manager",
+      "pass": true
+    },
+    {
+      "name": "new manager from single plus",
+      "pass": true
+    },
+    {
+      "name": "plus new conversation",
+      "pass": true
+    },
+    {
+      "name": "new chat from same plus",
+      "pass": true
+    },
+    {
+      "name": "small screen send fully visible",
+      "pass": true
+    },
+    {
+      "name": "no JS errors",
+      "pass": true
+    },
+    {
+      "name": "PE icon and group icon embedded",
+      "pass": true
+    },
+    {
+      "name": "seven embedded icon sizes",
+      "pass": true
+    }
+  ]
+}
