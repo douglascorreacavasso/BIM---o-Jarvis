@@ -1,0 +1,547 @@
+{
+  "schema": "bim.r18.actual-published-receipts/1",
+  "passed": 23,
+  "total": 23,
+  "checks": [
+    "native App/Memory/ManagerHub",
+    "fresh profile",
+    "8 exact source receipts in native queue",
+    "7 scope receipts, 1 failed creative criterion",
+    "native read-only lifecycle",
+    "all actual checks compared",
+    "Memory records exact scopes",
+    "no duplicate records",
+    "register actual review backlog",
+    "real queue selects only three scoped reviews",
+    "blocked device tasks not proposed",
+    "no dispatch from proposals",
+    "snapshot replay",
+    "3 authorized local comparisons actually executed",
+    "new reviews 12/12",
+    "CAIN negative source remains negative",
+    "native source chain",
+    "reviews completed as evidence comparisons",
+    "remaining reviews distinct; completed not reselected",
+    "no new dispatch from second triage",
+    "memory retained 10 positive metadata checks and failed CAIN source",
+    "restart persists Memory without reprocessing",
+    "restart preserves second triage replay"
+  ],
+  "source_receipts": 8,
+  "new_local_reviews": 3,
+  "source_checks_passed": 40,
+  "source_checks_total": 41,
+  "review_checks_passed": 12,
+  "review_checks_total": 12,
+  "memory_states": {
+    "verified": 10,
+    "verified_failed": 1
+  },
+  "first_proposals": [
+    "cain-gate-review",
+    "ccs-runtime-review",
+    "motriz-source-review"
+  ],
+  "second_proposals": [
+    "player-arm-plan-review",
+    "prisma-cache-review"
+  ],
+  "audit": [
+    {
+      "id": "cain-r9",
+      "state": "verified_failed",
+      "proof_sha": "49261172371a8709506465c64f405373b61a804cae0462576eacf286e8afaf98",
+      "receipt_sha": "03ebc9773f43c557b0dbe4aed1abd420d4709ea0247fa7d21b76062fca0f475b",
+      "checks": [
+        {
+          "actual": 12,
+          "id": "pairs",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": 1182,
+          "id": "calls",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": 1,
+          "id": "selected_c",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": 1,
+          "id": "selected_j",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": false,
+          "id": "actual_gate_requirement",
+          "kind": "json_eq",
+          "passed": false
+        },
+        {
+          "actual": false,
+          "id": "functional_not_run",
+          "kind": "json_eq",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "cain-r9-review",
+      "state": "verified",
+      "proof_sha": "e29570e921167fa94f1077ca57fdded25b6f7a56c4a30cfcd1c981338a065688",
+      "receipt_sha": "2df99e8aafb7392112b36e37cb826969122fbc19a2204e315d975f7f5c5ddcb5",
+      "checks": [
+        {
+          "actual": 3,
+          "id": "support",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": 23,
+          "id": "reserve_c",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": 23,
+          "id": "reserve_j",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": false,
+          "id": "gate_failed",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": 0,
+          "id": "functional_count",
+          "kind": "json_eq",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "nodered-r4",
+      "state": "verified",
+      "proof_sha": "bf35b67411d2aa8bbfa56df5e3b0794b2187379fb3a1ee18456c5ae6245f2eaf",
+      "receipt_sha": "54f51598ddd79f15fd4c0b5187d423724cf95f3a99f3225db8f09b491214b02b",
+      "checks": [
+        {
+          "actual": true,
+          "id": "http",
+          "kind": "text_contains",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "id": "dom",
+          "kind": "text_contains",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "id": "runtime",
+          "kind": "text_contains",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "id": "mock",
+          "kind": "text_contains",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "id": "no_production",
+          "kind": "text_contains",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "nodered-r4-review",
+      "state": "verified",
+      "proof_sha": "d0eb30cd1c2142e57fae48a1415d64fbdd0f85f365b6b12b5a031dcf5949ea32",
+      "receipt_sha": "3ecc7f260adc6e2beb4c05f073806a578cf5191d94f33b474463cce3798ebb1c",
+      "checks": [
+        {
+          "actual": true,
+          "id": "inactive",
+          "kind": "text_contains",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "id": "only_loopback",
+          "kind": "text_contains",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "id": "not_remote",
+          "kind": "text_contains",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "id": "no_climex",
+          "kind": "text_contains",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "motriz-contract",
+      "state": "verified",
+      "proof_sha": "07b6d0e923223d5938b99ac46ba426cdc32a1e28f223654dcd0df393523530a2",
+      "receipt_sha": "91d6bab75daa530a662dbb9acb4cc15d156af9cadd9f1423a57970a9918210d1",
+      "checks": [
+        {
+          "actual": true,
+          "id": "valid",
+          "kind": "text_contains",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "id": "invalid",
+          "kind": "text_contains",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "id": "eco",
+          "kind": "text_contains",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "id": "sources_missing",
+          "kind": "text_contains",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "motriz-contract-review",
+      "state": "verified",
+      "proof_sha": "b4e14e8d1ba1e288faeb0f8766337ea122592f2e766ad856ee1c920c3a912a93",
+      "receipt_sha": "b55ae912ac84d258a36fa6b3491b6a5677898fbe43568142b5011f32d809b4e4",
+      "checks": [
+        {
+          "actual": true,
+          "id": "negative_baseline",
+          "kind": "text_contains",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "id": "source_not_recreated",
+          "kind": "text_contains",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "id": "no_training",
+          "kind": "text_contains",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "player-r7",
+      "state": "verified",
+      "proof_sha": "8f57ae80f26cc1122bb70fffa7b7316e2cd1125bc72bd9092a019ad9fce18fe7",
+      "receipt_sha": "f183465b86d54f4a4654e97a3985e79d9c12d062794d00043286938fa9685a3e",
+      "checks": [
+        {
+          "actual": 20,
+          "id": "native_pass",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": 20,
+          "id": "native_total",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": 20,
+          "id": "listed_checks",
+          "kind": "list_count",
+          "passed": true
+        },
+        {
+          "actual": false,
+          "id": "boot_absent",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": false,
+          "id": "adb_absent",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": 0,
+          "id": "commercial_absent",
+          "kind": "json_eq",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "player-r8",
+      "state": "verified",
+      "proof_sha": "94db6f94e6f4726b19d2571da97fa9a8654cdcffec2ab1338881645547354524",
+      "receipt_sha": "eb7481f48f3aa2ea4cb7dddd03801f2b84daa01ef2bd3582e6bebcd9d67f6aec",
+      "checks": [
+        {
+          "actual": 11,
+          "id": "isa_pass",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": 11,
+          "id": "listed_checks",
+          "kind": "list_count",
+          "passed": true
+        },
+        {
+          "actual": false,
+          "id": "boot_absent",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": false,
+          "id": "apk_absent",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": false,
+          "id": "kvm_absent",
+          "kind": "json_eq",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "player-r9",
+      "state": "verified",
+      "proof_sha": "1a79ffb1c166008c707dd4cc0aa45635e56f18b7e5059bc6699cc1f3f36815af",
+      "receipt_sha": "c9d740bace77d00c1131cf63bb8c437e251843ae2f999442f01cde44f4970d88",
+      "checks": [
+        {
+          "actual": true,
+          "id": "planning_only",
+          "kind": "text_contains",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "id": "no_boot",
+          "kind": "text_contains",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "id": "blocked_host",
+          "kind": "text_contains",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "id": "unit_count",
+          "kind": "text_contains",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "qa46-contract",
+      "state": "verified",
+      "proof_sha": "431949e0534224c761b1147ccfab4e697b08eff0f0abb50e20a2168947ad2058",
+      "receipt_sha": "aadecd8460c45a8e77f2ce7f7c1305ef53e9ee62419dccc23c01c123e35cb214",
+      "checks": [
+        {
+          "actual": "PASS_SYNTHETIC_ONLY",
+          "id": "contract_only",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": 48,
+          "id": "matrix",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": 13,
+          "id": "methods",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": false,
+          "id": "native_source_absent",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": false,
+          "id": "native_integration_absent",
+          "kind": "json_eq",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "prisma-r9",
+      "state": "verified",
+      "proof_sha": "505672d49ec83a82f4ea1c12003254dfb397fb6e49845ebb20ad25fee501fac6",
+      "receipt_sha": "2b68011d33cd28eb1b8d3a58994cf5f88aef3a942c1d5c35b6530300d270057b",
+      "checks": [
+        {
+          "actual": 15,
+          "id": "r9_pass",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": 15,
+          "id": "r9_total",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": 0,
+          "id": "recovered_no_encode",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": 0,
+          "id": "recovered_no_probe",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": false,
+          "id": "not_approved",
+          "kind": "json_eq",
+          "passed": true
+        },
+        {
+          "actual": true,
+          "id": "linux_only",
+          "kind": "text_contains",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "source_pins": [
+    {
+      "repo": "PLAYER---criar-jogos",
+      "commit": "280ea3b896f1cfe02acc455ca7833d67409cd145",
+      "path": "experiencias/player-android-real-sdk-r7/proof-summary.json",
+      "blob": "ad17df723cc98694de5f3d111eb9c1f7001ee71c",
+      "sha256": "117c7d8f57647a1f29b94aca2d363bb36cfacb8f9d2898c883df2b948ec15675"
+    },
+    {
+      "repo": "PLAYER---criar-jogos",
+      "commit": "abd35e5cb3491368ad49dde9180adbb99b811b2e",
+      "path": "experiencias/player-arm-isa-r8/proof.json",
+      "blob": "c4d6640bbfa67d8911ae262ea1378a7509151a64",
+      "sha256": "94d3a530a9dfa60ac35eb2a096ab6fc57e6e55a8dd85ca90925917047610b9b1"
+    },
+    {
+      "repo": "PLAYER---criar-jogos",
+      "commit": "c3337a18979f15ce3f57de42525b2c1ff16b37ec",
+      "path": "experiencias/player-arm-vm-planning-r9/README.md",
+      "blob": "d04ffc2b0a3a4f133d8fc5711dee539169f13b1b",
+      "sha256": "5224e994a5d6875a59101045f77ff4f465e19df158035f1806ac708a444811fb"
+    },
+    {
+      "repo": "PLAYER---criar-jogos",
+      "commit": "1c1c4707460ee87d9add858fd72d50a5fd81277a",
+      "path": "experiencias/dungeon-tycoon-qa46-respawn-contract/receipt.json",
+      "blob": "b6a89a2bdbe661da081cd4cfb8e2f42f6c8a03b3",
+      "sha256": "3db1c1b81476b6fecf1761595baa5cd157915d5df4ed514918636d8e94949eb6"
+    },
+    {
+      "repo": "CAIN-Studio",
+      "commit": "820f4b27ca9a83442b60f93e6f01a8fa236ed164",
+      "path": "experimentos/studio-exploracao-r9/SUMARIO-dev.json",
+      "blob": "3c3afbb92ab3362e29a958d4e8920a89c33797d5",
+      "sha256": "6a46d6ed0de6a9eec3ce8bd6064ea073cd5f623b81ed23508340ec6e47688c54"
+    },
+    {
+      "repo": "DOCUMENTA-O-BASE",
+      "commit": "e296722f1da0e10b41af69fe31fa48045170919e",
+      "path": "programas/PRISMA-Render-Studio/R9-stage-recovery/README.md",
+      "blob": "3b75b5d29970d10ee844df5f1f609945497d71d3",
+      "sha256": "564ca2fb478a148c5039e20fdbe6233eb905dafde246ba82da0e9c7590b70163"
+    },
+    {
+      "repo": "CCS---CRIA-CHAT-STUDIO-V12.3",
+      "commit": "0ecd573ae5140f900ff96665592dcff03e4cee8b",
+      "path": "experimentos/ccs-nodered-r4/README.md",
+      "blob": "4361cbf64324b2eba00620def6e36bad3e8adc47",
+      "sha256": "b125d2a22c90fe20498bef31d84b70d2db0452db7a45a13223ed645698c8af89"
+    },
+    {
+      "repo": "MOTRIZ-Fabrica-de-Motores",
+      "commit": "20e79dd5acb17279bb1222a5dcd2dfffb215ddb0",
+      "path": "experiencias/contrato-resiliente-r1/README.md",
+      "blob": "6be8242fd490c7583fa54c5f082cb5781033d94a",
+      "sha256": "8f5842b6e7f01724ef9c2e7df368b3c1d8183e9666f8f8a61d826049591738d6"
+    },
+    {
+      "repo": "DOCUMENTA-O-BASE",
+      "commit": "e296722f1da0e10b41af69fe31fa48045170919e",
+      "path": "programas/PRISMA-Render-Studio/R9-stage-recovery/proof.json",
+      "blob": "d0e46587e97f22d1c54f26d23cba0fe939fe627d",
+      "sha256": "e7a02edcc6370e72b31e5579b95de302e65b7284682f8a85a6de46383faed43d"
+    },
+    {
+      "repo": "New-API",
+      "commit": "37da9d3a19ddb030a1fd24359d58b3ae32eb786c",
+      "path": "programa/candidato/server.py",
+      "blob": "4177b2dec6f8b81cebee858126e3810c359b3be5",
+      "sha256": "01396197a7c1b28fc6eee438e351801aa7aadb8b46b5c62ad596559dca567c60"
+    },
+    {
+      "repo": "BIM---o-Jarvis",
+      "commit": "5afa29a734da3acea5f9ce58648f1b25a9be33e8",
+      "path": "experiencias/r16-3-ui-integration/source/PROGRAMA/v3/server.py",
+      "blob": "79a3f22ea877d160436d8ebb6cf2a9aa74cc0112",
+      "sha256": "443c952a7aebd82b2b2c6b6396d4e77ed612e31fbf71403eba5b9b1d80f4f5c1"
+    },
+    {
+      "repo": "BIM---o-Jarvis",
+      "commit": "59aaf9f97e8173dc439eec6ea7217b11044e900b",
+      "path": "experiencias/r17-native-memory-negative-retry/triage_r163.py",
+      "blob": "528c554d3159a3cff8e38de38f7268a5eaf6ce58",
+      "sha256": "232292d3c15ed8d51d6d9c9b3f8e23c8915fcb6f000b447b9adedde738f42f84"
+    }
+  ],
+  "model_calls": 0,
+  "weights_changed": false,
+  "project_commands": 0,
+  "scope": "actual published candidate metadata, native read-only comparator and local HTTP; source project tests not repeated; no native project homologation, no private DB, no autonomous external execution"
+}
