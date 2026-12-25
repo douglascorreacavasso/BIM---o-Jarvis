@@ -1,0 +1,91 @@
+{
+  "checks": [
+    {
+      "name": "initial manager loaded",
+      "pass": true
+    },
+    {
+      "name": "left nav removed",
+      "pass": true
+    },
+    {
+      "name": "right manager + conversations tabs",
+      "pass": true
+    },
+    {
+      "name": "manager created and empty",
+      "pass": true
+    },
+    {
+      "name": "Shift Enter new line",
+      "pass": true
+    },
+    {
+      "name": "Enter submits immediately",
+      "pass": true
+    },
+    {
+      "name": "actual UI response rendered",
+      "pass": true
+    },
+    {
+      "name": "new conversation empty",
+      "pass": true
+    },
+    {
+      "name": "click Enviar rendered response",
+      "pass": true
+    },
+    {
+      "name": "chat titled after first turn",
+      "pass": true
+    },
+    {
+      "name": "old manager history recovered",
+      "pass": true
+    },
+    {
+      "name": "16 work threads displayed",
+      "pass": true
+    },
+    {
+      "name": "work thread focused",
+      "pass": true
+    },
+    {
+      "name": "work feedback response visible",
+      "pass": true
+    },
+    {
+      "name": "active work and feedback survived reload",
+      "pass": true
+    },
+    {
+      "name": "1024 composer does not overlap sidebar",
+      "pass": true
+    },
+    {
+      "name": "no uncaught JS exceptions",
+      "pass": true
+    },
+    {
+      "name": "exactly 3 persisted test turns",
+      "pass": true
+    },
+    {
+      "name": "distinct session IDs",
+      "pass": true
+    },
+    {
+      "name": "feedback persisted on its task",
+      "pass": true
+    }
+  ],
+  "engines": [
+    "local_neural",
+    "local_neural",
+    "local_neural_cpu"
+  ],
+  "task_count": 16,
+  "errors": []
+}
