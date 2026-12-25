@@ -45,8 +45,14 @@ CREATE TABLE IF NOT EXISTS feedback(task TEXT,revision INTEGER,request TEXT UNIQ
                 if not reply:raise Refused('Resposta vazia')
             except (Refused,OSError,ValueError,KeyError) as e:
                 engine='local_deterministic';reason=str(e)[:240]
+                try:
+                    from cpu_fallback_r18 import cpu_text
+                    reply=cpu_text(self.app,prompt);engine="local_neural_cpu"
+                except (Refused,OSError,ValueError,KeyError) as cpu_error:
+                    reason=(reason+" | CPU: "+str(cpu_error))[:240]
                 # Honest fallback, no fabricated inference.
-                if mode=='chat' and not t and text.casefold().strip('!?., ') in ('oi','olá','ola','bom dia','boa noite','boa tarde'):
+                if engine=='local_neural_cpu':pass
+                elif mode=='chat' and not t and text.casefold().strip('!?., ') in ('oi','olá','ola','bom dia','boa noite','boa tarde'):
                     reply='Olá! Sou o BIM. Posso organizar a carteira local, retomar uma tarefa e registrar seu feedback. Selecione uma tarefa ou diga o que deseja revisar.'
                 elif t:
                     reply=f"Entendi seu pedido sobre {t['title']}. Estado registrado: {t['status']}. Posso organizar este pedido como proposta de revisão, sem executar alterações externas."
