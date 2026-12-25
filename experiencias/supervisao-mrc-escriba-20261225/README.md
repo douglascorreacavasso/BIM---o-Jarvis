@@ -18,3 +18,6 @@ Fila 31→32, um recibo nativo R21 negativo: 7777805c042d9dbb34ce3d54a69dba1e371
 
 ## Sétima rodada BIM
 Fila 32→33; um recibo R22 negativo: e467bd393ccd0f86f6e5834dce88a8e84a096bd9ef540a675ef9aefce64bfb36. 16 backups SQLite, quick_check, restauração bytes iguais em cópia, dry-run, uma revisão, duplicata 0, tarefa pending, demais preservadas, fila inativa. BIM verifica evidência, não executa scanner nem promove versão.
+
+## Oitava rodada BIM
+Fila 33→34, recibo de R23: ee42a0dcf3d253580455ddae8caf546296ad35e3daf968d10b7b833367e74dc0. 16 backups SQLite, quick_check e restauração bytes iguais, dry-run, revisão 1 e duplicata 0, tarefa pending, demais preservadas, fila inativa. BIM certifica revisão de evidência, não execução/treinamento do scanner.
