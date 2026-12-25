@@ -21,6 +21,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             PROGRAMA/v3
+            PROGRAMA/conversa_orbital
             experiencias/r16-2-typed-triage/source/PROGRAMA/v3
             experiencias/r16-3-ui-integration/source/PROGRAMA/v3
             experiencias/r17-native-memory-negative-retry
