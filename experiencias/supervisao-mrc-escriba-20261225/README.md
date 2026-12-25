@@ -9,3 +9,6 @@ Fila candidata 27→28, somente uma revisão nova ESCRIBA. Backup incremental de
 
 ## Quarta rodada de supervisão
 Fila 28→30; dois novos recibos nativos R20 MRC/MRCF e revisão visual ESCRIBA, 16 backups SQLite, quick_check e restauração em cópia byte a byte, dry-run idêntico, 2 revisões registradas e duplicata 0. Tarefas mantidas pendentes, fila inativa. BIM não despachou programas. Recibos 202e4c6d9e8b68eafd4cf5dc4cbaf6ef2a20c3647143b854dcc73dd9424660fe e cbcb26976d6a7a4076ce2493713e957e120acc38b687bad6622174654d63b871.
+
+## Quinta rodada BIM
+Fila candidata 30→31, um recibo nativo novo de revisão ESCRIBA: 40a07be79cd5b5960e7e884352e9ebed51a683ee62487804f12a3d69fdc6d1e5. 16 backups SQLite, quick_check e restauração byte a byte em cópia; dry-run idêntico, revisão 1, duplicata 0, tarefa pending, demais tarefas preservadas, fila inativa. Verificação de evidência, não despacho de programa nem homologação do scanner.
