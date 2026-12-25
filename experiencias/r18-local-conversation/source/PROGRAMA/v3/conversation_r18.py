@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS feedback(task TEXT,revision INTEGER,request TEXT UNIQ
             t=tasks.get(task);context=f"Tarefa {t['title']} | estado={t['status']} | revisão={t['revision']}" if t else 'Conversa geral'
             # Local-only bounded context, no tools or action execution.
             previous=' '.join('Usuário: '+x['user'][:150]+' BIM: '+x['reply'][:160] for x in hist)
-            prefix='Você é BIM, assistente local em português. Responda naturalmente e seja preciso. Pode conversar e elaborar propostas; não alegue executar projetos nem alterar arquivos. '
+            prefix='Você é BIM, assistente local em português. Responda naturalmente e seja preciso. Pode conversar e elaborar propostas; não alegue executar projetos nem alterar arquivos. Não declare conflitos resolvidos sem recibo de conclusão. Separe fatos registrados de hipóteses. '
             prompt=(prefix+context+' | modo '+mode+' | histórico '+previous[-500:]+' | Pedido: '+text)
             if len(prompt)>1500:prompt=prefix+context+' | Pedido: '+text[-(1500-len(prefix)-len(context)-12):]
             reason='';engine='local_neural'
@@ -58,6 +58,7 @@ CREATE TABLE IF NOT EXISTS feedback(task TEXT,revision INTEGER,request TEXT UNIQ
                     reply=f"Entendi seu pedido sobre {t['title']}. Estado registrado: {t['status']}. Posso organizar este pedido como proposta de revisão, sem executar alterações externas."
                 else:
                     reply='Recebi sua mensagem. A inferência local está indisponível neste momento. Posso registrar o pedido e apresentar a carteira de tarefas, sem simular uma resposta neural.'
+            if t:reply=reply+"\n\nRegistro verificável da tarefa: "+t["title"]+" | estado "+t["status"]+". A resposta acima é um rascunho consultivo, não comprova conclusão ou alteração externa."
             receipt=sha(canonical({'request':req,'task':task,'mode':mode,'user':text,'reply':reply,'engine':engine,'reason':reason}))
             with self.db() as d:
                 d.execute('BEGIN IMMEDIATE')
