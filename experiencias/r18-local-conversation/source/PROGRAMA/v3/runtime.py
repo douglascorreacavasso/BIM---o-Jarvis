@@ -196,8 +196,12 @@ class Ollama:
             with contextlib.closing(self.stream(payload)) as stream:
                 for result in stream:
                     if not isinstance(result.get("response",""),str):raise Refused("Resposta inválida")
-                    if not result.get("done"):
+                    if not result.get("done") and result.get("response"):
                         resident=self.loaded()
+                        # A primeira atualização do inventário pode atrasar alguns fragmentos.
+                        for attempt in range(10):
+                            if resident:break
+                            time.sleep(0.2);resident=self.loaded()
                         if len(resident)!=1 or resident[0].get("name",resident[0].get("model"))!=name:raise Refused("Residência GPU não verificável ou sessão concorrente")
                         row=resident[0];size=row.get("size");gpu=row.get("size_vram")
                         if type(size) is not int or type(gpu) is not int or size<=0 or gpu!=size:raise Refused("Offload para CPU ou residência GPU não comprovada; interrompido")
