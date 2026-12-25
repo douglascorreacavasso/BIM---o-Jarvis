@@ -1,0 +1,20 @@
+{
+  "checks": {
+    "no_left": true,
+    "right": true,
+    "manager_created": true,
+    "manager_not_in_chat": true,
+    "chat_only": true,
+    "chat_not_a": true,
+    "restore_a": true,
+    "restore_b": true,
+    "reload": true,
+    "no_overlap": true,
+    "no_scroll_x": true,
+    "no_js_error": true
+  },
+  "passed": 12,
+  "total": 12,
+  "errors": [],
+  "scope": "real browser UI with isolated local backend and fixture broker; no actual model"
+}
