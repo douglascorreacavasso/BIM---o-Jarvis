@@ -6,3 +6,6 @@ Lacuna: adapter atual verifica evidência e não executa programas externos. Pr�
 
 ## Terceira rodada de supervisão
 Fila candidata 27→28, somente uma revisão nova ESCRIBA. Backup incremental de 16 SQLite, quick_check e restauração byte a byte em cópia; dry-run idêntico, registro duplicado 0, tarefa pendente, prioridade e demais tarefas inalteradas, fila final inativa. Recibo nativo 0bc8db4c6abcf9e39336fd2dd5f669e5a94e8c9594e5d24ceb52e74a6f6ce3d5 certifica revisão da evidência: 20/23 regiões no segundo lote e 22/29 no agregado de duas fotos. Sem aprovação do scanner, sem tradução ou despacho de programa pelo BIM.
+
+## Quarta rodada de supervisão
+Fila 28→30; dois novos recibos nativos R20 MRC/MRCF e revisão visual ESCRIBA, 16 backups SQLite, quick_check e restauração em cópia byte a byte, dry-run idêntico, 2 revisões registradas e duplicata 0. Tarefas mantidas pendentes, fila inativa. BIM não despachou programas. Recibos 202e4c6d9e8b68eafd4cf5dc4cbaf6ef2a20c3647143b854dcc73dd9424660fe e cbcb26976d6a7a4076ce2493713e957e120acc38b687bad6622174654d63b871.
