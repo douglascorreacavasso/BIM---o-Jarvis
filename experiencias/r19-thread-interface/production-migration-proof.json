@@ -1,0 +1,10 @@
+{
+  "dbs": 16,
+  "legacy_turns_feedback": [
+    1,
+    0
+  ],
+  "qa_snapshot_preserved": true,
+  "no_test_turns_in_active": true,
+  "sidecar_path_migrated": true
+}
