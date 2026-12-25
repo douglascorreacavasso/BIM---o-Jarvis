@@ -3,3 +3,6 @@ Duas rodadas reais em candidato R19/R22, adapter native_evidence_review, fila 23
 Recibos R1: 95072b6b31c2950fca9f9080152d288e8a19b78af781861fce0605886be35de5, 2319e4af3a4c42048d26b144d1d6930559646d58c89d93f287fcda743944e5ca.
 Recibos R2: 5d921736758899a99ddd18824692bd460e0d966be16b12a51358bdf430ecfe4b, 3f889ae3de5de68fd20bbac3a8ff7a8d051d404e14788bd21784bbbaaa13fbd1.
 Lacuna: adapter atual verifica evidência e não executa programas externos. Próximo passo: contrato tipado de estado, prova e idempotência por executor para acompanhamento incremental, sem repetir cálculo e sem misturar treinamento com validação.
+
+## Terceira rodada de supervisão
+Fila candidata 27→28, somente uma revisão nova ESCRIBA. Backup incremental de 16 SQLite, quick_check e restauração byte a byte em cópia; dry-run idêntico, registro duplicado 0, tarefa pendente, prioridade e demais tarefas inalteradas, fila final inativa. Recibo nativo 0bc8db4c6abcf9e39336fd2dd5f669e5a94e8c9594e5d24ceb52e74a6f6ce3d5 certifica revisão da evidência: 20/23 regiões no segundo lote e 22/29 no agregado de duas fotos. Sem aprovação do scanner, sem tradução ou despacho de programa pelo BIM.
