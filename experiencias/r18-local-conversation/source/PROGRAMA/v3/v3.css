@@ -36,3 +36,19 @@
 @media(min-width:981px) and (max-width:1150px){.app{grid-template-columns:190px minmax(430px,1fr) 250px}.compositor{margin:6px 3% 0;gap:4px;padding:5px}.compositor .anexar,.compositor .microfone,.compositor .modo-voz{display:none}.conversa{padding-left:12px;padding-right:12px}.r17Portfolio .p-row{grid-template-columns:46px minmax(0,1fr) 66px}.chat18bar{padding:6px 3%}}
 .principal{grid-template-rows:70px minmax(0,1fr) auto auto auto}
 #chat18Task:focus,#chat18Mode:focus{outline:2px solid #7cc5db}.p-row[data-task]{cursor:pointer}.p-row[data-task]:hover{outline:1px solid #7cc5db}
+/* Prevent long selected option and chat context from inflating the central grid. */
+.principal,.conversa,.lateral,.chat18bar,.compositor{min-width:0}
+.principal{overflow:hidden}
+#chat18Task{width:0;min-width:100px;flex:1 1 140px}
+#chat18Mode{flex:0 1 145px;min-width:100px}
+.boas-vindas .orbe-palco{width:min(250px,31vh,31vw)}
+@media(min-width:981px) and (max-width:1150px){
+ .app{grid-template-columns:190px minmax(0,1fr) 250px}
+ .principal,.conversa{min-width:0;max-width:100%}
+ .chat18bar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 7px}
+ #chat18Task,#chat18Mode{width:100%;min-width:0;max-width:100%}
+ #chat18Engine{grid-column:1/-1}
+ .direita .abas{display:flex;flex-wrap:wrap;gap:2px}
+ .direita .abas button{font-size:.72rem;padding:7px 6px}
+ .boas-vindas .orbe-palco{width:min(190px,26vh,26vw)}
+}
