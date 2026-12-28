@@ -3,6 +3,7 @@ import pathlib,sqlite3,json,subprocess,shutil,threading,re,time,os,hashlib
 from runtime import canonical,sha,Refused,HERE
 from manager_hub import require,ID,HEX
 from experience_r16 import receipt_ok
+from neural24 import ColdNeural
 A=HERE/'cain24'
 GOALS={'review','coordination'}
 LABELS={'prepare':'Revisar vínculo de evidência','route':'Mapear dependência para revisão','combine':'Consolidar proposta consultiva','verify':'Conferir plano para revisão humana'}
@@ -140,12 +141,17 @@ CREATE TABLE IF NOT EXISTS ratings(project TEXT NOT NULL,receipt TEXT NOT NULL,v
         x=response['result'];checks=check_plan(q,x)
         # Re-read evidence at completion; if changed, refuse rather than store stale plan.
         require(self.evidence(project,ids)==ev,'Evidência mudou durante planejamento')
+        # Neural inspection is optional consultative metadata only; no gating, action dispatch or model training.
+        try:
+            neural=ColdNeural(self.s.root,A).inspect(node,project,q,ev,x,checks)
+        except (OSError,ValueError,sqlite3.Error,subprocess.SubprocessError,KeyError,TypeError):
+            neural={'schema':'bim.cain24.neural-cold/2','status':'unavailable','weights_changed':False,'training':False,'influences_plan':False}
         signatures=[z['role_signature'] for z in checks];seen=set()
         with self.db() as db:
             for (raw,) in db.execute('SELECT result FROM plans WHERE project=?',(project,)):
                 p=json.loads(raw);self.attest(p)
                 if p.get('goal')==goal:seen.update(z['role_signature'] for z in p.get('checks',[]))
-        return {'idempotent':False,'record':self.save(project,req,input_sha,{**base,'status':x['status'],'route':('legacy_no_local_evidence' if mode=='guarded' and effective=='legacy' else x.get('route')),'local_gate':gate_local,'effective_mode':effective,'alternatives':x['alternatives'],'checks':checks,'used':x['used'],'budget':budget,'gate_r19':{'method':g['method'],'used':g['used'],'verified_rows':8},'method_program':x.get('method_program',[]),'resources':res,'novel_within_project':bool(signatures and any(z not in seen for z in signatures)),'novelty_scope':'assinatura estrutural de papéis no mesmo projeto/objetivo; não novidade global','feedback_scope':'preferência append-only por projeto; calibração e pesos intactos'})}
+        return {'idempotent':False,'record':self.save(project,req,input_sha,{**base,'status':x['status'],'route':('legacy_no_local_evidence' if mode=='guarded' and effective=='legacy' else x.get('route')),'local_gate':gate_local,'effective_mode':effective,'alternatives':x['alternatives'],'checks':checks,'used':x['used'],'budget':budget,'gate_r19':{'method':g['method'],'used':g['used'],'verified_rows':8},'method_program':x.get('method_program',[]),'resources':res,'neural_cold':neural,'novel_within_project':bool(signatures and any(z not in seen for z in signatures)),'novelty_scope':'assinatura estrutural de papéis no mesmo projeto/objetivo; não novidade global','feedback_scope':'preferência append-only por projeto; calibração e pesos intactos'})}
     def resume(self,d):
         require(set(d)=={'action','project','receipt','confirmed'} and d['confirmed'] is True,'Confirme retomada de consulta')
         with self.db() as db:r=db.execute('SELECT result FROM plans WHERE project=? AND receipt=?',(d['project'],d['receipt'])).fetchone()

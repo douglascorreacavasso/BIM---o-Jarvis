@@ -3,12 +3,12 @@
   "source/PROGRAMA/v3/server.py": "a2f33ae6ae85857aa1b6ebaac38058ef5fa4051869926a625d0bfe7b515e0a83",
   "source/PROGRAMA/v3/v3.js": "81beba13071bd1f693efebe9c60811204c6f8565677b2253c4db1a565166143e",
   "entry.py": "bd7ad063ad5673a56eb990b2b6e027aa3c9feeaeaa8a850c09a111dfd3a51852",
-  "source/PROGRAMA/v3/creative24.py": "9011013cc43345acd423297d4b5e9d29bcfe7d985ca187695cd52fcbcb7d56e8",
-  "source/PROGRAMA/v3/creative24.js": "0d83ed77aac8285e9e95977243cb138a4255fc5847bb57c5b4efa3a8982f70a8",
+  "source/PROGRAMA/v3/creative24.py": "13c6647d455cb31f7f3fe5fac7f055d41f0798ac5c39eaad188705a910434a1c",
+  "source/PROGRAMA/v3/creative24.js": "4ac3b73336a55e32968746208d334360a9ccf55347b56127f3bc0509e5107f96",
   "source/PROGRAMA/v3/creative24.css": "695ed1811efe3f50ccf41a11cf8d5eeca5949c051439b09d0c6f5792e379fb8d",
-  "source/PROGRAMA/v3/README-CAIN-R24.md": "f71e3aaadfcd8fe1b4e913fb496d1aa84740af79cc485e226302cc7f6e6efa28",
+  "source/PROGRAMA/v3/README-CAIN-R24.md": "ef79094004bb6b81b3250294e17c4e460976d6e3f40d214d6332061beeadc203",
   "source/PROGRAMA/v3/cain24/bim-bridge.cjs": "0016c0984797309a582725419cb74e94841930234b2ea53ac64e3d1bc7b63de2",
-  "source/PROGRAMA/v3/cain24/BIM-CAIN-MANIFEST.json": "901fc34433e89f19badab8bcc556c44a558bab9956583769e8be4a2215433231",
+  "source/PROGRAMA/v3/cain24/BIM-CAIN-MANIFEST.json": "f563e86ede36e4e8bfe19ef339d07acbab2eed1548546f819116472c8db517da",
   "source/PROGRAMA/v3/cain24/bridge-r24.cjs": "7d50bec20d9b639cea024b84a865da4c1dee42ebb4189ec7907c19c2f2bf52de",
   "source/PROGRAMA/v3/cain24/calibration.json": "2502750ef22d3bba1be61d04088fd9c2dd31aa032b6436f8b76bf26b6f3eb026",
   "source/PROGRAMA/v3/cain24/MANIFEST.json": "442919dce230fff2e60a18832478dbdb33d0b76954ee5e691d03132bd053b41a",
@@ -43,5 +43,8 @@
   "source/PROGRAMA/v3/cain24/R17/motores/core.js": "33627c13ffb32da1a88d4ab6271268910c0338894d38ebc02da5cf2a4ae71a73",
   "source/PROGRAMA/v3/cain24/R17/motores/creative_briefs.js": "147f8b5c553f05b2fd550ca27a373e70b9e957eb71f8d037071b9f46ad634fdb",
   "source/PROGRAMA/v3/cain24/R17/motores/grafo_aprendizado.js": "cbce197f5fe1730c75f1cacce6e8ae876d83dc596560f00e472b8a159d7c40b5",
-  "source/PROGRAMA/v3/cain24/R17/motores/laboratory.js": "eb488366866eebba1969a01944adedaac1341d4977123b57d0a5e161c351888c"
+  "source/PROGRAMA/v3/cain24/R17/motores/laboratory.js": "eb488366866eebba1969a01944adedaac1341d4977123b57d0a5e161c351888c",
+  "source/PROGRAMA/v3/neural24.py": "610e4739a394fe134c8c98ac1aa9b183e9668276189dd751bc012639ebbaff51",
+  "source/PROGRAMA/v3/cain24/bim-neural.cjs": "efbcf086c7b4119ab9b90bea00c4e7d644e0d3028557b3f122246904dfdf5de1",
+  "source/PROGRAMA/v3/cain24/receiver-neural-v2.cjs": "3b4c6d3e193c0aa6173d304dc0a003088edb12847f9fe3d2d74294a02c3c3075"
 }

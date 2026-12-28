@@ -16,8 +16,8 @@
     "bytes": 1407
   },
   "overlay/PROGRAMA/v3/cain24/BIM-CAIN-MANIFEST.json": {
-    "sha256": "901fc34433e89f19badab8bcc556c44a558bab9956583769e8be4a2215433231",
-    "bytes": 3521
+    "sha256": "f563e86ede36e4e8bfe19ef339d07acbab2eed1548546f819116472c8db517da",
+    "bytes": 3709
   },
   "overlay/PROGRAMA/v3/cain24/bridge-r24.cjs": {
     "sha256": "7d50bec20d9b639cea024b84a865da4c1dee42ebb4189ec7907c19c2f2bf52de",
@@ -164,20 +164,20 @@
     "bytes": 4215
   },
   "overlay/PROGRAMA/v3/creative24.js": {
-    "sha256": "0d83ed77aac8285e9e95977243cb138a4255fc5847bb57c5b4efa3a8982f70a8",
-    "bytes": 9479
+    "sha256": "4ac3b73336a55e32968746208d334360a9ccf55347b56127f3bc0509e5107f96",
+    "bytes": 9604
   },
   "overlay/PROGRAMA/v3/creative24.py": {
-    "sha256": "9011013cc43345acd423297d4b5e9d29bcfe7d985ca187695cd52fcbcb7d56e8",
-    "bytes": 16869
+    "sha256": "13c6647d455cb31f7f3fe5fac7f055d41f0798ac5c39eaad188705a910434a1c",
+    "bytes": 17378
   },
   "overlay/PROGRAMA/v3/README-CAIN-R24.md": {
-    "sha256": "f71e3aaadfcd8fe1b4e913fb496d1aa84740af79cc485e226302cc7f6e6efa28",
-    "bytes": 4092
+    "sha256": "ef79094004bb6b81b3250294e17c4e460976d6e3f40d214d6332061beeadc203",
+    "bytes": 5654
   },
   "PATCH-MANIFEST.json": {
-    "sha256": "fa2966688b06ebe9ee3b96d50adfa4bea7e597b13c2fd16b79ffb77032faf415",
-    "bytes": 5403
+    "sha256": "36751db6c134a2fe6541dc2bc39974c06ee5872a05eea0b7d1abdd17bedc5ff6",
+    "bytes": 5748
   },
   "proofs/PROOF-BACKUP.json": {
     "sha256": "37a1002908294285e5aa36c08a0ef239d2f55936ef35921b105fd7ee16e50d14",
@@ -208,11 +208,35 @@
     "bytes": 2036
   },
   "README.md": {
-    "sha256": "64c5b17e0531adeb80514f766fa70946eb92d6492e7e3ad3aca7fc40701b7e4c",
-    "bytes": 5249
+    "sha256": "3079b5650b8653e14ee05c5c11e5d6c8f9133d0be2601c077eda2991e1b662c4",
+    "bytes": 7183
   },
   "smoke.cjs": {
     "sha256": "d13cb04f7cea1f66ac921ed4dad7fc6e861787e3bb358a1f2be0f70ce868372f",
     "bytes": 2036
+  },
+  "overlay/PROGRAMA/v3/neural24.py": {
+    "sha256": "610e4739a394fe134c8c98ac1aa9b183e9668276189dd751bc012639ebbaff51",
+    "bytes": 3611
+  },
+  "overlay/PROGRAMA/v3/cain24/bim-neural.cjs": {
+    "sha256": "efbcf086c7b4119ab9b90bea00c4e7d644e0d3028557b3f122246904dfdf5de1",
+    "bytes": 947
+  },
+  "overlay/PROGRAMA/v3/cain24/receiver-neural-v2.cjs": {
+    "sha256": "3b4c6d3e193c0aa6173d304dc0a003088edb12847f9fe3d2d74294a02c3c3075",
+    "bytes": 5387
+  },
+  "test_neural24.py": {
+    "sha256": "ae2482d09e1bc6f014624c88e7b9bc7de29576a464cc87ece27006780478146d",
+    "bytes": 3121
+  },
+  "proofs/PROOF-CAIN-NEURAL-V2.json": {
+    "sha256": "1ba707c5e70a79dd07196767ea316db4cec38e4be944c68e31c4157e316701aa",
+    "bytes": 432
+  },
+  "proofs/PROOF-CAIN-NEURAL-NATIVE-GATE.json": {
+    "sha256": "2fb209c10ef120426cc475b25f043bd207343ee019d44882845c13804d3800f1",
+    "bytes": 452
   }
 }
