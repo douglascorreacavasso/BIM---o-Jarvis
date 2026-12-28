@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "actual_native_plan_gate": true,
+  "unverified_evidence_abstains_without_neural": true,
+  "invalid_transition_refused": true,
+  "cross_project_refused": true,
+  "host_bytes_unchanged": true,
+  "descriptor": [
+    0.25,
+    0,
+    0.12,
+    0.25,
+    0.25,
+    0.046875,
+    0.05555555555555555,
+    0.08333333333333333
+  ],
+  "cold": "cold_start",
+  "full_native_planning_not_run_due_resource_guard": true
+}

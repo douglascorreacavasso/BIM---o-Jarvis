@@ -1,0 +1,32 @@
+name: BIM CAIN neural V2 cold gate
+on:
+  push:
+    branches: ['candidate/bim-cain24-neural-v2-20261228']
+  pull_request:
+    paths: ['rodadas/BIM-V3-CAIN24/**','.github/workflows/bim-cain24-neural-v2.yml']
+permissions:
+  contents: read
+jobs:
+  cold:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: rodadas/BIM-V3-CAIN24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: rodadas/BIM-V3-CAIN24
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node smoke.cjs
+      - run: node --check overlay/PROGRAMA/v3/creative24.js
+      - run: python -B test_neural24.py

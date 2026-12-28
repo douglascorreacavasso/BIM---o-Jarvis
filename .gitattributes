@@ -22,3 +22,9 @@
 
 # V3 CAIN24 exact overlay bytes
 rodadas/BIM-V3-CAIN24/** -text whitespace=cr-at-eol,-blank-at-eof
+
+rodadas/BIM-V3-CAIN24/overlay/PROGRAMA/v3/cain24/** -text
+rodadas/BIM-V3-CAIN24/overlay/PROGRAMA/v3/creative24.py -text
+rodadas/BIM-V3-CAIN24/overlay/PROGRAMA/v3/creative24.js -text
+rodadas/BIM-V3-CAIN24/overlay/PROGRAMA/v3/neural24.py -text
+rodadas/BIM-V3-CAIN24/overlay/PROGRAMA/v3/README-CAIN-R24.md -text
