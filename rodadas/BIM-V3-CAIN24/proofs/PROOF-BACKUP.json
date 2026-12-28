@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "dbs_integrity_and_logical_backup": 16,
+  "profile_files_hashed": 406,
+  "original_code_files": 4,
+  "private_backup_local_only": true
+}

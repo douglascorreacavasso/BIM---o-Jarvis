@@ -1,0 +1,71 @@
+{
+  "status": "PASS",
+  "new_fixtures": [
+    {
+      "project": "fixture-delta",
+      "goal": "coordination",
+      "refs": 3,
+      "budget": 180,
+      "base": 171,
+      "guarded": 171,
+      "adaptive": 171,
+      "adaptive_route": "macro_failed_safe_fallback",
+      "statuses": {
+        "legacy": "abstain_budget",
+        "guarded": "abstain_budget",
+        "adaptive": "abstain_budget"
+      },
+      "valid": true,
+      "gate": {
+        "adaptive_work": 0,
+        "base_work": 0,
+        "distinct_pairs": 0,
+        "eligible": false,
+        "not_qualified": 0,
+        "policy": "3+ distinct verified matched evidence groups; 15%+ saving, no worse steps or negative/missing preference; scope project/goal/count/budget.",
+        "positive": 0
+      },
+      "r19_gate_work": 27053
+    },
+    {
+      "project": "fixture-omega",
+      "goal": "review",
+      "refs": 4,
+      "budget": 120,
+      "base": 108,
+      "guarded": 108,
+      "adaptive": 108,
+      "adaptive_route": "base_no_evidence",
+      "statuses": {
+        "legacy": "proposed",
+        "guarded": "proposed",
+        "adaptive": "proposed"
+      },
+      "valid": true,
+      "gate": {
+        "adaptive_work": 0,
+        "base_work": 0,
+        "distinct_pairs": 0,
+        "eligible": false,
+        "not_qualified": 0,
+        "policy": "3+ distinct verified matched evidence groups; 15%+ saving, no worse steps or negative/missing preference; scope project/goal/count/budget.",
+        "positive": 0
+      },
+      "r19_gate_work": 27053
+    }
+  ],
+  "independent_new_receipts": 7,
+  "default_legacy": true,
+  "guarded_falls_back_no_local_evidence": true,
+  "ui_actual_http_playwright": true,
+  "export_verified": true,
+  "feedback": true,
+  "resume": true,
+  "abstention": true,
+  "legacy_conversation_restored": true,
+  "js_errors": [],
+  "no_external_requests": true,
+  "main_db_snapshot_unchanged": true,
+  "new_manager_bridge_jobs": 0,
+  "production_untouched": true
+}

@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "native_actual_webview2": true,
+  "version_visible": true,
+  "window_controls_present": true,
+  "planner_access_visible": true,
+  "synthetic_project": "fixture-omega",
+  "baseline_default": true,
+  "gate_rows": 8,
+  "work": 12,
+  "steps": 3,
+  "receipt": "24959fd6bbb0fc95f46c183f19ee9f957d7a4c5c9ddbdd770aac531d46bcc8d4",
+  "verified": true,
+  "closed_normally": true,
+  "execution_and_delegation": false,
+  "launcher_sha256": "57ca367e8e1ac4e3c9a9ac2500f8374318582e8a576d807b92bf96c096a6e952",
+  "production_untouched": true
+}
