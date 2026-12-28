@@ -1,0 +1,9 @@
+{
+  "BIM.exe": "57ca367e8e1ac4e3c9a9ac2500f8374318582e8a576d807b92bf96c096a6e952",
+  "bim.ico": "268ebaa37a92dc67675d8bd7e19a940a1db5f7ee7b58ab88a32891ee56f43ac8",
+  "Microsoft.Web.WebView2.Core.dll": "cb8c852fcc4ef55d630b64d171dc11538bb25258041ed22cf31735982a2e09e3",
+  "Microsoft.Web.WebView2.WinForms.dll": "e62056bee28ab094071144b47371009a6fbc162f9aea184719f2e86ed515f7f8",
+  "WebView2Loader.dll": "271b57e3ec03c436a15d80cafeb9fd1618a43793233d8b05c9446f8de0a51be4",
+  "launcher.cs": "3cafa3f9a01a4466ed01948f377423c619bc2f903b731cd5793d04d44e685f3f",
+  "entry.py": "62fbb175d02dc8ab0ac113c64c2869812b489f165980a52ed0c7532bffa3ef3a"
+}

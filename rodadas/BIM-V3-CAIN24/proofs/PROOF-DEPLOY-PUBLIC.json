@@ -1,0 +1,14 @@
+{
+  "status": "PASS_PATCHED_NOT_OPENED",
+  "existing_files_changed": 4,
+  "new_files": 41,
+  "all_16_sqlite_integrity": true,
+  "profile_hashes_exact": 406,
+  "launcher_sha256": "57ca367e8e1ac4e3c9a9ac2500f8374318582e8a576d807b92bf96c096a6e952",
+  "icon_sha256": "268ebaa37a92dc67675d8bd7e19a940a1db5f7ee7b58ab88a32891ee56f43ac8",
+  "original_profile_not_opened_after_patch": true,
+  "manifest_sha256": "fa2966688b06ebe9ee3b96d50adfa4bea7e597b13c2fd16b79ffb77032faf415",
+  "legacy_0_1_0_untouched": true,
+  "no_force_close": true,
+  "no_recompile": true
+}

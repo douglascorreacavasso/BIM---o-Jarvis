@@ -1,0 +1,33 @@
+name: BIM V3 CAIN24 - candidato consultivo
+on:
+  pull_request:
+    paths: ['rodadas/BIM-V3-CAIN24/**', '.github/workflows/bim-cain24.yml']
+  push:
+    branches: ['candidate/bim-v3-cain24-20261228']
+    paths: ['rodadas/BIM-V3-CAIN24/**', '.github/workflows/bim-cain24.yml']
+permissions:
+  contents: read
+jobs:
+  symbolic-overlay:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rodadas/BIM-V3-CAIN24
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Source manifest and typed bridge
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib
+          for p,v in json.loads(pathlib.Path('SOURCE-MANIFEST.json').read_text()).items():
+              assert hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()==v['sha256'],p
+          PY
+          node smoke.cjs
+          node --check overlay/PROGRAMA/v3/creative24.js
+          python -m py_compile overlay/PROGRAMA/v3/creative24.py

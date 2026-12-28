@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "scope": "synthetic isolated ledger policy test, not evidence of creative benefit",
+  "positive_threshold": true,
+  "dedup_evidence_groups": true,
+  "other_project_refused": true,
+  "other_budget_refused": true,
+  "negative_pair_disables": true
+}

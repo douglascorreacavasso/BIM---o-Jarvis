@@ -1,0 +1,40 @@
+{
+  "status": "PASS",
+  "verified_manager_source_receipts": 3,
+  "planning_new_bridge_jobs": 0,
+  "native_manager_metadata_source": true,
+  "cases": [
+    {
+      "goal": "review",
+      "adaptive_route": "base_no_evidence",
+      "adaptive_used": 12,
+      "baseline_used": 12,
+      "valid": true,
+      "adaptive_steps": 3,
+      "baseline_steps": 3
+    },
+    {
+      "goal": "coordination",
+      "adaptive_route": "macro_failed_safe_fallback",
+      "adaptive_used": 74,
+      "baseline_used": 66,
+      "valid": true,
+      "adaptive_steps": 6,
+      "baseline_steps": 6
+    }
+  ],
+  "cross_project_refused": true,
+  "consent_refused": true,
+  "action_refused": true,
+  "csrf_refused": true,
+  "idempotence": true,
+  "conflicting_replay_refused": true,
+  "abstention": true,
+  "project_novelty": true,
+  "feedback_isolated": true,
+  "duplicate_feedback_refused": true,
+  "resume_readonly": true,
+  "project_history_isolated": true,
+  "main_db_snapshot_unchanged": true,
+  "production_untouched": true
+}

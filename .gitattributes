@@ -19,3 +19,6 @@
 *.docx binary
 *.xlsx binary
 # --- fim do bloco ---
+
+# V3 CAIN24 exact overlay bytes
+rodadas/BIM-V3-CAIN24/** -text whitespace=cr-at-eol,-blank-at-eof
