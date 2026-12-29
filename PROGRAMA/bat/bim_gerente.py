@@ -1331,6 +1331,87 @@ _REGRAS_PERG = re.compile(r'quais (sao|são) (as )?(suas |tuas )?regras|me (diz|
 
 _PENDENTE = None
 _TTL = 180
+_IMPETO = None
+_IMPETO_MIN_ESPERA = 2.0
+
+
+def configurar_impeto(sessao, *, aprovado=False):
+    """D26: bootstrap local confiável, nunca chamado por texto ou modelo.
+    Sessão GerenteHost tem ficha, missão, serviço D12 e fábrica vinculados.
+    Desabilitar (None) não cancela, não retoma e não interrompe serviço.
+    """
+    global _IMPETO, _PENDENTE
+    if aprovado is not True:
+        raise PermissionError('configuração exige aprovação local')
+    if sessao is not None:
+        from impeto.gerente import GerenteHost
+        if not isinstance(sessao, GerenteHost):
+            raise ValueError('sessão ÍMPETO inválida')
+        sessao.review()
+    with _TRAVA:
+        _IMPETO = sessao
+        if _PENDENTE and _PENDENTE['acao'] == 'impeto_iniciar':
+            _PENDENTE = None
+
+
+def _impeto_estado(sessao, resultado=None):
+    F = bim_acoes._fala
+    estado = resultado if resultado is not None else sessao.status()
+    e, serv = estado['event'], estado['service']
+    status = e['status']
+    fala = ('Missão ainda não admitida.' if status == 'not_admitted'
+            else 'Evento %s; missão %s; serviço %s.' % (e['event']['state'], status, serv['state']))
+    if e.get('enabled') is False:
+        fala = 'Regra revogada. ' + fala
+    if estado.get('start_error'):
+        fala = 'O início não foi confirmado; consulte o estado local. ' + fala
+    return {'ok': True, 'feito': {'acao': 'impeto_estado', 'estado': estado},
+            'falas': [F(fala, 'IMPETO', 'calmo')]}
+
+
+def _impeto_rota(texto):
+    """Rota reservada: apenas iniciar/status; texto nunca escolhe missão/caminho."""
+    t = _norm(texto)
+    if t.startswith('bim '):
+        t = t[4:]
+    if t == 'confirmo impeto':
+        return 'confirmacao'
+    if t == 'impeto iniciar' and '?' not in str(texto):
+        return 'iniciar'
+    if t == 'impeto status':
+        return 'status'
+    if t == 'impeto' or t.startswith('impeto '):
+        return 'invalida'
+    return None
+
+
+def _atender_impeto(rota):
+    F = bim_acoes._fala
+    with _TRAVA:
+        sessao = _IMPETO
+    if rota == 'confirmacao':
+        return {'ok': True, 'falas': [F('Não há confirmação ÍMPETO válida esperando.', 'IMPETO', 'calmo')]}
+    if rota == 'invalida' or sessao is None:
+        return {'ok': True, 'falas': [F('ÍMPETO indisponível ou comando inválido. Use apenas iniciar ou status com sessão local configurada.', 'IMPETO', 'calmo')]}
+    if rota == 'status':
+        return _impeto_estado(sessao)
+    estado = sessao.status()
+    if estado['service']['state'] != 'configured':
+        return _impeto_estado(sessao, estado)
+    revisao = sessao.review()
+    m = revisao['mission']
+    # Mostrar ficha + missão + regra completas como dados da resposta existente.
+    # A voz não repete a frase exata de confirmação, evitando o próprio eco.
+    with _TRAVA:
+        if sessao is not _IMPETO:
+            raise PermissionError('sessão substituída')
+        r = _planejar('impeto_iniciar', m['mission_id'],
+                      {'sessao': sessao, 'revision': revisao['revision'], 'mono': time.monotonic()},
+                      'Missão %s. %s. Somente leitura, %d critérios. Aguardo sua confirmação específica.'
+                      % (m['mission_id'], m['objective'][:110], len(m['criteria'])))
+    r['feito']['revisao'] = revisao
+    return r
+
 
 
 def aguardando():
@@ -1428,18 +1509,43 @@ def e_pedido_do_gerente(texto):
 
 
 def responder_confirmacao(texto):
+    global _PENDENTE
+    F = bim_acoes._fala
     with _TRAVA:
         p = _PENDENTE
-    if not p:
-        return None
-    r = bim_acoes.classificar_resposta(texto)
-    F = bim_acoes._fala
-    if r == 'outra':
-        return None                       # não é sim nem não: segue a conversa (o plano espera até o prazo)
-    cancelar()
+        if not p:
+            return None
+        if time.time() - p['em'] > _TTL:
+            _PENDENTE = None
+            return None
+        r = bim_acoes.classificar_resposta(texto)
+        if p['acao'] == 'impeto_iniciar':
+            especial = _impeto_rota(texto) == 'confirmacao' and '?' not in str(texto)
+            if r != 'nao' and not especial:
+                if r == 'sim' or _impeto_rota(texto) == 'confirmacao':
+                    return {'ok': True, 'falas': [F('Confirmação genérica ou ambígua não inicia o ÍMPETO.', 'IMPETO', 'calmo')]}
+                return None
+            if r != 'nao' and time.monotonic() - p['dados']['mono'] < _IMPETO_MIN_ESPERA:
+                return {'ok': True, 'falas': [F('Confirmação cedo demais. Aguarde a revisão.', 'IMPETO', 'calmo')]}
+            if p['dados']['sessao'] is not _IMPETO:
+                _PENDENTE = None
+                return {'ok': True, 'falas': [F('Sessão substituída. Revise novamente.', 'IMPETO', 'calmo')]}
+        elif _impeto_rota(texto) == 'confirmacao':
+            return None
+        elif r == 'outra':
+            return None
+        # Consumir sob a mesma trava da leitura/classificação, uma única vez.
+        _PENDENTE = None
     if r == 'nao':
         return {'ok': True, 'feito': {'acao': p['acao'], 'cancelado': True}, 'falas': [F('Certo, não fiz nada.', 'CANCELADO', 'calmo')]}
     d = p['dados']
+    if p['acao'] == 'impeto_iniciar':
+        # Serializa confirmação e reconfiguração; não libera o gate para outra sessão.
+        with _TRAVA:
+            if d['sessao'] is not _IMPETO:
+                return {'ok': True, 'falas': [F('Sessão substituída. Revise novamente.', 'IMPETO', 'calmo')]}
+            resultado = d['sessao'].confirm(d['revision'], approved=True)
+        return _impeto_estado(d['sessao'], resultado)
     if p['acao'] == 'pedido_na_fila':
         feitos = []
         for ped in d['pedidos']:
@@ -1569,6 +1675,9 @@ def tratar(texto, modelo=None):
         if p:
             cancelar()
             return p
+        rota = _impeto_rota(texto)
+        if rota:
+            return _atender_impeto(rota)
         # "Faz a tarefa:" pertence ao agente local (bim_acoes). Antes o gerente
         # capturava primeiro e podia ficar até 300 s pedindo ao modelo para
         # reescrever a ordem, enquanto a tela mostrava apenas três pontos.
