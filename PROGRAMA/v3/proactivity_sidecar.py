@@ -40,7 +40,13 @@ def main():
                 if root.is_dir():
                     from triangle_cycle import run as run_triangle
                     triangle=run_triangle(stage,d,m,root)
-                row={'schema':'bim-proactivity-cycle/1','nonce':uuid.uuid4().hex,'at':time.time(),'pid':os.getpid(),'round':i+1,'d_nonce':d.get('nonce'),'d_phase':d.get('phase'),'m_state':m.get('state'),'m_updated':m.get('updated'),'m_check_id':m.get('check_id'),'m_decision_id':m.get('decision_id'),'native_actions':0,'source_changes':0,'triangle_nonce':triangle.get('nonce') if triangle else None,'triangle_jobs':{k:v.get('state') for k,v in triangle.get('jobs',{}).items()} if triangle else None}
+                v=None
+                vroot=stage/'megavisi-r1'
+                if vroot.is_dir():
+                    sys.path.insert(0,str(vroot))
+                    from megavisi_task import run as run_v
+                    v=run_v(stage)
+                row={'schema':'bim-proactivity-cycle/1','nonce':uuid.uuid4().hex,'at':time.time(),'pid':os.getpid(),'round':i+1,'d_nonce':d.get('nonce'),'d_phase':d.get('phase'),'m_state':m.get('state'),'m_updated':m.get('updated'),'m_check_id':m.get('check_id'),'m_decision_id':m.get('decision_id'),'native_actions':0,'source_changes':0,'triangle_nonce':triangle.get('nonce') if triangle else None,'triangle_jobs':{k:v.get('state') for k,v in triangle.get('jobs',{}).items()} if triangle else None,'megavisi_phase':v.get('phase') if v else None,'megavisi_receipt_id':v.get('receipt_id') if v else None}
                 log=stage/'proactivity-cycle.jsonl'
                 if log.exists() and log.stat().st_size>262144:
                     prior=log.read_text(encoding='utf-8').splitlines()[-160:]
@@ -50,3 +56,4 @@ def main():
             if i+1<a.rounds:time.sleep(30 if i==0 else 180)
     finally:lk.close()
 if __name__=='__main__':main()
+
