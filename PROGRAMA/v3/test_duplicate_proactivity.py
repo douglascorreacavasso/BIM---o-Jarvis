@@ -27,6 +27,15 @@ class Test(unittest.TestCase):
         from duplicate_proactivity import discover
         mixed=self.r/'Mix';mixed.mkdir(); (mixed/'Fotos').mkdir();(mixed/'Fotos'/'x.jpg').write_bytes(b'opaque');(mixed/'NERAEL').mkdir();(mixed/'NERAEL'/'z.jpg').write_bytes(b'opaque')
         result=discover(self.r,['Mix']); self.assertEqual(result['candidate_folders'][0]['image_count'],1); self.assertEqual(result['files_opened'],0); self.assertEqual(result['removed'],0); self.assertEqual(result['blocked'],1)
+    def test_checkpoint_empty_no_repeat(self):
+        from duplicate_proactivity import discover
+        (self.r/'Mix').mkdir(); (self.r/'Mix'/'x.jpg').write_bytes(b'x')
+        self.assertEqual(discover(self.r,['Mix'],checkpoint=[])['directories_seen'],0)
+    def test_truncation_visible(self):
+        from duplicate_proactivity import discover
+        p=self.r/'Mix';p.mkdir()
+        for i in range(265):(p/str(i)).mkdir()
+        r=discover(self.r,['Mix'],max_dirs=1);self.assertGreater(r['queue_dropped_cap'],0);self.assertGreater(r['queue_remaining'],0)
     def test_no_arbitrary_path(self):
         with self.assertRaises(ValueError):diagnose(self.r,self.r/'nested'/'old',self.s,now=self.now)
 if __name__=='__main__':unittest.main()
