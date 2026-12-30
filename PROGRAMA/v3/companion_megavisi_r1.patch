@@ -1,0 +1,45 @@
+--- a/PROGRAMA/v3/companion_metrics.py
++++ b/PROGRAMA/v3/companion_metrics.py
+@@ -56,6 +56,8 @@
+     duplicate_detail:str='Aguardando fonte ou validação; somente acompanhamento, sem execução/exclusão.'
+     duplicate_mode:str='consultive_only'
+     motriz_detail:str=''
++    megavisi_phase:str|None=None
++    megavisi_detail:str=''
+     @property
+     def dirs_observed(self):
+         if None in (self.dirs_done,self.dirs_pending,self.dirs_hold):return None
+@@ -70,13 +72,16 @@
+         return self.dirs_hold/total if total else None
+     @property
+     def rings(self):
+-        # Registry describes the exact three authorized presentation goals.
++        # Registry includes only explicit authorized objectives; V comes from validated receipt.
+         # A future verified adapter may supply D, but no scanner is invoked here.
+-        return (
++        jobs=(
+             JobVisual('lote50-e','E','Mineração E',self.mining,'observed',self.dir_fraction,self.hold_fraction),
+             JobVisual('motriz-goal','M','Objetivo MOTRIZ',self.motriz_goal,'observed',detail=self.motriz_detail or 'Rodada nativa: '+self.motriz),
+             JobVisual('duplicate-images-e','D','Duplicatas de imagens E',self.duplicates,self.duplicate_mode,detail=self.duplicate_detail),
+         )
++        if self.megavisi_phase is not None:
++            jobs+=(JobVisual('megavisi-development','V','MegaVisi',self.megavisi_phase,'rip_phase1_preflight',detail=self.megavisi_detail),)
++        return jobs
+     @property
+     def animated(self):
+         return any(phase_kind(j.phase) in ('processing','completed') for j in self.rings)
+@@ -122,7 +127,7 @@
+     if n<1000000:return f'{n/1000:.0f}k'
+     return f'{n/1000000:.1f}m'
+ 
+-PHASE_LABELS={'waiting_contract':'aguardando contrato','waiting_campaign_decision':'aguardando revisão da campanha','waiting_native_review':'aguardando revisão nativa','running':'em execução','starting':'iniciando','completed':'concluída',
++PHASE_LABELS={'waiting_rip_capability':'aguardando capacidade RIP','waiting_contract':'aguardando contrato','waiting_campaign_decision':'aguardando revisão da campanha','waiting_native_review':'aguardando revisão nativa','running':'em execução','starting':'iniciando','completed':'concluída',
+               'waiting_cycle_review':'aguardando próxima rodada/revisão','waiting_validation':'aguardando validação',
+               'waiting_cycle_evidence':'aguardando prova integral','waiting_mining':'aguardando mineração',
+               'waiting_dependency':'aguardando mineração','waiting_resources':'aguardando recursos',
+@@ -136,4 +141,4 @@
+             f'M — Objetivo {phase(s.motriz_goal)}; rodada {phase(s.motriz)}. '
+             f'Em fila: {n(s.motriz_backlog)}; holds: {n(s.motriz_hold)}; publicados: {n(s.published)}/{n(s.queue_total)}.\n'
+             f'{s.motriz_detail}\n'
+-            f'D — {s.duplicate_detail}')
++            f'D — {s.duplicate_detail}' + (f'\nV - {s.megavisi_detail}' if s.megavisi_phase is not None else ''))

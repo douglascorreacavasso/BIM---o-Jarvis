@@ -1,0 +1,7 @@
+# MegaVisi fase 1 — estado do candidato funcional
+- Fontes originais fornecidas como proposta pelo BIM, aplicadas pela oficina nativa do RIP com verificação de hashes e backups.
+- Prova parcial de núcleo: 5/5 verificações SHA/dHash em imagens sintéticas; scaffold visual criado/compilado pelo RIP, sem lógica interna.
+- Candidato baseline WinForms contém seleção/exclusão de pasta, igualdade SHA e similaridade dHash, quatro filtros, agrupamento, revisão/keeper e relatório CSV, sem função de excluir arquivos e limitado a 500 imagens. Os três arquivos compilaram depois de corrigir escapes.
+- Homologação pelo próprio executável não concluída: Windows retornou WinError 5; o executável não estava mais presente após a tentativa. Não foi possível confirmar evento específico de segurança. Nenhum bypass, nova compilação ou desativação de proteção. Fontes preservadas, análise textual nativa RIP sem achados; isto não equivale a teste de execução.
+- A Fase 2 de desempenho não foi enviada. Validar proveniência e autorização de execução pelos canais normais; depois provar funcionalidade com fixtures e só então comparar RAM, tempo, lotes, índice e checkpoint. Nunca acessar acervo pessoal nem remover originais neste projeto sem autorização específica.
+- New API: operação limitada rip.cloner.report foi comprovada via LocalServer autenticação/escopo, OpenAPI, POST job e receipt. Os três arquivos do runtime verificado são provenientes do PR New API #3 e devem ser provisionados localmente com pins; não se redistribuem executáveis, configurações locais ou recibos.
