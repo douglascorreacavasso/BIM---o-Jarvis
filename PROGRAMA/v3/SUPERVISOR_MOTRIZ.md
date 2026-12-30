@@ -8,3 +8,10 @@ Candidato local do repositório BIM, baseado em candidate/bim-v3-cain24-20261228
 Usuário autorizado pode registrar Task Scheduler por usuário no logon, execução única limitada, sem administrador, apontando para supervisor_entry.py com stage/recipe/SHA específicos. Sem cadastro automático no código, sem reiniciar PC. Desabilitar tarefa e encerrar supervisor na UI; rollback mantém perfil e checkpoints. A receita local é própria da máquina, não publicar caminhos/configurações do usuário.
 ## QA
 Testes em perfis temporários / API e processos falsos, entrada nativa HTTP e UI real, sem rede externa e sem dispositivos. O teste unitário test_supervisor_motriz.py é específico Windows E (mineração) / C (instalação) para verificar gates reais de disco. A interface confirma pausa persistente, bloqueia outras rotas, observa worker, não duplica e espera versão MOTRIZ. Nenhum treinamento neural ou motor homologado.
+
+## Monitor local (atalho estável)
+O atalho opcional do usuário chama `pythonw.exe -B supervisor_monitor.py`. O script lê o status do stage, confirma PID/executável e identidade do endpoint, descobre URL loopback dinâmica e abre apenas a página vigente. Não inicia tarefas, não usa porta fixa, não usa token. `--check` valida sem abrir janela.
+- Pausar supervisão interrompe novas ações, mantém worker já iniciado.
+- Encerrar supervisor fecha apenas o BIM supervisor (não mata jobs externos). O estado pausado persiste.
+- Para desativar no próximo logon, desabilite a tarefa `BIM-MOTRIZ-Supervisor` no Agendador do Windows. Reativar é operação explícita. Não remova a pasta de dados para manter checkpoint/ledger.
+- QA posterior: mudança de capability MOTRIZ de porta simulada 19999→21111 observada corretamente, sem ação duplicada. Monitor live validado via --check, não abriu janela.

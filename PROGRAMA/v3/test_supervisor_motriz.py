@@ -6,8 +6,8 @@ from supervisor_entry import NoInference,measure
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 def save(p,d):p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(d),encoding='utf8')
 class MockClient:
- def __init__(self):self.calls=[];self.p={'state':'idle','mode':'auditado','batch_size':1};self.authorized=True;self.pending=1;self.fail=False
- def status(self,port):return {'processor':{**self.p,'completed':[]},'queue':{'counts':{'descoberto':105},'total':105},'token':'ephemeral-test-not-persisted','bim_authorized':self.authorized,'automatic_publication':False,'audited_pending':self.pending}
+ def __init__(self):self.calls=[];self.status_ports=[];self.p={'state':'idle','mode':'auditado','batch_size':1};self.authorized=True;self.pending=1;self.fail=False
+ def status(self,port):self.status_ports.append(port);return {'processor':{**self.p,'completed':[]},'queue':{'counts':{'descoberto':105},'total':105},'token':'ephemeral-test-not-persisted','bim_authorized':self.authorized,'automatic_publication':False,'audited_pending':self.pending}
  def request(self,port,action,body,csrf):
   self.calls.append((port,action,body,csrf))
   if self.fail:raise OSError('uncertain')
@@ -69,6 +69,8 @@ class Tests(unittest.TestCase):
   self.s.control({'action':'pause','confirmed':True});self.s.close();self.s=self.f.sup();self.f.live.clear();d=self.s.tick();self.assertFalse(d['enabled']);self.assertFalse(self.f.launches);self.s.control({'action':'resume','confirmed':True});self.assertTrue(self.s.public()['enabled'])
  def test_uncertain_native_no_repeat(self):
   self.f.cap_ready();self.f.client.fail=True;self.s.tick();self.f.clock+=60;self.s.tick();self.assertEqual(len(self.f.client.calls),1)
+ def test_dynamic_motriz_port(self):
+  self.f.cap_ready();self.f.client.p['state']='running';self.s.tick();a=json.loads(self.f.cap.read_text());a['port']=21111;save(self.f.cap,a);b=self.s.tick();self.assertEqual(b['motriz']['port'],21111);self.assertEqual(self.f.client.status_ports,[19999,21111]);self.assertFalse(self.f.client.calls)
  def test_single_instance(self):
   with self.assertRaises(Refused):self.f.sup()
  def test_actual_app_entrypoint(self):
