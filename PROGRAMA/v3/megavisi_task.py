@@ -1,6 +1,6 @@
 """BIM -> RIP MegaVisi phase 1 receipt. Independent reimplementation, no deletion."""
 from pathlib import Path
-import hashlib,json,os,subprocess,time,uuid
+import hashlib,json,os,subprocess,time,uuid,sys
 SCHEMA='bim-megavisi-development/1'
 JOB='megavisi-development'
 NODE_SCRIPT="""const fs=require('node:fs'); const mod=process.argv[1]; const payload=JSON.parse(fs.readFileSync(0,'utf8')); if(payload.schema!=='bim-rip-megavisi-request/1'||payload.stage!==1||payload.capability!=='installed_cloner_metadata_report'||payload.intent!=='independent_reimplementation')throw Error('scope refused'); const report=require(mod)().report(payload.inventory); console.log(JSON.stringify({schema:report.schema,platform:report.platform,confidence:report.confidence,totalFiles:report.totalFiles,totalBytes:report.totalBytes,dataFiles:report.dataFiles,inbox_ack:{schema:'bim-rip-phase1-inbox-ack/1',request_id:payload.id,accepted_scope:payload.capability,stage:payload.stage,intent:payload.intent,admitted_for_development:false,metadata_report_received:true}}));"""
@@ -37,6 +37,28 @@ def projection(rec,status,now=None):
     detail=rec.get('detail')
     if not isinstance(detail,str) or not 1<=len(detail)<=800:return None
     return rec['phase'],detail
+def api_report(work,items):
+    root=work/'newapi-rip-cloner'
+    pins={'server.py': '871e9a286ce7c7452c9e5aef25003ca546d325e70ee182159392a8671140bef4', 'rip_cloner_api.py': 'f775957947d2f3044432e338ebc35c4d476ce5bbcc5ee7da88ad7f13292d24ba', 'rip_cloner_runner.cjs': 'b50335d416393fa005aa1cf0c5d5a99cec609f0034d4afe60e42f65104f1f0c6'}
+    if any(sha(root/n)!=h for n,h in pins.items()):raise PermissionError('New API runtime pin changed')
+    bootstrap="import json,sys; sys.path.insert(0,sys.argv[1]); from rip_cloner_api import report; print(json.dumps(report(json.loads(sys.stdin.read())),ensure_ascii=True))"
+    out=subprocess.run([sys.executable,'-B','-I','-c',bootstrap,str(root)],input=json.dumps(items).encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),timeout=20)
+    if out.returncode:raise RuntimeError('New API RIP job failed')
+    report=json.loads(out.stdout)
+    receipt=report.get('newapi_receipt',{})
+    if (report.get('request_id')!='megavisi-phase1' or report.get('admitted_for_development') is not False or receipt.get('state')!='completed' or receipt.get('scope')!='read_only_supplied_metadata' or not receipt.get('receipt_id')):raise ValueError('uncorrelated API receipt')
+    report['inbox_ack']={'schema':'bim-rip-phase1-inbox-ack/1','request_id':'megavisi-phase1','accepted_scope':'installed_cloner_metadata_report','stage':1,'intent':'independent_reimplementation','admitted_for_development':False,'metadata_report_received':True}
+    return report
+def partial_progress(work):
+    out={}
+    for name,schema,key in [('rip-scaffold-receipt.json','bim-rip-megavisi-scaffold/1','visual_scaffold'),('rip-core-lab-receipt.json','bim-rip-megavisi-core-lab/1','core_lab')]:
+        p=work/name
+        if not p.is_file() or p.is_symlink() or p.stat().st_size>65536:continue
+        x=read(p)
+        if x.get('schema')==schema and x.get('phase')==1 and x.get('functional_delivery') is False and x.get('phase2_dispatch') is False and x.get('source_changes')==0:
+            out[key]={'receipt_id':x.get('receipt_id'),'compiled':True,'passed':x.get('passed'),'visual_only':x.get('visual_only')}
+    return out
+
 def run(stage):
     s=read(stage/'status.json');now=time.time();p=stage/'megavisi-development.json';work=stage/'megavisi-r1'
     req=approved_request();request=work/'phase1-request.json'
@@ -46,19 +68,18 @@ def run(stage):
     rec={'schema':SCHEMA,'id':JOB,'name':'MegaVisi','manager':'BIM','developer':'RIP','stage':1,'stage_label':'Fase 1: equivalente funcional independente','updated':now,'receipt_id':uuid.uuid4().hex,'supervisor_pid':s.get('pid'),'source_updated':s.get('updated'),'objective_complete':False,'stage_complete':False,'source_changes':0,'phase2_dispatch':False,'phase1_delivery_verified':False,'rip_delivery':False,'dispatch':'not_dispatched'}
     if not resource_ok(s,now) or (stage/'proactivity-stop.flag').exists():
         rec.update(phase='waiting_resources',detail='MegaVisi: fase 1 aguarda recursos/telemetria. Fase 2 não enviada.')
+        rec['phase1_milestones']=partial_progress(work)
         atomic(p,rec);return rec
     try:
         config=read(work/'local-pins.json');module=Path(config['module']);node=Path(config['node']);root=Path(config['reference_root'])
         if sha(module)!=config['module_sha256'] or sha(node)!=config['node_sha256']:raise PermissionError('RIP or Node pin changed')
         old=read(work/'rip-preflight.json') if (work/'rip-preflight.json').is_file() else {}
-        if old.get('module_sha256')==config['module_sha256'] and old.get('schema')=='bim-rip-megavisi-preflight/1' and (old.get('metadata_report') or {}).get('inbox_ack',{}).get('request_id')==req['id']:
+        if old.get('module_sha256')==config['module_sha256'] and old.get('schema')=='bim-rip-megavisi-preflight/1' and (old.get('metadata_report') or {}).get('newapi_receipt',{}).get('request_id')==req['id']:
             proof=old;rec['dispatch']='deduplicated_rip_metadata_preflight'
         else:
             items=inventory(root)
             payload={**req,'inventory':items}
-            out=subprocess.run([str(node),'--max-old-space-size=128','-e',NODE_SCRIPT,str(module)],input=json.dumps(payload).encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),timeout=15)
-            if out.returncode:raise RuntimeError('RIP metadata report refused')
-            report=json.loads(out.stdout)
+            report=api_report(work,items)
             if report.get('schema')!='rip-clone-report/1' or report.get('totalFiles')!=len(items) or report.get('inbox_ack',{}).get('request_id')!=req['id'] or report['inbox_ack'].get('admitted_for_development') is not False:raise ValueError('RIP response invalid')
             proof={'schema':'bim-rip-megavisi-preflight/1','updated':time.time(),'receipt_id':uuid.uuid4().hex,'module_sha256':config['module_sha256'],'phase1_request_id':req['id'],'metadata_report':report,'source_changes':0,'source_content_reads':0,'functional_delivery':False}
             atomic(work/'rip-preflight.json',proof);rec['dispatch']='rip_installed_module_metadata_preflight'
@@ -67,8 +88,16 @@ def run(stage):
         if not (inbox/'phase1-request.json').is_file():atomic(inbox/'phase1-request.json',req)
         if read(inbox/'phase1-request.json')!=req:raise PermissionError('inbox request mismatch')
         atomic(inbox/'phase1-ack.json',{'schema':'bim-rip-phase1-inbox-ack/1','request_id':req['id'],'accepted_scope':'metadata_preflight_only','native_report_receipt':proof['receipt_id'],'updated':proof['updated'],'admitted_for_development':False,'phase2_dispatch':False})
-        rec.update(phase='waiting_rip_capability',rip_preflight_receipt_id=proof['receipt_id'],rip_inbox_ack=True,rip_metadata_files=report['totalFiles'],rip_platform=report['platform'],detail=f'MegaVisi fase 1: RIP analisou {report["totalFiles"]} arquivos por metadados. Pedido funcional registrado; falta o canal RIP de entrega autônoma. Fase 2 (RAM/checkpoints) bloqueada até prova funcional.')
+        rec.update(phase='waiting_rip_capability',rip_preflight_receipt_id=proof['receipt_id'],rip_inbox_ack=True,newapi_receipt_id=report['newapi_receipt']['receipt_id'],rip_metadata_files=report['totalFiles'],rip_platform=report['platform'],detail=f'MegaVisi fase 1: RIP analisou {report["totalFiles"]} arquivos por metadados. Pedido funcional registrado; falta o canal RIP de entrega autônoma. Fase 2 (RAM/checkpoints) bloqueada até prova funcional.')
     except (OSError,ValueError,KeyError,RuntimeError,PermissionError,subprocess.TimeoutExpired):
         rec.update(phase='waiting_rip_capability',detail='MegaVisi fase 1: pedido registrado. RIP não confirmou o relatório/recepção; adaptar contrato de tarefa restrita. Fase 2 não enviada.')
+    rec['phase1_milestones']=partial_progress(work)
+    if rec['phase1_milestones']:
+        rec['detail']+=' RIP: protótipo visual compilado; núcleo comparador em laboratório (5 testes); falta integração funcional completa.'
+    block=work/'rip-phase1-blocked.json'
+    if block.is_file() and not block.is_symlink() and block.stat().st_size<=65536:
+        b=read(block)
+        if b.get('schema')=='bim-rip-megavisi-phase1-blocked/1' and b.get('functional_delivery') is False and b.get('phase2_dispatch') is False:
+            rec.update(phase='held',phase1_execution_blocked_receipt=b.get('receipt_id'),detail='MegaVisi fase 1: RIP aplicou e compilou candidato funcional; teste do EXE bloqueado pelo Windows (WinError 5), artefato ausente. Fonte preservada; causa de segurança não confirmada. Fase 2 não enviada. Núcleo 5 testes em fixture; aguarda homologação do executável.')
     atomic(p,rec);return rec
 
