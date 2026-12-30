@@ -18,4 +18,16 @@ def apply_proactivity(metrics,status,stage):
         m=project_receipt(json.loads(p.read_text(encoding='utf-8-sig')),status)
         if m:metrics=replace(metrics,motriz_goal=m['state'],motriz_detail=m['detail']+' '+m['next_step'])
     except (OSError,ValueError,ImportError,TypeError,KeyError):pass
+    try:
+        vroot=stage/'megavisi-r1';p=stage/'megavisi-development.json'
+        if vroot.is_dir() and (vroot/'phase1-request.json').is_file():
+            if str(vroot) not in sys.path:sys.path.insert(0,str(vroot))
+            from megavisi_task import projection
+            if p.is_file() and not p.is_symlink() and p.stat().st_size<=65536:
+                v=projection(json.loads(p.read_text(encoding='utf-8-sig')),status)
+            else:v=None
+            if v:metrics=replace(metrics,megavisi_phase=v[0],megavisi_detail=v[1])
+            else:metrics=replace(metrics,megavisi_phase='waiting_evidence',megavisi_detail='MegaVisi: aguardando recibo atualizado da fase 1.')
+    except (OSError,ValueError,TypeError,ImportError,KeyError):pass
     return metrics
+
