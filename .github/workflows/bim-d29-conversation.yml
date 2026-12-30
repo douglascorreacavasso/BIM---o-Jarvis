@@ -1,0 +1,70 @@
+name: D29 BIM — conversa, CAIN e tríade em Windows
+on:
+  push:
+    branches: [candidate/bim-d29-conversation-20261230]
+    paths:
+      - 'PROGRAMA/bat/bim_impeto_d29.py'
+      - 'PROGRAMA/testes/test_bim_impeto_d29.py'
+      - '.github/workflows/bim-d29-conversation.yml'
+  pull_request:
+    branches: [candidate/impeto-d26-20261229]
+    paths:
+      - 'PROGRAMA/bat/bim_impeto_d29.py'
+      - 'PROGRAMA/testes/test_bim_impeto_d29.py'
+      - '.github/workflows/bim-d29-conversation.yml'
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: BIM
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/-MPETO
+          ref: 0760bb6e72e8721d6603466fb85ddcbed709ebd7
+          path: IMPETO
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/EXEGESE
+          ref: db22548cb1d124191d5e4c174feed0df36417a8b
+          path: EXEGESE
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/EXECUTOR-UNIVERSAL
+          ref: 34aa0c3ab208afc69506f96478467e46c6148393
+          path: EXECUTOR-UNIVERSAL
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/BIM---o-Jarvis
+          ref: cd13ac2ff1d264542b6c9f92df2fb2ae3e70a26b
+          path: BIM-source
+          sparse-checkout: |
+            PROGRAMA/bat/bim_gerente.py
+            PROGRAMA/bat/bim_acoes.py
+            PROGRAMA/bat/bim_maestro.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: douglascorreacavasso/CAIN
+          ref: 98346ff39b085ac3a330559a832c376478271951
+          path: CAIN-source
+          sparse-checkout: |
+            server.py
+            cognitive_store.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r IMPETO/testes/requirements.txt
+      - run: python -c "import subprocess,pathlib; h=pathlib.Path('host-exact'); c=pathlib.Path('cain-exact'); h.mkdir(); c.mkdir(); [(h/n).write_bytes(subprocess.check_output(['git','-C','BIM-source','show','cd13ac2ff1d264542b6c9f92df2fb2ae3e70a26b:PROGRAMA/bat/'+n])) for n in ('bim_gerente.py','bim_acoes.py','bim_maestro.py')]; [(c/n).write_bytes(subprocess.check_output(['git','-C','CAIN-source','show','98346ff39b085ac3a330559a832c376478271951:'+n])) for n in ('server.py','cognitive_store.py')]"
+      - run: python -B BIM/PROGRAMA/testes/test_bim_impeto_d29.py --allow-lab --peer-root . --host-dir host-exact --cain-dir cain-exact --adapter-dir BIM/PROGRAMA/bat --model-double
