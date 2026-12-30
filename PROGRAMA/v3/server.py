@@ -7,7 +7,7 @@ SOURCE=HERE.parent/"conversa_orbital"
 class App:
     def __init__(self,stage,catalog_path=None,inference=False,broker=None,measure=telemetry,manager_native_path=None,resume_queue=False,discussion_enabled=False,mini_enabled=False,resume_mini=False,cognitive_aux_root=None):
         if resume_queue and resume_mini:raise Refused("Only one work pool may resume at startup")
-        self.s=Store(stage);self.manager=None;self.queue=None;self.profile_lock=None;self.discussion=None;self.mini=None;self.work_control_lock=threading.RLock();self.cognitive=None;self.cognitive_busy=False
+        self.s=Store(stage);self.manager=None;self.queue=None;self.profile_lock=None;self.discussion=None;self.mini=None;self.work_control_lock=threading.RLock();self.cognitive=None;self.cognitive_busy=False;self.motriz_supervisor=None
         if manager_native_path:
             from manager_hub import ManagerHub
             from live_queue import LiveQueue,ProfileLock
@@ -42,9 +42,12 @@ class App:
         try:models=self.broker.inventory()
         except (OSError,ValueError,Refused) as e:models=[];self.s.audit("inventory","inventory_error",{"type":type(e).__name__})
         programs=self.catalog.list()
-        return {"models":[{"name":m["name"],"size":m["size"]} for m in models],"programs":programs,"program_count":len(programs),"manager_enabled":self.manager is not None,"discussion_enabled":self.discussion is not None,"mini_enabled":self.mini is not None,"cognitive_enabled":self.cognitive is not None,"roles":MANIFEST["roles"],"resources":self.measure(),"controls":MANIFEST["controls"],"inference":self.inference,"weight_pager":self.weight_pager_status(),"adapter_status":{"triangle":"not-tested","new_api":"RIP schema candidate tested only","paging":"blocked-no-compatible-tensor-backend","media":"blocked-unverified-weights"}}
+        return {"motriz_supervisor_enabled":self.motriz_supervisor is not None,"models":[{"name":m["name"],"size":m["size"]} for m in models],"programs":programs,"program_count":len(programs),"manager_enabled":self.manager is not None,"discussion_enabled":self.discussion is not None,"mini_enabled":self.mini is not None,"cognitive_enabled":self.cognitive is not None,"roles":MANIFEST["roles"],"resources":self.measure(),"controls":MANIFEST["controls"],"inference":self.inference,"weight_pager":self.weight_pager_status(),"adapter_status":{"triangle":"not-tested","new_api":"RIP schema candidate tested only","paging":"blocked-no-compatible-tensor-backend","media":"blocked-unverified-weights"}}
     def route(self,path,data):
         if not isinstance(data,dict):raise Refused("Contrato inválido")
+        if self.motriz_supervisor is not None:
+            if path=="/api/motriz-supervisor/control":return self.motriz_supervisor.control(data)
+            raise Refused("Perfil de supervisão restrito a MOTRIZ; outras frentes desabilitadas")
         if path=="/api/cognitive":
             if self.cognitive is None:raise Refused("Cognitive sidecar disabled")
             action=data.get("action")
@@ -151,7 +154,7 @@ class App:
             self.ctx.append(cid,data["text"],[],[],"local response verified")
             return result
         raise Refused("Rota ou campos não permitidos")
-    def web(self):
+    def web(self,port=0):
         a=self
         class H(BaseHTTPRequestHandler):
             def log_message(self,*args):pass
@@ -160,6 +163,10 @@ class App:
             def json(self,status,obj):self.send(status,canonical(obj).encode(),"application/json")
             def do_GET(self):
                 p=urlparse(self.path).path
+                if p=="/api/motriz-supervisor/status":
+                    if self.headers.get("Host") not in ("127.0.0.1:"+str(self.server.server_port),"localhost:"+str(self.server.server_port)):return self.json(403,{"error":"Host inválido"})
+                    if a.motriz_supervisor is None:return self.json(404,{"error":"Supervisor MOTRIZ desabilitado"})
+                    return self.json(200,a.motriz_supervisor.public())
                 if p=="/api/cognitive":
                     if a.cognitive is None:return self.json(403,{"error":"Cognitive sidecar disabled"})
                     return self.json(200,a.cognitive.status())
@@ -185,7 +192,7 @@ class App:
                     baseline=re.sub(r'<script[^>]*src="[^"]*"[^>]*></script>','',baseline)
                     baseline=baseline.replace("</body>",'<script src="/orbital_webgl.js"></script></body>')
                     return self.send(200,baseline.encode(),"text/html; charset=utf-8")
-                files={"/":(HERE/"index.html","text/html"),"/v3.css":(HERE/"v3.css","text/css"),"/v3.js":(HERE/"v3.js","text/javascript"),"/orbital.css":(SOURCE/"orbital.css","text/css"),"/orbital_webgl.js":(SOURCE/"orbital_webgl.js","text/javascript")}
+                files={"/":(HERE/"index.html","text/html"),"/v3.css":(HERE/"v3.css","text/css"),"/v3.js":(HERE/"v3.js","text/javascript"),"/supervisor-motriz.js":(HERE/"supervisor-motriz.js","text/javascript"),"/supervisor-motriz.css":(HERE/"supervisor-motriz.css","text/css"),"/orbital.css":(SOURCE/"orbital.css","text/css"),"/orbital_webgl.js":(SOURCE/"orbital_webgl.js","text/javascript")}
                 if p not in files:return self.json(404,{"error":"Rota inexistente"})
                 f,t=files[p];return self.send(200,f.read_bytes(),t+"; charset=utf-8")
             def do_POST(self):
@@ -198,8 +205,9 @@ class App:
                 except Exception as e:
                     a.s.audit("route","controlled_error",{"type":type(e).__name__})
                     return self.json(503,{"error":"Falha controlada: "+type(e).__name__})
-        self.http=ThreadingHTTPServer(("127.0.0.1",0),H);self.thread=threading.Thread(target=self.http.serve_forever,daemon=True);self.thread.start();return "http://127.0.0.1:"+str(self.http.server_port)
+        self.http=ThreadingHTTPServer(("127.0.0.1",port),H);self.thread=threading.Thread(target=self.http.serve_forever,daemon=True);self.thread.start();return "http://127.0.0.1:"+str(self.http.server_port)
     def close(self):
+        if self.motriz_supervisor:self.motriz_supervisor.close()
         self.http.shutdown();self.http.server_close();self.thread.join(3)
         if self.mini:self.mini.close()
         if self.queue:self.queue.close()
