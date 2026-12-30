@@ -1,4 +1,6 @@
 import pathlib,tempfile,unittest,json,hashlib,os,urllib.request,sys
+from unittest.mock import patch
+import supervisor_motriz as sm
 from runtime import Store
 from server import App
 from supervisor_motriz import Supervisor,SCHEMA,hashfile,Refused
@@ -19,7 +21,7 @@ class FX:
   E=pathlib.Path(self.e.name);C=pathlib.Path(self.c.name)
   self.worker=E/'lote50_minerar.py';self.worker.write_text('# fixture only',encoding='utf8')
   self.status=E/'LOTE50-STATUS.json';self.lock=E/'LOTE50.lock';self.lock.write_bytes(b'0');self.origin=E/'origin';self.origin.mkdir()
-  self.python=pathlib.Path(sys.executable).resolve()
+  self.python=pathlib.Path(r'C:\Python314\python.exe')
   self.mexe=C/'MOTRIZ.exe';self.mexe.write_bytes(b'fake-no-execution')
   self.cap=C/'dados'/'fila_experiencias'/'runtime-capability.json'
   self.stage=E/'stage';self.stage.mkdir()
@@ -35,7 +37,6 @@ class FX:
  def sup(self):
   return Supervisor(Store(self.stage),self.recipe,resource=lambda p:{'cpu_pct':20 if self.good else 90,'ram_gib':10,'e_free_gib':100},clock=lambda:self.clock,boot_id=lambda:self.boot_id,match_pid=self.match,any_motriz=lambda x:any(y==(x,None) for y in self.live.values()),lock_probe=lambda p:self.lock_free,launch=self.launch,client=self.client)
  def close(self):self.e.cleanup();self.c.cleanup()
-@unittest.skipUnless(os.name=='nt' and ROOT.drive.upper()=='E:', 'QA local Windows com stage de mineração E')
 class Tests(unittest.TestCase):
  def setUp(self):self.f=FX();self.s=self.f.sup()
  def tearDown(self):self.s.close();self.f.close()
@@ -86,4 +87,43 @@ class Tests(unittest.TestCase):
    with self.assertRaises(Exception):post('/api/cognitive',{})
    self.assertEqual(len(list(self.f.stage.glob('*.sqlite'))),11)
   finally:app.close()
+class CampaignTests(unittest.TestCase):
+ def setUp(self):
+  self.f=FX();self.s=self.f.sup();self.f.cap_ready()
+  c=json.loads(self.f.cap.read_text());c.update(candidate='r2',campaign_schema='motriz-campaign/1');save(self.f.cap,c)
+  self.pin=patch.object(sm,'MOTRIZ_R2_SHA256',hashfile(self.f.mexe));self.pin.start()
+  self.camp={'enabled':True,'mode':'series-r24','status':'ready','remaining':3,'next_seed':777,'batch_size':1,'manual_paused':False,'pending':True,'used_seed_count':0,'deadline':2800}
+  self.status0=self.f.client.status
+  self.f.client.status=lambda port:{**self.status0(port),'campaign':dict(self.camp)}
+  self.f.client.p.update(state='completed',lease=None)
+ def tearDown(self):
+  self.s.close();self.f.close();self.pin.stop()
+ def test_exact_seed_and_repeat(self):
+  self.assertEqual(self.s.tick()['motriz']['phase'],'request_sent')
+  self.assertEqual(self.f.client.calls[0][2],{'confirmed':True,'source':'bim','mode':'series-r24','batch_size':1,'seed':777})
+  self.f.clock+=31;self.f.client.p['state']='completed';self.camp['remaining']=2;self.s.tick()
+  self.assertEqual(len(self.f.client.calls),1)
+  self.camp['next_seed']=778;self.s.tick();self.assertEqual(len(self.f.client.calls),2)
+ def test_optin_missing(self):
+  self.f.client.authorized=False;self.s.tick();self.assertFalse(self.f.client.calls)
+ def test_campaign_manual_pause(self):
+  self.camp['manual_paused']=True;self.s.tick();self.assertFalse(self.f.client.calls)
+ def test_native_busy_lease(self):
+  self.f.client.p['lease']='busy';self.s.tick();self.assertFalse(self.f.client.calls)
+ def test_budget(self):
+  self.camp['remaining']=4;self.s.tick();self.assertFalse(self.f.client.calls)
+ def test_deadline(self):
+  self.camp['deadline']=2801;self.s.tick();self.assertFalse(self.f.client.calls)
+ def test_expired(self):
+  self.camp['deadline']=999;self.s.tick();self.assertFalse(self.f.client.calls)
+ def test_triagem_resume(self):
+  self.camp.update(mode='triagem',status='running')
+  self.f.client.p.update(state='paused_recovery',mode='triagem',source='bim',batch_size=1)
+  self.s.tick();self.assertEqual(self.f.client.calls[0][1:3],('resume',{'confirmed':True,'source':'bim'}))
+ def test_series_recovery_refused(self):
+  self.camp.update(status='running');self.f.client.p.update(state='paused_recovery',mode='series-r24',source='bim');self.s.tick();self.assertFalse(self.f.client.calls)
+ def test_pinned_exe(self):
+  self.f.mexe.write_bytes(b'other');self.s.tick();self.assertFalse(self.f.client.calls);self.assertEqual(self.f.client.status_ports,[])
+ def test_uncertain_after_restart(self):
+  self.f.client.fail=True;self.s.tick();self.s.close();self.s=self.f.sup();self.f.clock+=31;self.camp['next_seed']=778;self.s.tick();self.assertEqual(len(self.f.client.calls),1)
 if __name__=='__main__':unittest.main(verbosity=2)
