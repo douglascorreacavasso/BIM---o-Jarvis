@@ -4,6 +4,8 @@ from __future__ import annotations
 import os,sys,pathlib,json,hashlib,time,subprocess,datetime,threading,re,urllib.request,urllib.error
 import psutil
 from runtime import Store,Refused,canonical,sha
+from motriz_cycle import project_cycle
+from motriz_intake import dry_run_status
 from urllib.parse import urlparse
 SCHEMA='bim-motriz-supervisor/1'
 MOTRIZ_R2_SHA256='8b268019e0e6e0ed2d50b5734aff05fe00b0cb679f4d52cb5bef505f05493202'
@@ -167,7 +169,7 @@ class Supervisor:
         if d.get('source_changes')!=0 or d.get('training_claim') is not False or literalpath(d.get('source',''))!=r['origin']:
             return {**old,'phase':'held','detail':'LOTE50 scope mismatch; no launch.'}
         state=d.get('state');pid=d.get('pid')
-        out.update(worker_state=state,pid=pid,source_changes=0,directory_progress=d.get('directory_progress',[]),file_status=d.get('file_status',[]))
+        out.update(worker_state=state,pid=pid,source_changes=0,directory_progress=d.get('directory_progress',[]),file_status=d.get('file_status',[]),intake=dry_run_status(d))
         match=self.match_pid(pid,r['python'],r['worker'])
         if match is None:return {**old,**out,'phase':'held','detail':'Worker PID identity inaccessible; no duplicate launch.'}
         if match:return {**old,**out,'phase':'running' if state!='waiting_resources' else 'waiting_resources','detail':'Existing worker observed; no duplicate.'}
@@ -314,13 +316,13 @@ class Supervisor:
             self.state['motriz']=t
             self.state['state']='running' if self.state['enabled'] else 'paused'
             # Persist on semantic transitions, not each telemetry tick.
-            relevant=canonical([self.state['enabled'],{k:v for k,v in m.items() if k not in ('directory_progress','file_status')},t,self.state['notices']])
+            relevant=canonical([self.state['enabled'],{k:v for k,v in m.items() if k not in ('directory_progress','file_status','intake')},t,self.state['notices']])
             h=sha(relevant)
             if h!=self.last_public:self.last_public=h;self.persist()
             pub=self.public();atomic(self.root/'status.json',pub);return pub
     def public(self):
         with self.guard:
-            return {'schema':SCHEMA,'scope':['lote50-e','motriz-auditado'],'enabled':self.state['enabled'],'state':self.state.get('state'),'pid':os.getpid(),'updated':self.clock(),'ui_url':self.url,'resources':self.state.get('resources',{}),'mining':self.state['mining'],'motriz':self.state['motriz'],'notices':self.state['notices'],'limitations':'No printer, deletion, arbitrary command, external messaging, provider, brain or other app; only pinned LOTE50 worker and approved audited MOTRIZ native API.'}
+            return {'schema':SCHEMA,'scope':['lote50-e','motriz-auditado'],'enabled':self.state['enabled'],'state':self.state.get('state'),'pid':os.getpid(),'updated':self.clock(),'ui_url':self.url,'resources':self.state.get('resources',{}),'mining':self.state['mining'],'motriz':self.state['motriz'],'motriz_cycle':project_cycle(self.state['mining'],self.state['motriz']),'notices':self.state['notices'],'limitations':'No printer, deletion, arbitrary command, external messaging, provider, brain or other app; only pinned LOTE50 worker and approved audited MOTRIZ native API.'}
     def control(self,d):
         if not isinstance(d,dict) or set(d)!={'action','confirmed'} or d['confirmed'] is not True or d['action'] not in ('pause','resume','stop'):raise Refused('Explicit pause/resume only')
         with self.guard:
