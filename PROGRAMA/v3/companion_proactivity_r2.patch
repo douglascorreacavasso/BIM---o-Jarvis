@@ -1,0 +1,60 @@
+--- a/PROGRAMA/v3/companion_metrics.py
++++ b/PROGRAMA/v3/companion_metrics.py
+@@ -54,6 +54,8 @@
+     motriz_hold:int|None=None
+     duplicates:str='waiting_validation'
+     duplicate_detail:str='Aguardando fonte ou validação; somente acompanhamento, sem execução/exclusão.'
++    duplicate_mode:str='consultive_only'
++    motriz_detail:str=''
+     @property
+     def dirs_observed(self):
+         if None in (self.dirs_done,self.dirs_pending,self.dirs_hold):return None
+@@ -72,8 +74,8 @@
+         # A future verified adapter may supply D, but no scanner is invoked here.
+         return (
+             JobVisual('lote50-e','E','Mineração E',self.mining,'observed',self.dir_fraction,self.hold_fraction),
+-            JobVisual('motriz-goal','M','Objetivo MOTRIZ',self.motriz_goal,'observed',detail='Rodada nativa: '+self.motriz),
+-            JobVisual('duplicate-images-e','D','Duplicatas de imagens E',self.duplicates,'consultive_only',detail=self.duplicate_detail),
++            JobVisual('motriz-goal','M','Objetivo MOTRIZ',self.motriz_goal,'observed',detail=self.motriz_detail or 'Rodada nativa: '+self.motriz),
++            JobVisual('duplicate-images-e','D','Duplicatas de imagens E',self.duplicates,self.duplicate_mode,detail=self.duplicate_detail),
+         )
+     @property
+     def animated(self):
+@@ -120,7 +122,7 @@
+     if n<1000000:return f'{n/1000:.0f}k'
+     return f'{n/1000000:.1f}m'
+ 
+-PHASE_LABELS={'running':'em execução','starting':'iniciando','completed':'concluída',
++PHASE_LABELS={'waiting_contract':'aguardando contrato','waiting_campaign_decision':'aguardando revisão da campanha','waiting_native_review':'aguardando revisão nativa','running':'em execução','starting':'iniciando','completed':'concluída',
+               'waiting_cycle_review':'aguardando próxima rodada/revisão','waiting_validation':'aguardando validação',
+               'waiting_cycle_evidence':'aguardando prova integral','waiting_mining':'aguardando mineração',
+               'waiting_dependency':'aguardando mineração','waiting_resources':'aguardando recursos',
+@@ -133,4 +135,5 @@
+             f'Extraídos: {n(s.extracted)}. CPU: {cpu}.\n'
+             f'M — Objetivo {phase(s.motriz_goal)}; rodada {phase(s.motriz)}. '
+             f'Em fila: {n(s.motriz_backlog)}; holds: {n(s.motriz_hold)}; publicados: {n(s.published)}/{n(s.queue_total)}.\n'
++            f'{s.motriz_detail}\n'
+             f'D — {s.duplicate_detail}')
+--- a/PROGRAMA/v3/supervisor_companion.py
++++ b/PROGRAMA/v3/supervisor_companion.py
+@@ -9,6 +9,7 @@
+ from companion_model import classify_status,clamp_position,initial_position,should_drag,COLORS
+ from companion_tray import Tray
+ from companion_metrics import snapshot,Snapshot,format_hover
++from companion_proactivity import apply_proactivity
+ from companion_art import make_art
+ from collections import OrderedDict
+ if os.name!='nt':raise RuntimeError('Windows companion only')
+@@ -128,9 +129,9 @@
+         if dragged:self.save_position();self.write_report()
+         else:self.open_panel()
+     def poll_status(self):
+-        s=read_state(self.stage);s=s if isinstance(s,dict) else {};metrics=snapshot(s);state=metrics.state
+-        try:
+-            _,tip=classify_status(s);tip=tip.replace("MOTRIZ: completed","M: rodada concluída; objetivo "+metrics.motriz_goal).replace("BIM: etapas concluídas","BIM: aguardando validação") + " • D: aguardando fonte"
++        s=read_state(self.stage);s=s if isinstance(s,dict) else {};metrics=apply_proactivity(snapshot(s),s,self.stage);state=metrics.state
++        try:
++            _,tip=classify_status(s);tip=tip.replace("MOTRIZ: completed","M: rodada concluída; objetivo "+metrics.motriz_goal).replace("BIM: etapas concluídas","BIM: aguardando validação") + " • D: "+metrics.duplicates
+         except (TypeError,AttributeError,ValueError):tip="BIM: status inválido"
+         changed=metrics!=self.metrics;self.metrics=metrics
+         if (state,tip)!=(self.state,self.tip):
