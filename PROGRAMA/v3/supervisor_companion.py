@@ -62,13 +62,13 @@ class Companion:
         self.root.update_idletasks();self.hwnd=U.GetAncestor(self.root.winfo_id(),2) or self.root.winfo_id()
         flags=GetLong(self.hwnd,-20);SetLong(self.hwnd,-20,(flags|0x80|0x08000000)&~0x40000)
         U.SetWindowPos(self.hwnd,W.HWND(-1),0,0,0,0,0x1|0x2|0x10|0x20)
-        self.dpi=U.GetDpiForWindow(self.hwnd) or 96;self.size=max(48,round(96*self.dpi/96))
+        self.dpi=U.GetDpiForWindow(self.hwnd) or 96;self.size=max(48,round(104*self.dpi/96))
         saved={}
         try:saved=json.loads((self.stage/'companion-position.json').read_text())
         except (OSError,ValueError):pass
         rect=workarea(saved.get('x',0),saved.get('y',0));self.x,self.y=initial_position(saved,self.size,rect)
         self.place(self.x,self.y)
-        icon=self.stage/'companion-infografico-r1.ico'
+        icon=self.stage/'companion-infografico-r2.ico'
         if not icon.exists():
             make_art(64,'processing').save(icon,format='ICO',sizes=[(16,16),(32,32),(48,48),(64,64)])
         self.tray=Tray(icon,self.events)
@@ -129,7 +129,8 @@ class Companion:
         else:self.open_panel()
     def poll_status(self):
         s=read_state(self.stage);s=s if isinstance(s,dict) else {};metrics=snapshot(s);state=metrics.state
-        try:_,tip=classify_status(s)
+        try:
+            _,tip=classify_status(s);tip=tip.replace("MOTRIZ: completed","M: rodada concluída; objetivo "+metrics.motriz_goal).replace("BIM: etapas concluídas","BIM: aguardando validação") + " • D: aguardando fonte"
         except (TypeError,AttributeError,ValueError):tip="BIM: status inválido"
         changed=metrics!=self.metrics;self.metrics=metrics
         if (state,tip)!=(self.state,self.tip):
@@ -138,7 +139,7 @@ class Companion:
         elif changed:self.image()
         dpi=U.GetDpiForWindow(self.hwnd) or 96
         if dpi!=self.dpi:
-            self.dpi=dpi;self.size=max(48,round(96*dpi/96));self.images.clear();self.place(self.x,self.y);self.image()
+            self.dpi=dpi;self.size=max(48,round(104*dpi/96));self.images.clear();self.place(self.x,self.y);self.image()
         self.write_report()
     def status_tick(self):
         if self.exit_requested:return
@@ -236,7 +237,7 @@ class Companion:
     def write_report(self):
         try:
             sid=W.DWORD();ctypes.windll.kernel32.ProcessIdToSessionId(os.getpid(),ctypes.byref(sid));active=ctypes.windll.kernel32.WTSGetActiveConsoleSessionId()
-            data={'session_id':sid.value,'active_console_session_id':active,'schema':'bim-companion/1','pid':os.getpid(),'window_handle':int(self.hwnd),'mapped':bool(self.root.winfo_ismapped()),'window_visible':bool(U.IsWindowVisible(self.hwnd)),'tray_added':bool(self.tray.added),'state':self.state,'tip':self.tip,'x':self.x,'y':self.y,'size':self.size,'dpi':self.dpi,'panel_pid':self.panel.pid if self.panel else None,'panel_opened':self.panel_opened,'panel_returned':self.panel_returned,'updated':time.time(),'qa':self.qa,'error':self.ui_error,'visual':'infografico-r1','metrics':self.metrics.__dict__}
+            data={'session_id':sid.value,'active_console_session_id':active,'schema':'bim-companion/1','pid':os.getpid(),'window_handle':int(self.hwnd),'mapped':bool(self.root.winfo_ismapped()),'window_visible':bool(U.IsWindowVisible(self.hwnd)),'tray_added':bool(self.tray.added),'state':self.state,'tip':self.tip,'x':self.x,'y':self.y,'size':self.size,'dpi':self.dpi,'panel_pid':self.panel.pid if self.panel else None,'panel_opened':self.panel_opened,'panel_returned':self.panel_returned,'updated':time.time(),'qa':self.qa,'error':self.ui_error,'visual':'infografico-r2','metrics':self.metrics.__dict__,'job_registry':[j.__dict__ for j in self.metrics.rings]}
             atomic(self.stage/'companion-status.json',data)
         except (OSError,tk.TclError):pass
     def qa_sequence(self):
