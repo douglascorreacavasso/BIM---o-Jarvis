@@ -1,21 +1,18 @@
-import unittest,time,json,hashlib,os
-from pathlib import Path
-from PIL import Image,ImageChops,ImageDraw,ImageFont
-from companion_metrics import Snapshot,snapshot,format_hover,short_count,phase_kind
+import unittest
+from companion_metrics import Snapshot,snapshot,format_hover,short_count,phase_kind,QUEUE_STAGES
 from companion_art import make_art
 from test_companion_model import status
 class TestInfografico(unittest.TestCase):
  def setUp(self):
     self.s=status(updated=100)
     self.s['mining'].update(directory_progress=[['complete',7500],['pending',2000],['protected_hold',500]],file_status=[['extracted',1250,1000]])
-    self.s['motriz'].update(queue_counts={'publicado':8,'descoberto':15,'hold':2},queue_total=25)
+    self.s['motriz'].update(queue_counts={**dict.fromkeys(QUEUE_STAGES,0),'publicado':8,'descoberto':15,'hold':2},queue_total=25,campaign={'status':'completed','remaining':0})
     self.s['resources']={'cpu_pct':5.2}
  def test_observed_only(self):
-    m=snapshot(self.s,100); self.assertEqual(m.dirs_observed,10000);self.assertEqual(m.extracted,1250);self.assertEqual(m.cpu_pct,5.2);self.assertAlmostEqual(m.dir_fraction,7500/10000)
+    m=snapshot(self.s,100);self.assertEqual(m.dirs_observed,10000);self.assertEqual(m.extracted,1250);self.assertEqual(m.cpu_pct,5.2);self.assertAlmostEqual(m.dir_fraction,.75)
     self.assertIn('7.500/10.000',format_hover(m));self.assertIn('8/25',format_hover(m))
  def test_stale_and_future(self):
-    for now in [196,94]:
-     self.assertEqual(snapshot(self.s,now),Snapshot('error'))
+    for now in [196,94]:self.assertEqual(snapshot(self.s,now),Snapshot('error'))
  def test_invalid_numeric(self):
     self.s['resources']['cpu_pct']=float('nan');self.assertIsNone(snapshot(self.s,100).cpu_pct)
     self.s['updated']=float('nan');self.assertEqual(snapshot(self.s,100),Snapshot('error'))
@@ -26,38 +23,64 @@ class TestInfografico(unittest.TestCase):
     self.s['mining']['directory_progress']=[['complete',10],['complete',40],['pending',10]]
     self.assertIsNone(snapshot(self.s,100).dir_fraction)
  def test_bad_status(self):
-    for x in ('x',[],{'updated':100,'mining':5,'schema':'bim-motriz-supervisor/1'}):
-     self.assertEqual(snapshot(x,100),Snapshot('error'))
+    for x in ('x',[],{'updated':100,'mining':5,'schema':'bim-motriz-supervisor/1'}):self.assertEqual(snapshot(x,100),Snapshot('error'))
  def test_no_fake_denominator(self):
     self.s['mining'].pop('directory_progress');m=snapshot(self.s,100);self.assertIsNone(m.dir_fraction)
  def test_explicit_paused(self):
     self.s['enabled']=False;self.assertEqual(snapshot(self.s,100).state,'paused')
  def test_render_alpha_sizes(self):
     m=snapshot(self.s,100)
-    for size in (16,32,48,96,144):
+    for size in (16,32,48,96,104,144):
      a=make_art(size,m,2);self.assertEqual(a.mode,'RGBA');self.assertEqual(a.size,(size,size));self.assertEqual(a.getpixel((0,0))[3],0);self.assertEqual(a.getpixel((size//2,size//2))[3],255)
- def test_animation_motion_only_when_observed(self):
+ def test_animation_only_when_actual(self):
     m=snapshot(self.s,100)
-    self.assertNotEqual(make_art(96,m,0).tobytes(),make_art(96,m,1).tobytes())
-    self.s['mining']['phase']='waiting_resources';self.s['motriz']['phase']='waiting_resources';m=snapshot(self.s,100)
-    self.assertEqual(make_art(96,m,0).tobytes(),make_art(96,m,1).tobytes())
- def test_malformatted_phase(self):
+    self.assertNotEqual(make_art(104,m,0).tobytes(),make_art(104,m,1).tobytes())
+    self.s['mining']['phase']='waiting_resources';m=snapshot(self.s,100)
+    self.assertFalse(m.animated);self.assertEqual(make_art(104,m,0).tobytes(),make_art(104,m,1).tobytes())
+ def test_fresh_held_does_not_hide_other(self):
     self.s['mining']['phase']='held';m=snapshot(self.s,100)
     self.assertEqual(m.state,'error');self.assertEqual(m.mining,'held');self.assertEqual(m.motriz,'completed')
- def test_green_pulse_independent(self):
-    m=snapshot(self.s,100)
-    self.assertTrue(m.animated)
-    self.assertEqual(phase_kind(m.motriz),'completed');self.assertEqual(phase_kind(m.mining),'processing')
-    self.s['mining']['phase']='waiting_resources';m=snapshot(self.s,100)
-    self.assertTrue(m.animated);self.assertNotEqual(make_art(96,m,0).tobytes(),make_art(96,m,6).tobytes())
+ def test_green_pulse_only_confirmed_job(self):
+    self.s['mining']['phase']='completed';m=snapshot(self.s,100)
+    self.assertTrue(m.animated);self.assertNotEqual(make_art(104,m,0).tobytes(),make_art(104,m,6).tobytes())
+    self.assertEqual(phase_kind(m.rings[0].phase),'completed')
+    self.assertEqual(phase_kind(m.rings[1].phase),'waiting_resources')
  def test_stale_never_pulses(self):
-    m=snapshot(self.s,196);self.assertFalse(m.animated);self.assertEqual(phase_kind(m.motriz),'idle')
+    m=snapshot(self.s,196);self.assertFalse(m.animated);self.assertNotIn('completed',[j.phase for j in m.rings])
  def test_independent_error_does_not_erase_running(self):
     self.s['motriz']['phase']='held';m=snapshot(self.s,100)
     self.assertEqual(m.state,'error');self.assertEqual(m.mining,'running');self.assertTrue(m.animated)
- def test_round_only_no_fake_percent(self):
-    m=snapshot(self.s,100);self.assertIn('Rodada MOTRIZ',format_hover(m))
-    self.assertEqual(m.published,8);self.assertEqual(m.queue_total,25)
+ def test_round_not_objective(self):
+    m=snapshot(self.s,100);self.assertEqual(m.motriz,'completed');self.assertEqual(m.motriz_goal,'waiting_cycle_review')
+    self.assertEqual(m.motriz_backlog,15);self.assertEqual(m.motriz_hold,2);self.assertIn('próxima rodada',format_hover(m))
+ def test_backlog_stages_not_just_discovered(self):
+    q=self.s['motriz']['queue_counts'];q['descoberto']=0;q['testado']=3;self.s['motriz']['queue_total']=13
+    self.assertEqual(snapshot(self.s,100).motriz_goal,'waiting_cycle_review')
+ def test_hold_prevents_green(self):
+    self.s['motriz']['queue_counts']['descoberto']=0;self.s['motriz']['queue_total']=10
+    self.assertEqual(snapshot(self.s,100).motriz_goal,'waiting_cycle_review')
+ def test_dependency_prevents_green(self):
+    self.s['motriz']['queue_counts'].update(descoberto=0,hold=0,publicado=25)
+    self.assertEqual(snapshot(self.s,100).motriz_goal,'waiting_mining')
+ def test_complete_requires_explicit_proof(self):
+    self.s['mining']['phase']='completed';self.s['motriz']['queue_counts'].update(descoberto=0,hold=0,publicado=25)
+    self.assertEqual(snapshot(self.s,100).motriz_goal,'waiting_cycle_evidence')
+    self.s['motriz']['objective_completion']={'schema':'bim-motriz-objective-completion/1','scope':'mining-to-publication','verified':True,'status':'completed'}
+    self.assertEqual(snapshot(self.s,100).motriz_goal,'waiting_cycle_evidence')
+    self.s['motriz']['objective_completion'].update(all_candidates_dispositioned=True,validated_publication=True,receipt_id='synthetic-proof')
+    self.assertEqual(snapshot(self.s,100).motriz_goal,'waiting_cycle_evidence')
+    self.s['motriz']['queue_counts']['descoberto']=1;self.s['motriz']['queue_total']=26
+    self.assertEqual(snapshot(self.s,100).motriz_goal,'waiting_cycle_review')
+ def test_missing_queue_is_not_zero(self):
+    self.s['motriz'].pop('queue_counts');self.s['mining']['phase']='completed'
+    m=snapshot(self.s,100);self.assertIsNone(m.motriz_backlog);self.assertEqual(m.motriz_goal,'waiting_cycle_evidence')
+ def test_three_registry_items_only(self):
+    m=snapshot(self.s,100);self.assertEqual([j.short for j in m.rings],['E','M','D'])
+    self.assertEqual(m.rings[2].mode,'consultive_only');self.assertEqual(m.rings[2].phase,'waiting_validation')
+    self.assertIsNone(m.rings[2].fraction)
+ def test_unverified_duplicate_data_ignored(self):
+    self.s['duplicates']={'phase':'completed','count':9999,'source_verified':True}
+    m=snapshot(self.s,100);self.assertEqual(m.duplicates,'waiting_validation');self.assertIsNone(m.rings[2].fraction)
  def test_short_count(self):
     self.assertEqual(short_count(85000),'85k');self.assertEqual(short_count(None),'—')
 if __name__=='__main__':unittest.main(verbosity=2)

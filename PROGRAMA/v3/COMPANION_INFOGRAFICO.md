@@ -1,21 +1,19 @@
-# BIM companion: infográfico operacional R1
-Substitui apenas a arte da bolha e seu modelo de visualização (96 px lógicos, DPI por monitor). Sem alterações em supervisor_motriz, servidor, bancos, worker LOTE50, MOTRIZ, painel WebView, permissões ou startup.
+# BIM companion: três objetivos observados (R2)
+Candidato cumulativo sobre infográfico R1. Atualização visual incremental a 104px lógicos, DPI por monitor. Nenhuma alteração no supervisor ativo, servidor, banco, startup, worker LOTE50 ou MOTRIZ.
+- E / mineração: aro externo, andamento baseado somente nas pastas descobertas, completas/pendentes/protegidas. Contagem não é porcentagem do disco inteiro.
+- M / objetivo MOTRIZ: aro intermediário, usa project_cycle de motriz_cycle.py. Rodada nativa concluída não significa ciclo concluído. Itens descobertos, selecionados, melhorados, testados, aprovados, registrados e hold continuam pendentes; fila inconsistente ou sem recibo integral não autoriza conclusão.
+- D / duplicatas de imagens E: aro interno, registrado em job_registry com mode=consultive_only e waiting_validation. Não há fonte atual verificada usada pela interface. Não inventa progresso, recibo, exclusão ou worker. Não executa comandos, não acessa imagens, não modifica autocontrole do BIM. O futuro adaptador deve verificar a origem e identidade do worker, escopo pessoal previamente autorizado, metadados contemporâneos e recibos antes de projetar atividade. A inclusão do aro não autoriza deduplicação.
+- Verde pulsante significa conclusão comprovada da respectiva atividade. A projeção MOTRIZ /1 não declara conclusão integral sem recibo completo de mineração, aquisição, validação, consolidação, registro e publicação. Ciano indica ativo; âmbar espera/revisão; vermelho erro; cinza ausência de telemetria; magenta pausa.
+- Registro genérico JobVisual permite novos objetivos quando suas fontes forem validadas; somente os três objetivos definidos aparecem. Contagens e CPU no centro; tooltip detalha o estado dos três.
+- Cache de 18 frames, atualização 240ms apenas se atividade observada ativa/concluída; ausência de telemettria não pulsa.
 
-- Aro externo (E, mineração): proporção de pastas já concluídas ENTRE as pastas descobertas no status (ciano); protegidas (âmbar); pendentes (trilho escuro). Inventário descoberto pode crescer. Não representa todo o disco nem etapa de mineração concluída.
-- Aro interno (M, rodada MOTRIZ): estado nativo da rodada; quando ativa, animação indeterminada, sem percentual fabricado.
-- Centro: contagem abreviada de pastas completas E e CPU medida, arredondada; E/M mostram fases reais separadas. Tooltip mostra observação exata, extraídos e publicados/total do MOTRIZ (não equivale a novos motores homologados).
-- Cada aro tem cor e movimento independentes: ciano ativo, âmbar espera de recurso/nativo, vermelho erro, roxo pausa, verde pulsante quando a respectiva atividade termina. Doze fases, 240ms/frame e cache máximo 18; pulse verde indica conclusão da rodada observada, não motores aprovados. Estado sem telemetria fica sem métricas ou pulsação. Estado de erro de uma tarefa não apaga a observação válida da outra.
-- Ícone de bandeja separado para preservar o anterior. Clique, arraste, DPI, tray e entrada do painel permanecem.
-
-## Testes
-No ambiente com Python/Pillow/Tk do BIM, executar:
+## Verificação
 ```powershell
-python -B -m unittest -v test_companion_model test_companion_infografico
+python -B -m unittest -v test_companion_model test_companion_infografico test_motriz_cycle
 python -B qa_infografico_hidden.py
 python -B supervisor_companion.py --help
 ```
-QA oculto exercita a entrada nativa Companion.image com Tk retirado, cache, renderização de estados e arte PNG, sem chamadas ao supervisor. Para homologação completa, executar o QA nativo original em estágio separado, apenas quando não houver interação do usuário; esse QA abre temporariamente bolha/tray/painel de teste. A prova oculta não substitui o QA de tray/WebView nem o teste da instalação real.
+QA oculto usa a entrada real Companion.image/Tk, cache e arte, sem chamar supervisor. QA nativo completo de tray/painel somente em janela livre, sem interromper sessão do usuário.
 
-## Atualização incremental
-Guardar cópia da versão anterior. Copiar apenas companion_art.py, companion_metrics.py e supervisor_companion.py, mantendo os demais módulos intactos; documentação e testes não são necessários para produção. Não fechar um painel nativo aberto pelo usuário. O comando Sair da bandeja encerra a supervisão e NÃO deve ser usado para atualizar a bolha. Aguardar sessão ociosa e reinício isolado do companion; verificar o novo status `visual=infografico-r1`, tamanho DPI, janela/tray e PIDs de supervisor/worker/MOTRIZ antes/depois. Reverter apenas esses arquivos se necessário.
-
+## Aplicação e reversão
+Somente quatro arquivos da instalação: companion_art.py, companion_metrics.py, supervisor_companion.py, motriz_cycle.py. Preservar backup, hash e recibo, sem alterar o recipe.json do supervisor. Fechar painel interativamente pelo usuário; reiniciar somente tarefa agendada BIM-MOTRIZ-Companion, jamais o comando Sair que pára supervisão. Confirmar visual=infografico-r2, tray/visível/DPI, job_registry de três objetivos, e mesmo PID/StartTime do supervisor, mineração e MOTRIZ. Para rollback, restaurar apenas os quatro módulos e reiniciar exclusivamente companion quando painel estiver fechado.

@@ -34,7 +34,7 @@ def make_art(size,s='processing',pulse=0):
     arc((.09,.09,.91,.91),10,118,(102,78,162,190),.009)
     # Independent activity rings. The outer track is LOTE50 (E); the inner
     # track is the currently observed MOTRIZ round, not the entire library.
-    outer=(.065,.065,.935,.935); inner=(.145,.145,.855,.855)
+    
     phase=(pulse%12)*30
     colors={'processing':(68,219,248,255),'waiting_resources':(245,186,90,255),
             'completed':(89,219,176,255),'paused':(182,166,208,255),
@@ -64,21 +64,25 @@ def make_art(size,s='processing',pulse=0):
                 a=phase+i*120;arc(bounds,a,a+35,col if i==0 else (*col[:3],195),width)
         elif kind!='idle':
             arc(bounds,-90,269,col,width)
-    job_ring(outer,s.mining,s.dir_fraction,s.hold_fraction,.044)
-    job_ring(inner,s.motriz,width=.034)
+    # The registry drives the concentric ring count. No fabricated job.
+    jobs=s.rings
+    spacing=min(.071,.145/max(1,len(jobs)-1))
+    for idx,job in enumerate(jobs):
+        inset=.052+idx*spacing; bounds=(inset,inset,1-inset,1-inset)
+        job_ring(bounds,job.phase,job.fraction,job.hold_fraction,.032 if idx==0 else .027)
     # Central label, two metrics, compact states. Letter scales for the tray.
     if size<48:
         txt(.50,.50,'B',.47,(241,251,255,255),True)
         circle((.74,.72,.88,.86),ink,(11,24,42,255),.01)
     else:
-        txt(.50,.32,'BIM',.175,(239,251,255,255),True)
-        txt(.50,.47,short_count(s.dirs_done)+' E',.145,(88,223,250,255),True)
+        txt(.50,.34,'BIM',.153,(239,251,255,255),True)
+        txt(.50,.47,short_count(s.dirs_done)+' E',.131,(88,223,250,255),True)
         cpu='CPU —' if s.cpu_pct is None else f'CPU {round(s.cpu_pct):d}%'
-        txt(.50,.60,cpu,.098,(190,211,230,255))
-        # Separate task indicators, not aggregate progress.
-        circle((.29,.685,.34,.735),phase_color(s.mining))
-        txt(.39,.71,'E',.09,(200,220,237,255),True)
-        circle((.51,.685,.56,.735),phase_color(s.motriz))
-        txt(.63,.71,'M',.09,(200,220,237,255),True)
+        txt(.50,.585,cpu,.086,(190,211,230,255))
+        # The same registry identifies the rings and which activity they encode.
+        for i,job in enumerate(jobs):
+            center=.50+(i-(len(jobs)-1)/2)*.14
+            circle((center-.047,.665,center-.009,.703),phase_color(job.phase))
+            txt(center+.024,.684,job.short,.075,(200,220,237,255),True)
         circle((.78,.77,.88,.87),ink,(7,17,30,255),.015)
     return img.resize((size,size),Image.Resampling.LANCZOS)
