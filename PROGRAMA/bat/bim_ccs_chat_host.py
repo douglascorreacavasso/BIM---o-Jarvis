@@ -24,22 +24,22 @@ EXTRA_ALIASES={
  "me diga o que terminou":"history","como esta o computador":"computer",
  "como verifico o pc":"computer","dados do computador":"computer","estado do computador":"computer"}
 GUIDES={
- "ram":"RAM � a mem�ria usada pelos programas. No Windows, abra o Gerenciador de Tarefas, Desempenho > Mem�ria.",
- "cpu":"CPU � o processador. O Gerenciador de Tarefas mostra utiliza��o e processos. Esta conversa s� consulta a telemetria do BIM.",
- "disco":"No Explorador, Este Computador mostra a capacidade e o espa�o livre. Eu posso ler o espa�o E observado pelo supervisor.",
- "arquivos":"Use o Explorador para consultar arquivos. Para uma opera��o no BIM, descreva a pasta e o objetivo; uma proposta n�o concede acesso.",
- "processos":"O Gerenciador de Tarefas lista os processos. N�o encerro processos por conversa. Posso mostrar a supervis�o atual.",
- "gpu":"GPU acelera tarefas compat�veis. N�o inicio treinamento, n�o altero drivers e n�o afirmo uso de GPU sem medi��o.",
- "github":"GitHub guarda vers�es de c�digo. O BIM n�o publica automaticamente sem comprovantes, autoriza��o e controle de licen�a.",
- "new api":"New API � um projeto de engenharia de API, mas n�o h� runtime/adaptador homologado dispon�vel neste perfil. N�o posso acion�-lo.",
- "xa":"N�o h� adaptador XA/New API homologado neste perfil.",
- "executor":"Executor Universal executa capacidades tipadas com escopo e recibo, n�o comandos arbitr�rios.",
- "impeto":"�MPETO organiza continuidade e replanejamento; uma a��o precisa de miss�o e autoriza��o espec�ficas.",
- "exegese":"EXEGESE traduz uma inten��o validada em capacidade tipada, sem conceder autoriza��o.",
- "cain":"CAIN prop�e alternativas criativas; propostas n�o s�o execu��o.",
- "ccs":"CCS reconhece inten��es usuais sem depender de modelo. Se n�o reconhecer, o BIM pede contexto ou usa apenas modelo local dispon�vel.",
- "motriz":"MOTRIZ cataloga e valida motores; rodada nativa conclu�da n�o significa objetivo geral conclu�do."}
-TASK_NAMES={"mining":"Minera��o E","motriz":"Ciclo MOTRIZ","duplicates":"Duplicatas E"}
+ "ram":"RAM é a memória usada pelos programas. No Windows, abra o Gerenciador de Tarefas, Desempenho > Memória.",
+ "cpu":"CPU é o processador. O Gerenciador de Tarefas mostra utilização e processos. Esta conversa só consulta a telemetria do BIM.",
+ "disco":"No Explorador, Este Computador mostra a capacidade e o espaço livre. Eu posso ler o espaço E observado pelo supervisor.",
+ "arquivos":"Use o Explorador para consultar arquivos. Para uma operação no BIM, descreva a pasta e o objetivo; uma proposta não concede acesso.",
+ "processos":"O Gerenciador de Tarefas lista os processos. Não encerro processos por conversa. Posso mostrar a supervisão atual.",
+ "gpu":"GPU acelera tarefas compatíveis. Não inicio treinamento, não altero drivers e não afirmo uso de GPU sem medição.",
+ "github":"GitHub guarda versões de código. O BIM não publica automaticamente sem comprovantes, autorização e controle de licença.",
+ "new api":"New API é um projeto de engenharia de API, mas não há runtime/adaptador homologado disponível neste perfil. Não posso acioná-lo.",
+ "xa":"Não há adaptador XA/New API homologado neste perfil.",
+ "executor":"Executor Universal executa capacidades tipadas com escopo e recibo, não comandos arbitrários.",
+ "impeto":"ÍMPETO organiza continuidade e replanejamento; uma ação precisa de missão e autorização específicas.",
+ "exegese":"EXEGESE traduz uma intenção validada em capacidade tipada, sem conceder autorização.",
+ "cain":"CAIN propõe alternativas criativas; propostas não são execução.",
+ "ccs":"CCS reconhece intenções usuais sem depender de modelo. Se não reconhecer, o BIM pede contexto ou usa apenas modelo local disponível.",
+ "motriz":"MOTRIZ cataloga e valida motores; rodada nativa concluída não significa objetivo geral concluído."}
+TASK_NAMES={"mining":"Mineração E","motriz":"Ciclo MOTRIZ","duplicates":"Duplicatas E"}
 VALID_STATES={"running","inventory_in_progress","extracting","processing","active","completed","failed","cancelled",
  "waiting_resources","waiting_cycle_review","waiting","hold","paused","not_admitted","unknown"}
 def read_local(p,bound=65536):
@@ -74,21 +74,21 @@ class ActivitySource:
         motriz=w.get("phase","unknown"); motriz=motriz if motriz in VALID_STATES else "unknown"
         if motriz=="completed":motriz="waiting_cycle_review"
         result=[Task("mining",TASK_NAMES["mining"],mining,"; ".join(f'{v} {k}' for k,v in [("pastas completas",counts.get("complete")),("pendentes",counts.get("pending")),("protegidas",counts.get("protected_hold"))] if v is not None),age,False),
-                Task("motriz",TASK_NAMES["motriz"],motriz,"; ".join(vals)+"; ciclo n�o conclu�do",age,False)]
+                Task("motriz",TASK_NAMES["motriz"],motriz,"; ".join(vals)+"; ciclo não concluído",age,False)]
         mp=read_local(self.stage/"motriz-proactivity.json")
         if (fresh(mp,now,370) and mp.get("schema")=="bim-motriz-proactivity/1" and mp.get("supervisor_pid")==s.get("pid")
             and mp.get("native_actions")==0 and mp.get("dispatch_authorized") is False and mp.get("publication_authorized") is False):
             extra=[]
-            if positive(mp.get("indexed_candidates")):extra.append(f'{mp["indexed_candidates"]} declara��es indexadas')
-            if positive(mp.get("shape_compatible")):extra.append(f'{mp["shape_compatible"]} formas compat�veis')
+            if positive(mp.get("indexed_candidates")):extra.append(f'{mp["indexed_candidates"]} declarações indexadas')
+            if positive(mp.get("shape_compatible")):extra.append(f'{mp["shape_compatible"]} formas compatíveis')
             if positive(mp.get("campaign_remaining")) and mp["campaign_remaining"]==0:extra.append("campanha esgotada")
             t=result[-1];result[-1]=Task(t.id,t.label,t.state,t.detail+"; "+"; ".join(extra),t.age_s,False)
         d=read_local(self.stage/"duplicate-diagnosis.json")
         if (fresh(d,now,370) and d.get("schema")=="bim-duplicate-diagnosis/1" and d.get("supervisor_pid")==s.get("pid")
             and all(d.get(k)==0 for k in ("source_changes","files_opened","removed","hashes")) and d.get("recursive") is False):
             phase="waiting" if d.get("requires_review") is True else "unknown"
-            result.append(Task("duplicates",TASK_NAMES["duplicates"],phase,"diagn�stico por metadados; requer valida��o de escopo; nenhuma exclus�o",age,False))
-        else:result.append(Task("duplicates",TASK_NAMES["duplicates"],"unknown","diagn�stico atual n�o comprovado",age,False))
+            result.append(Task("duplicates",TASK_NAMES["duplicates"],phase,"diagnóstico por metadados; requer validação de escopo; nenhuma exclusão",age,False))
+        else:result.append(Task("duplicates",TASK_NAMES["duplicates"],"unknown","diagnóstico atual não comprovado",age,False))
         return result
     def resources(self):
         s=self.status();r=s.get("resources",{}) if s else {}
@@ -127,7 +127,7 @@ class LoadedLocalModel:
         # Cooperative generation slot; if unavailable abstain, never compete.
         from ollama_guard import generation_slot
         with generation_slot(timeout=.1):
-            result=self.request("/api/generate",{"model":models[0],"prompt":"Responda em portugu�s, apenas sugest�o consultiva, sem comandos, a��es ou alegar execu��o. Contexto limitado: "+json.dumps(ctx,ensure_ascii=False),"stream":False,"options":{"num_predict":120,"temperature":0.2}})
+            result=self.request("/api/generate",{"model":models[0],"prompt":"Responda em português, apenas sugestão consultiva, sem comandos, ações ou alegar execução. Contexto limitado: "+json.dumps(ctx,ensure_ascii=False),"stream":False,"options":{"num_predict":120,"temperature":0.2}})
         answer=result.get("response")
         return answer if isinstance(answer,str) and 0<len(answer)<1200 else None
 
@@ -149,39 +149,39 @@ class Chat(Conversation):
             if n==phrase and not raw.rstrip().endswith("?"):
                 p=self.pending;self.pending=None
                 # This local confirmation records a request for review, no activity/ring/command.
-                return self._reply("proposal_confirmed","Pedido confirmado para revis�o: "+TASK_NAMES[p["task_id"]]+". Nenhuma a��o foi iniciada; o gerente precisa de escopo/capacidade autorizados.",task_id=p["task_id"])
+                return self._reply("proposal_confirmed","Pedido confirmado para revisão: "+TASK_NAMES[p["task_id"]]+". Nenhuma ação foi iniciada; o gerente precisa de escopo/capacidade autorizados.",task_id=p["task_id"])
             if n in ("nao","cancelar","cancela","desisto"):
                 self.pending=None;return self._reply("proposal_cancelled","Proposta descartada. Nenhuma atividade foi criada.")
             if n in ("sim","ok","pode","manda ver","confirmo","beleza"):return self._reply("clarification","Para confirmar o registro da proposta, diga exatamente: "+phrase+".")
         hits=[k for k,aliases in TASK_ALIASES.items() if k in TASK_NAMES and any(re.search(r'\b'+re.escape(a)+r'\b',n) for a in aliases)]
         if re.fullmatch(r"(?:mostre|me mostre|qual|como esta|quanto tem|quanto sobra|consultar|verificar)(?: o| a| de| do| da)? (?:cpu|ram|memoria|espaco(?: em disco)?|disco e|recursos|computador)",n):
             r=self.source.resources()
-            return self._reply("resources",f'CPU {r["cpu_pct"]:.1f}%; RAM livre {r["ram_gib"]:.1f} GiB; disco E livre {r["e_free_gib"]:.1f} GiB.' if r else "Telemetria recente indispon�vel. N�o vou inventar valores.")
+            return self._reply("resources",f'CPU {r["cpu_pct"]:.1f}%; RAM livre {r["ram_gib"]:.1f} GiB; disco E livre {r["e_free_gib"]:.1f} GiB.' if r else "Telemetria recente indisponível. Não vou inventar valores.")
         if n in ("explique as atividades","me explica as atividades","o que cada atividade faz","explica o que esta fazendo","por que essas atividades","o que sao as tres atividades"):
             tasks=self._tasks();descriptions={"mining":"organiza e extrai conhecimento de arquivos autorizados; separa protegidos e retidos.",
                 "motriz":"avalia ideias e contratos de motores, deduplica e valida antes de registrar/publicar com recibo.",
-                "duplicates":"diagnostica imagens duplicadas por metadados; escopo e exclus�o precisam de valida��o."}
-            return self._reply("activities_explained","\n".join(f'{TASK_NAMES[k]}: {descriptions[k]} Estado: {STATE_PT[tasks[k].state] if k in tasks else "sem confirma��o"}.' for k in TASK_NAMES))
+                "duplicates":"diagnostica imagens duplicadas por metadados; escopo e exclusão precisam de validação."}
+            return self._reply("activities_explained","\n".join(f'{TASK_NAMES[k]}: {descriptions[k]} Estado: {STATE_PT[tasks[k].state] if k in tasks else "sem confirmação"}.' for k in TASK_NAMES))
         if n in ("historico dos pedidos","meus pedidos","nossos pedidos","o que eu pedi","o que pedi antes","historico da conversa"):
             rows=self.memory.rows()[-8:]
-            return self._reply("history","Registros BIM desta conversa: "+"; ".join(str(x["intent"])+(f' ({TASK_NAMES[x["task_id"]]})' if x.get("task_id") else "") for x in rows) if rows else "Ainda n�o h� pedidos registrados nesta mem�ria.")
+            return self._reply("history","Registros BIM desta conversa: "+"; ".join(str(x["intent"])+(f' ({TASK_NAMES[x["task_id"]]})' if x.get("task_id") else "") for x in rows) if rows else "Ainda não há pedidos registrados nesta memória.")
         if n in ("por que esta parado","por que parou","porque esta aguardando","por que esta aguardando","o que bloqueia","o que falta resolver") and self.last_task:
             tasks=self._tasks()
             if self.last_task in tasks:return self._task_reply(tasks[self.last_task])
         if re.match(r"^(?:o que e|como funciona|para que serve|me explica|qual a funcao de|como vejo|como consultar|como usar) ",n) and not UNSAFE.search(n):
             for name in sorted(GUIDES,key=len,reverse=True):
-                if re.search(r'\b'+re.escape(name)+r'\b',n):return self._reply("guide",GUIDES[name],"cat�logo BIM")
+                if re.search(r'\b'+re.escape(name)+r'\b',n):return self._reply("guide",GUIDES[name],"catálogo BIM")
         if n in ("new api","xa","tem new api","new api funciona","new api esta integrado","xa esta integrado"):
-            return self._reply("guide",GUIDES["new api"],"cat�logo BIM")
-        if re.match(r"^(?:quero|preciso|pode|por favor|crie|criar|adicione|adicionar|inicie|iniciar|retome|retomar|continue|continuar|fa�a|faca|verifique|verificar) ",n) and not UNSAFE.search(n):
-            if len(hits)>1:return self._reply("clarification","Qual objetivo devo considerar primeiro: minera��o, MOTRIZ ou duplicatas?")
+            return self._reply("guide",GUIDES["new api"],"catálogo BIM")
+        if re.match(r"^(?:quero|preciso|pode|por favor|crie|criar|adicione|adicionar|inicie|iniciar|retome|retomar|continue|continuar|faça|faca|verifique|verificar) ",n) and not UNSAFE.search(n):
+            if len(hits)>1:return self._reply("clarification","Qual objetivo devo considerar primeiro: mineração, MOTRIZ ou duplicatas?")
             if len(hits)==1 and re.search(r"\b(?:crie|criar|adicione|adicionar|inicie|iniciar|retome|retomar|continue|continuar|faca)\b",n):
                 self.last_task=hits[0];code=uuid.uuid4().hex[:6]
                 self.pending={"task_id":hits[0],"code":code}
-                return self._reply("proposal","Proposta consultiva para "+TASK_NAMES[hits[0]]+": verificar estado recente, causas, escopo e capacidades com recibo. Para registrar o pedido de revis�o, diga: confirmo proposta "+code+". Nenhuma execu��o ser� disparada.",task_id=hits[0])
+                return self._reply("proposal","Proposta consultiva para "+TASK_NAMES[hits[0]]+": verificar estado recente, causas, escopo e capacidades com recibo. Para registrar o pedido de revisão, diga: confirmo proposta "+code+". Nenhuma execução será disparada.",task_id=hits[0])
             if len(hits)==1 and re.search(r"\b(?:verifique|verificar|status|como|quanto)\b",n):
                 self.last_task=hits[0];tasks=self._tasks()
-                return self._task_reply(tasks[hits[0]]) if hits[0] in tasks else self._reply("status","Fonte atual indispon�vel.")
+                return self._task_reply(tasks[hits[0]]) if hits[0] in tasks else self._reply("status","Fonte atual indisponível.")
         return super().turn(n if n!=normalize(raw) and "?" not in raw and not UNSAFE.search(n) else raw)
     def turn(self,raw):
         reply=self._local(raw) if isinstance(raw,str) else super().turn(raw)
