@@ -1,0 +1,62 @@
+{
+  "schema": "bim-d29-lab/1",
+  "native_platform": "nt",
+  "real_cain_http": true,
+  "ollama_simulated": true,
+  "bim_gerente_model": "existing deterministic fallback (no BIM inference)",
+  "cain_memory_unchanged": true,
+  "host_blobs": {
+    "bim_gerente.py": "e985a54a3712daeb6c37c1d0071cd1f7d9a98d18",
+    "bim_acoes.py": "cecfa2acc0f62933a3534114fde6ef502822f0fc",
+    "bim_maestro.py": "ebe6a5cd8ef33f99598ca242e2cf64c2c54ee08d"
+  },
+  "cain_blobs": {
+    "server.py": "fd2eae00e98d2309fa9dd92a0e04d53d86f5dbc3",
+    "cognitive_store.py": "6219d09469928c436b678e4f30697c8d80ccdd74"
+  },
+  "scenarios": [
+    {
+      "scenario": "valid",
+      "adapter": "windows-readonly-d28-candidate",
+      "actual_gerente_route": true,
+      "objective_verified": true,
+      "clarification": true,
+      "specific_confirmation": true,
+      "legacy_queue_not_called": true,
+      "activity_created_after_admission": true,
+      "green_only_from_receipts": true,
+      "receipts": 3,
+      "translations": 3,
+      "reservations": 3,
+      "activation_count": 1,
+      "found": "c.txt",
+      "replan_sources": [
+        "proposal_accepted"
+      ],
+      "files_unchanged": true
+    },
+    {
+      "scenario": "invalid",
+      "adapter": "windows-readonly-d28-candidate",
+      "actual_gerente_route": true,
+      "objective_verified": true,
+      "clarification": true,
+      "specific_confirmation": true,
+      "legacy_queue_not_called": true,
+      "activity_created_after_admission": true,
+      "green_only_from_receipts": true,
+      "receipts": 4,
+      "translations": 4,
+      "reservations": 4,
+      "activation_count": 1,
+      "found": "c.txt",
+      "replan_sources": [
+        "proposal_rejected",
+        "proposal_rejected"
+      ],
+      "files_unchanged": true
+    }
+  ],
+  "production_changed": false,
+  "homologated": false
+}
