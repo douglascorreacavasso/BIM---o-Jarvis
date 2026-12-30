@@ -1,0 +1,9 @@
+# Replanejamento de bloqueio de segurança do candidato
+O objetivo fica retido se o executável estiver ausente, houver negativa de execução ou detecção reportada. Não se recompila para contornar a detecção, não se renomeia nem restaura o arquivo, não se cria exclusão ou allowlist, não se altera antivírus.
+- Verificar hashes de fontes e procedência candidata; distinguir presença, ausência e metadados inaccessible.
+- Consultar logs Windows exclusivamente para o nome/caminho do candidato e janela relevante. Distinguir logs indisponíveis de consultas sem eventos.
+- Se provedor Kaspersky disponível e CLI instalada tiver pin revisado, usar apenas exportação de relatório crítico dos perfis documentados File_Monitoring/Protection. Preservar somente linhas do candidato, remover apenas relatório transitório gerado. Uma detecção é evidência do evento, não demonstra por si só que o binário é malware ou um falso positivo nem prova a ação que o removeu.
+- Avaliar texto fonte com regras de análise estática e comprovação de origem. Zero padrões relevantes não equivale a binário seguro.
+- Gerar pacote local de revisão, sem envio externo, aguardando autorização e procedimento oficial do fornecedor. Não avançar Fase 2 sem entrega funcional homologada.
+Atualizar recibos em cada ciclo; deduplicar consultas e decisões. Não reexportar relatórios críticos grandes após detecção já preservada quando nada mudou. Não publicar relatórios locais, nomes/paths privados ou artefatos.
+Referências: [Relatórios Kaspersky](https://support.kaspersky.com/help/kaspersky/win21.5/en-us/70885.htm), [linha de comando](https://support.kaspersky.com/help/Kaspersky/Win21.7/en-US/83989.htm), [Histórico de proteção Windows](https://support.microsoft.com/pt-br/windows/security/windows-security/protection-history-in-the-windows-security-app).
