@@ -6,6 +6,7 @@ import psutil
 from runtime import Store,Refused,canonical,sha
 from urllib.parse import urlparse
 SCHEMA='bim-motriz-supervisor/1'
+MOTRIZ_R2_SHA256='8b268019e0e6e0ed2d50b5734aff05fe00b0cb679f4d52cb5bef505f05493202'
 RESUMABLE_MINING={'inventory_in_progress','waiting_resources','processing','inventory_checkpoint','processing_checkpoint'}
 TERMINAL_MINING={'extraction_pass_terminal'}
 STATES_MOTRIZ={'idle','running','waiting_resources','pause_requested','paused','paused_recovery','completed','held','error'}
@@ -200,8 +201,13 @@ class Supervisor:
         try:c=read_json(r['capability'])
         except Exception:return {**old,'phase':'held','detail':'MOTRIZ capability invalid.'}
         port=c.get('port');pid=c.get('pid')
-        if c.get('schema')!='motriz-supermotor-processor/1' or c.get('processor_available') is not True or c.get('host')!='127.0.0.1' or c.get('candidate')!='r1' or type(port)!=int or not 1024<=port<=65535:
+        r2=c.get('candidate')=='r2' and c.get('campaign_schema')=='motriz-campaign/1'
+        if c.get('schema')!='motriz-supermotor-processor/1' or c.get('processor_available') is not True or c.get('host')!='127.0.0.1' or (c.get('candidate')!='r1' and not r2) or type(port)!=int or not 1024<=port<=65535:
             return {**old,'phase':'held','detail':'Capability contract mismatch; no API call.'}
+        if r2:
+            st=r['mexe'].stat();key=(st.st_size,st.st_mtime_ns)
+            if getattr(self,'_exe_cache',None)!=key:self._exe_digest=hashfile(r['mexe']);self._exe_cache=key
+            if self._exe_digest!=MOTRIZ_R2_SHA256:return {**old,'phase':'held','detail':'R2 executable not pinned; no API call.'}
         match=self.match_pid(pid,r['mexe'])
         if match is None:return {**old,'phase':'held','detail':'MOTRIZ PID identity inaccessible.'}
         if not match:
@@ -237,7 +243,13 @@ class Supervisor:
             st=r['mexe'].stat();key=(st.st_size,st.st_mtime_ns)
             if getattr(self,'_exe_cache',None)!=key:self._exe_cache=key;self._exe_digest=hashfile(r['mexe'])
             out['exe_sha256']=self._exe_digest
-        if state=='completed':
+        aud=s.get('audited_pending')
+        if type(aud) is int and 0<=aud<=2:out['audited_pending']=aud
+        campaign=s.get('campaign') if r2 else None
+        if r2 and not isinstance(campaign,dict):return {**out,'phase':'held','detail':'R2 campaign status missing.'}
+        if r2:
+            out['campaign']={k:v for k,v in campaign.items() if k in ('enabled','mode','status','remaining','next_seed','batch_size','manual_paused','pending','used_seed_count','deadline') and (v is None or type(v) in (bool,int,float) or isinstance(v,str) and len(v)<=60)}
+        if state=='completed' and not (r2 and campaign.get('enabled') is True and campaign.get('pending') is True):
             self.notice('motriz-auditado','completed','Native audited processor reports completed. Metadata does not equal approved motors.')
             return out
         if state in ('held','error'):
@@ -247,21 +259,46 @@ class Supervisor:
         if not self.state['enabled'] or not allowed:return {**out,'phase':'paused_supervision' if not self.state['enabled'] else 'waiting_resources','detail':'Supervisor guard; no start/resume.'}
         if state in ('running','waiting_resources','pause_requested'):return out
         token=s.get('token') # ephemeral, never recorded
-        action=None
+        action=None; mode='auditado';batch=1;seed=None
         audited=s.get('audited_pending')
-        if type(audited) is int and 0<=audited<=2:out['audited_pending']=audited
-        if state=='idle' and type(audited) is int and 1<=audited<=2:action='start'
-        if state=='paused_recovery' and proc.get('mode')=='auditado' and proc.get('batch_size')==1:action='resume'
-        if not action:return {**out,'detail':'Idle without proven pending scope or manual pause; no automatic action.'}
+        active=r2 and campaign.get('enabled') is True
+        if active:
+            # Native opt-in and reservation are authoritative. BIM additionally limits
+            # every campaign to 3 batches, one at a time, and a 30 minute horizon.
+            dl=campaign.get('deadline');rem=campaign.get('remaining');mode=campaign.get('mode')
+            if type(dl) not in (int,float) or not self.clock()<dl<=self.clock()+1800 or type(rem)!=int or not 0<=rem<=3 or mode not in ('triagem','series-r24') or type(campaign.get('batch_size'))!=int or campaign['batch_size']!=1:
+                return {**out,'phase':'held','detail':'Campaign outside approved 3 batches/30 minutes/batch1 scope.'}
+            if campaign.get('manual_paused') is not False:return {**out,'detail':'Native campaign manually paused; no auto resume.'}
+            if state in ('idle','completed') and campaign.get('status')=='ready' and campaign.get('pending') is True and rem>0 and proc.get('lease') is None:
+                if mode=='series-r24':
+                    seed=campaign.get('next_seed')
+                    if type(seed)!=int:return {**out,'phase':'held','detail':'Missing exact native seed.'}
+                action='start'
+            elif state=='paused_recovery' and mode=='triagem' and proc.get('mode')=='triagem' and proc.get('source')=='bim' and proc.get('batch_size')==1 and campaign.get('status')=='running':
+                action='resume'
+            # Native reservation is first line of defense; local attempt ledger prevents replay.
+            ident=str(dl)+'|'+mode
+            attempts=old.get('campaign_attempts',[]) if old.get('campaign_identity')==ident else []
+            if not isinstance(attempts,list):return {**out,'phase':'held','detail':'Campaign attempt ledger invalid.'}
+            if action=='start':
+                if len(attempts)>=3 or (seed is not None and seed in attempts):return {**out,'phase':'held','detail':'Local budget or seed replay guard.'}
+                pass # Record only after debounce.
+        else:
+            if state=='idle' and type(audited) is int and 1<=audited<=2:action='start'
+            if state=='paused_recovery' and proc.get('mode')=='auditado' and proc.get('batch_size')==1:action='resume'
+            if action and (proc.get('mode') not in (None,'auditado') or proc.get('batch_size') not in (None,1)):return {**out,'phase':'held','detail':'Native mode outside audited batch1; no action.'}
+        if not action:return {**out,'detail':'No proven pending scope or manual pause; no automatic action.'}
         if old.get('uncertain_action'):return {**out,'phase':'held','detail':'Previous action uncertain; explicit review.'}
-        if old.get('last_action_at') and self.clock()-old['last_action_at']<30:return {**out,'phase':'waiting_native_api','detail':'Action debounce.'}
-        if proc.get('mode') not in (None,'auditado') or (proc.get('batch_size') not in (None,1)):return {**out,'phase':'held','detail':'Native mode outside audited batch1; no action.'}
+        if old.get('last_action_at') and self.clock()-old['last_action_at']<30:return {**old,**out,'campaign_attempts':old.get('campaign_attempts',[]),'phase':'waiting_native_api','detail':'Action debounce.'}
+        if active and action=='start':out['campaign_identity']=ident;out['campaign_attempts']=attempts+[seed]
         body={'confirmed':True,'source':'bim'}
-        if action=='start':body.update(mode='auditado',batch_size=1)
+        if action=='start':
+            body.update(mode=mode,batch_size=batch)
+            if seed is not None:body['seed']=seed
         self.state['motriz']={**out,'uncertain_action':action,'last_action_at':self.clock()};self.persist()
         try:
             self.client.request(port,action,body,token)
-            self.log_event('motriz_native_request',{'action':action,'mode':'auditado','batch_size':1})
+            self.log_event('motriz_native_request',{'action':action,'mode':mode,'batch_size':batch,'seed':seed})
             return {**out,'uncertain_action':None,'last_action_at':self.clock(),'phase':'request_sent','detail':'Native action accepted; confirm next status.'}
         except Exception:
             return {**out,'uncertain_action':action,'last_action_at':self.clock(),'phase':'held','detail':'Native command result uncertain; no repeat.'}
