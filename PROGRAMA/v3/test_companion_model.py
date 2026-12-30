@@ -1,0 +1,19 @@
+import unittest
+from companion_model import classify_status,clamp_position,initial_position,should_drag
+def status(m='running',t='completed',enabled=True,updated=100):
+ return {'schema':'bim-motriz-supervisor/1','enabled':enabled,'updated':updated,'state':'running','mining':{'phase':m},'motriz':{'phase':t}}
+class Tests(unittest.TestCase):
+ def test_real_running(self):self.assertEqual(classify_status(status(),100)[0],'processing')
+ def test_wait(self):self.assertEqual(classify_status(status('completed','waiting_resources'),100)[0],'waiting_resources')
+ def test_idle(self):self.assertEqual(classify_status(status('completed','idle'),100)[0],'idle')
+ def test_completed(self):self.assertEqual(classify_status(status('completed','completed'),100)[0],'completed')
+ def test_paused(self):self.assertEqual(classify_status(status(enabled=False),100)[0],'paused')
+ def test_stale(self):self.assertEqual(classify_status(status(updated=0),100)[0],'error')
+ def test_held(self):self.assertEqual(classify_status(status('running','held'),100)[0],'error')
+ def test_wait_native(self):self.assertEqual(classify_status(status('completed','waiting_native_version'),100)[0],'waiting_native')
+ def test_mixed_real_activity(self):self.assertEqual(classify_status(status('running','waiting_native_version'),100)[0],'processing')
+ def test_negative_monitor(self):self.assertEqual(clamp_position(-2300,1200,56,(-1920,0,0,1080)),(-1920,1024))
+ def test_dpi_drag(self):self.assertTrue(should_drag(4,4,192));self.assertFalse(should_drag(1,1,192))
+ def test_default_corner(self):self.assertEqual(initial_position({},56,(0,0,1920,1040)),(1846,966))
+ def test_offscreen_after_restart(self):self.assertEqual(initial_position({'x':-5000,'y':5000},56,(0,0,1920,1040)),(0,984))
+if __name__=='__main__':unittest.main(verbosity=2)
