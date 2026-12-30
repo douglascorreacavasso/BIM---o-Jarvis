@@ -13,7 +13,7 @@ def discover(root,names,*,max_dirs=200,max_entries=10000,max_seconds=3,checkpoin
     for n in names:
         if n in ('.','..') or Path(n).name!=n or BLOCKED.search(normalized(n)):raise ValueError('invalid discovery root')
         queue.append(root/n)
-    if checkpoint:
+    if checkpoint is not None:
         queue=[]
         for rel in checkpoint[:256]:
             p=Path(rel)
@@ -104,10 +104,11 @@ def diagnose(root, old_source, status, *, now=None, listdir=os.scandir, discover
             merged.update({x['path']:x for x in scan['candidate_folders']})
             scan['candidate_folders']=sorted(merged.values(),key=lambda x:x['image_count'],reverse=True)[:20]
             scan['total_directories_seen']=scan['directories_seen']+int(old.get('total_directories_seen',0))
+            scan['checkpoint_exhausted']=not bool(scan['checkpoint'])
             out['metadata_discovery']=scan
             if scan['candidate_folders']:
                 best=scan['candidate_folders'][0]
-                out['detail']='Diagnóstico automático: '+str(scan['directories_seen'])+' pastas verificadas por metadados. Candidato: '+best['path']+' ('+str(best['image_count'])+' imagens); requer confirmação de escopo pessoal. Sem hash/exclusão.'
+                out['detail']='Diagnóstico automático: '+str(scan['total_directories_seen'])+' pastas avaliadas por metadados (acumulado, busca limitada). Candidato: '+best['path']+' ('+str(best['image_count'])+' imagens); requer confirmação de escopo pessoal. Sem hash/exclusão.'
             else:
                 out['detail']+=' Busca limitada: '+str(scan['directories_seen'])+' pastas internas, sem candidato confirmado.'
     except (OSError,OverflowError):
