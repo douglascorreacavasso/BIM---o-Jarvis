@@ -35,7 +35,12 @@ def main():
             try:
                 d=run_d(stage,a.source,a.root)
                 m=run_m(stage,a.db)
-                row={'schema':'bim-proactivity-cycle/1','nonce':uuid.uuid4().hex,'at':time.time(),'pid':os.getpid(),'round':i+1,'d_nonce':d.get('nonce'),'d_phase':d.get('phase'),'m_state':m.get('state'),'m_updated':m.get('updated'),'m_check_id':m.get('check_id'),'m_decision_id':m.get('decision_id'),'native_actions':0,'source_changes':0}
+                triangle=None
+                root=Path(__file__).resolve().parent/'triangle-r1'
+                if root.is_dir():
+                    from triangle_cycle import run as run_triangle
+                    triangle=run_triangle(stage,d,m,root)
+                row={'schema':'bim-proactivity-cycle/1','nonce':uuid.uuid4().hex,'at':time.time(),'pid':os.getpid(),'round':i+1,'d_nonce':d.get('nonce'),'d_phase':d.get('phase'),'m_state':m.get('state'),'m_updated':m.get('updated'),'m_check_id':m.get('check_id'),'m_decision_id':m.get('decision_id'),'native_actions':0,'source_changes':0,'triangle_nonce':triangle.get('nonce') if triangle else None,'triangle_jobs':{k:v.get('state') for k,v in triangle.get('jobs',{}).items()} if triangle else None}
                 log=stage/'proactivity-cycle.jsonl'
                 if log.exists() and log.stat().st_size>262144:
                     prior=log.read_text(encoding='utf-8').splitlines()[-160:]
