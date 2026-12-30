@@ -1,0 +1,49 @@
+--- a/PROGRAMA/v3/supervisor_companion.py
++++ b/PROGRAMA/v3/supervisor_companion.py
+@@ -10,6 +10,7 @@
+ from companion_tray import Tray
+ from companion_metrics import snapshot,Snapshot,format_hover
+ from companion_proactivity import apply_proactivity
++from companion_chat import open_chat
+ from companion_art import make_art
+ from collections import OrderedDict
+ if os.name!='nt':raise RuntimeError('Windows companion only')
+@@ -59,7 +60,7 @@
+         self.root=tk.Tk();self.root.withdraw();self.root.overrideredirect(True);self.root.configure(bg='#ff00ff')
+         self.root.attributes('-transparentcolor','#ff00ff');self.root.attributes('-topmost',True);self.root.protocol('WM_DELETE_WINDOW',lambda:None)
+         self.canvas=tk.Canvas(self.root,bg='#ff00ff',highlightthickness=0,borderwidth=0);self.canvas.pack(fill='both',expand=True)
+-        self.canvas.bind('<Enter>',self.hover_enter);self.canvas.bind('<Leave>',self.hover_leave);self.canvas.bind('<ButtonPress-1>',self.press);self.canvas.bind('<B1-Motion>',self.move);self.canvas.bind('<ButtonRelease-1>',self.release)
++        self.canvas.bind('<Enter>',self.hover_enter);self.canvas.bind('<Leave>',self.hover_leave);self.canvas.bind('<ButtonPress-1>',self.press);self.canvas.bind('<B1-Motion>',self.move);self.canvas.bind('<ButtonRelease-1>',self.release);self.canvas.bind('<ButtonRelease-3>',lambda _e:self.events.put('chat'))
+         self.root.update_idletasks();self.hwnd=U.GetAncestor(self.root.winfo_id(),2) or self.root.winfo_id()
+         flags=GetLong(self.hwnd,-20);SetLong(self.hwnd,-20,(flags|0x80|0x08000000)&~0x40000)
+         U.SetWindowPos(self.hwnd,W.HWND(-1),0,0,0,0,0x1|0x2|0x10|0x20)
+@@ -213,6 +214,12 @@
+             while True:
+                 ev=self.events.get_nowait()
+                 if ev=='open':self.open_panel()
++                elif ev=='chat':
++                    if self.qa:self.qa_checks.append('chat launcher event simulated')
++                    else:
++                        try:open_chat(self.stage)
++                        except (OSError,PermissionError,ValueError) as e:
++                            self.ui_error='Chat CCS: '+str(e);self.tray.update(self.ui_error[:127])
+                 elif ev=='bubble':
+                     if self.panel:self.ask_panel_close()
+                     else:self.show_bubble()
+--- a/PROGRAMA/v3/companion_tray.py
++++ b/PROGRAMA/v3/companion_tray.py
+@@ -39,12 +39,12 @@
+         self.tip=str(tip)[:127];self.paused=bool(paused)
+         if self.hwnd:U.PostMessageW(self.hwnd,MSG_TOOLTIP,0,0)
+     def _menu(self):
+-        menu=U.CreatePopupMenu();items=[(1,'Abrir BIM V3'),(2,'Voltar à bolha'),(3,'Retomar supervisão' if self.paused else 'Pausar supervisão'),(4,'Sair do BIM')]
++        menu=U.CreatePopupMenu();items=[(1,'Abrir BIM V3'),(2,'Voltar à bolha'),(3,'Retomar supervisão' if self.paused else 'Pausar supervisão'),(5,'Conversar com BIM'),(4,'Sair do BIM')]
+         try:
+             for i,label in items:U.AppendMenuW(menu,0,i,label)
+             pt=W.POINT();U.GetCursorPos(ctypes.byref(pt));U.SetForegroundWindow(self.hwnd)
+             cmd=U.TrackPopupMenu(menu,0x100|0x80|0x2,pt.x,pt.y,0,self.hwnd,None)
+-            if cmd in (1,2,3,4):self.events.put({1:'open',2:'bubble',3:'toggle',4:'exit'}[cmd])
++            if cmd in (1,2,3,4,5):self.events.put({1:'open',2:'bubble',3:'toggle',4:'exit',5:'chat'}[cmd])
+             U.PostMessageW(self.hwnd,0,0,0)
+         finally:U.DestroyMenu(menu)
+     def _run(self):
