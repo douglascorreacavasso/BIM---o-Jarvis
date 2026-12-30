@@ -98,6 +98,16 @@ def run(stage):
     if block.is_file() and not block.is_symlink() and block.stat().st_size<=65536:
         b=read(block)
         if b.get('schema')=='bim-rip-megavisi-phase1-blocked/1' and b.get('functional_delivery') is False and b.get('phase2_dispatch') is False:
-            rec.update(phase='held',phase1_execution_blocked_receipt=b.get('receipt_id'),detail='MegaVisi fase 1: RIP aplicou e compilou candidato funcional; teste do EXE bloqueado pelo Windows (WinError 5), artefato ausente. Fonte preservada; causa de segurança não confirmada. Fase 2 não enviada. Núcleo 5 testes em fixture; aguarda homologação do executável.')
+            rec.update(phase='held',phase1_execution_blocked_receipt=b.get('receipt_id'),detail='MegaVisi fase 1: RIP compilou candidato; teste WinError 5, artefato ausente. Fase 2 não enviada.')
+            try:
+                from megavisi_replan import run as replan
+                z=replan(work,b)
+                matches=sum(x.get('matches_blocked_receipt') is True and x.get('matches_reviewed_github') is True for x in z['source_provenance'])
+                desc='ausente' if z['artifact_state']=='missing' else z['artifact_state']
+                detected=z.get('security_detection_confirmed') is True
+                classification=(z.get('kaspersky_profile_detections') or [{}])[0]
+                evidence=('Kaspersky detectou o EXE em '+classification.get('time_local','horário registrado')+' ('+classification.get('detection','detecção registrada')+'; remoção não comprovada).') if detected else 'BIM verificou logs e relatório crítico; causa não confirmada.'
+                rec.update(replan_receipt_id=z['receipt_id'],replan_decision_id=z['decision_id'],replan_action=z['next_action'],artifact_state=z['artifact_state'],security_detection_confirmed=detected,security_cause_confirmed=detected,executable_removal_cause_confirmed=False,detail=f'MegaVisi fase 1: WinError 5; artefato {desc}. Fontes {matches}/3 comprovadas. '+evidence+' Próximo: '+z['action_detail']+' Fase 2 não enviada.')
+            except (OSError,ValueError,KeyError,RuntimeError,ImportError):pass
     atomic(p,rec);return rec
 
