@@ -1,4 +1,5 @@
-import unittest
+import unittest,math
+from PIL import Image,ImageDraw
 from companion_metrics import Snapshot,snapshot,format_hover,short_count,phase_kind,QUEUE_STAGES
 from companion_art import make_art
 from test_companion_model import status
@@ -81,6 +82,43 @@ class TestInfografico(unittest.TestCase):
  def test_unverified_duplicate_data_ignored(self):
     self.s['duplicates']={'phase':'completed','count':9999,'source_verified':True}
     m=snapshot(self.s,100);self.assertEqual(m.duplicates,'waiting_validation');self.assertIsNone(m.rings[2].fraction)
+ def test_binary_chroma_alpha_and_circle(self):
+    for size in (48,96,104,144,208):
+     a=make_art(size,snapshot(self.s,100),0)
+     self.assertTrue(set(a.getchannel('A').getdata())<= {0,255})
+     margin=max(1,round(size*.032));mask=Image.new('L',(size,size),0)
+     ImageDraw.Draw(mask).ellipse((margin,margin,size-margin-1,size-margin-1),fill=255)
+     for (r,g,b,alpha),expected in zip(a.getdata(),mask.getdata()):
+      self.assertFalse(alpha and not expected)
+      self.assertFalse(alpha and (r,g,b)==(255,0,255))
+ def test_blend_never_magenta(self):
+    art=make_art(104,snapshot(self.s,100),2)
+    key=Image.new('RGB',art.size,(255,0,255));key.paste(art,(0,0),art)
+    for px,a in zip(key.getdata(),art.getchannel('A').getdata()):
+     self.assertEqual(px==(255,0,255),a==0)
+    for bg in ((240,243,248),(7,15,29)):
+     base=Image.new('RGB',art.size,bg);base.paste(art,(0,0),art)
+     self.assertEqual(base.getpixel((0,0)),bg)
+ def white_marker(self,im,idx):
+    size=im.width;center=(size-1)/2;outer=size*(.5-(.052+idx*.071));width=size*(.032 if idx==0 else .027)
+    pts=[]
+    for y in range(size):
+     for x in range(size):
+      r,g,b,a=im.getpixel((x,y));radius=math.hypot(x-center,y-center)
+      if a==255 and min(r,g,b)>=245 and outer-width-2<=radius<=outer+1:pts.append((x,y))
+    return pts
+ def test_marker_white_moves_on_active_e(self):
+    m=snapshot(self.s,100);p0=self.white_marker(make_art(104,m,0),0);p3=self.white_marker(make_art(104,m,3),0)
+    self.assertGreaterEqual(len(p0),8);self.assertGreaterEqual(len(p3),8)
+    def centroid(pts):return (sum(x for x,y in pts)/len(pts),sum(y for x,y in pts)/len(pts))
+    x0,y0=centroid(p0);x3,y3=centroid(p3);self.assertGreater(math.hypot(x3-x0,y3-y0),18)
+ def test_marker_white_moves_on_active_m(self):
+    self.s['mining']['phase']='waiting_resources';self.s['motriz']['phase']='running';m=snapshot(self.s,100)
+    p0=self.white_marker(make_art(104,m,0),1);p3=self.white_marker(make_art(104,m,3),1)
+    self.assertGreaterEqual(len(p0),8);self.assertGreaterEqual(len(p3),8);self.assertNotEqual(p0,p3)
+ def test_no_white_marker_on_wait(self):
+    self.s['mining']['phase']='waiting_resources';m=snapshot(self.s,100)
+    for idx in range(3):self.assertEqual(self.white_marker(make_art(104,m,0),idx),[])
  def test_short_count(self):
     self.assertEqual(short_count(85000),'85k');self.assertEqual(short_count(None),'—')
 if __name__=='__main__':unittest.main(verbosity=2)

@@ -39,13 +39,16 @@ def main():
   start=time.perf_counter()
   for frame in range(12):c.frame=frame;c.image()
   render_ms=(time.perf_counter()-start)*1000/12
+  photo=list(c.images.values())[-1]
+  assert root.tk.getboolean(root.tk.call(str(photo),'transparency','get',0,0))
+  assert not root.tk.getboolean(root.tk.call(str(photo),'transparency','get',c.size//2,c.size//2))
   for frame in range(12):c.frame=frame;c.image()
   assert len(c.images)==12 and len(c.canvas.find_all())==1
   for idx in range(25):
    c.metrics=Snapshot('processing',idx,25,0,5,4.0,'completed','running',motriz_goal='waiting_cycle_review');c.frame=idx%12;c.image()
   assert len(c.images)==18 and len(c.canvas.find_all())==1
   assert not root.winfo_ismapped()
-  result={'native_tk_image_entry':True,'root_hidden':True,'frames_rendered':37,'cache_limit':18,'cold_render_ms_per_frame':round(render_ms,2),'preview_sha256':hashlib.sha256((stage/'BIM-infografico-previa-r1.png').read_bytes()).hexdigest(),'live_control_calls':0,'full_visible_qa':False,'notes':'Full tray/WebView QA not run because active user panel must not be interrupted.'}
+  result={'native_tk_image_entry':True,'native_transparency_corner_center':True,'root_hidden':True,'frames_rendered':37,'cache_limit':18,'cold_render_ms_per_frame':round(render_ms,2),'preview_sha256':hashlib.sha256((stage/'BIM-infografico-previa-r1.png').read_bytes()).hexdigest(),'live_control_calls':0,'full_visible_qa':False,'notes':'Full tray/WebView QA not run because active user panel must not be interrupted.'}
   (stage/'PROVA-INFOGRAFICO-R1.json').write_text(json.dumps(result,indent=2),encoding='utf8');print(json.dumps(result))
  finally:root.destroy()
 if __name__=='__main__':main()
