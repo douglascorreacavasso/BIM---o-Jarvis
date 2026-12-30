@@ -1,0 +1,84 @@
+"""Lightweight, transparent glass infographic for the native BIM companion."""
+import os,pathlib,math
+from functools import lru_cache
+from PIL import Image,ImageDraw,ImageFont
+from companion_model import COLORS
+from companion_metrics import Snapshot,short_count,phase_kind
+
+def _rgba(hex_color,alpha=255):
+    return tuple(int(hex_color[i:i+2],16) for i in (1,3,5))+(alpha,)
+
+@lru_cache(maxsize=32)
+def _font(px,bold):
+    try:return ImageFont.truetype(str(pathlib.Path(os.environ.get('WINDIR',r'C:\Windows'))/'Fonts'/('segoeuib.ttf' if bold else 'segoeui.ttf')),px)
+    except Exception:
+        try:return ImageFont.truetype('DejaVuSans-Bold.ttf' if bold else 'DejaVuSans.ttf',px)
+        except Exception:return ImageFont.load_default()
+
+def make_art(size,s='processing',pulse=0):
+    if isinstance(s,str):s=Snapshot(s)
+    n=size*3; img=Image.new('RGBA',(n,n),(0,0,0,0));d=ImageDraw.Draw(img)
+    ink=_rgba(COLORS.get(s.state,COLORS['error']))
+    def box(p):return tuple(round(x*n) for x in p)
+    def circle(p,fill,outline=None,width=1):d.ellipse(box(p),fill=fill,outline=outline,width=max(1,round(width*n)))
+    def arc(p,a,b,fill,width):d.arc(box(p),a,b,fill=fill,width=max(1,round(width*n)))
+    def txt(x,y,t,sz,color,bold=False):d.text((round(x*n),round(y*n)),t,font=_font(max(9,round(sz*n)),bold),fill=color,anchor='mm')
+    # Black glass core and reflected cyan/violet light, no rectangular backdrop.
+    circle((.035,.035,.965,.965),(8,15,27,255),(33,62,88,255),.012)
+    for i in range(64,0,-1):
+        k=i/64; r=.40*k
+        x=.46;y=.40
+        col=(round(12+15*(1-k)),round(22+25*(1-k)),round(39+30*(1-k)),255)
+        circle((x-r,y-r,x+r,y+r),col)
+    arc((.09,.09,.91,.91),190,316,(94,179,216,215),.012)
+    arc((.09,.09,.91,.91),10,118,(102,78,162,190),.009)
+    # Independent activity rings. The outer track is LOTE50 (E); the inner
+    # track is the currently observed MOTRIZ round, not the entire library.
+    outer=(.065,.065,.935,.935); inner=(.145,.145,.855,.855)
+    phase=(pulse%12)*30
+    colors={'processing':(68,219,248,255),'waiting_resources':(245,186,90,255),
+            'completed':(89,219,176,255),'paused':(182,166,208,255),
+            'error':(239,114,124,255),'idle':(85,111,137,255)}
+    def pulsing_green():
+        # Pulse luminosity gently; do not change arc length or invent progress.
+        strength=.72+.28*(1+math.cos(2*math.pi*(pulse%12)/12))/2
+        return tuple(round(v*strength) for v in colors['completed'][:3])+(255,)
+    def phase_color(p):return colors[phase_kind(p)]
+    def job_ring(bounds,p,frac=None,hold=None,width=.044):
+        kind=phase_kind(p);col=colors[kind]
+        arc(bounds,-90,269,(36,56,76,255),width)
+        if kind=='completed':
+            arc(bounds,-90,269,pulsing_green(),width);return
+        if frac is not None:
+            done=360*frac;held=360*(hold or 0)
+            if done>0:arc(bounds,-90,-90+done,col,width)
+            if held>0:arc(bounds,-90+done,-90+done+held,(245,186,90,255),width)
+            if kind=='processing':
+                # A short highlight circles the exact track, distinct from measured fill.
+                arc(bounds,phase,phase+13,(205,247,255,255),width*.46)
+            elif kind in ('error','waiting_resources','paused') and done==0:
+                arc(bounds,25,105,col,width)
+        elif kind=='processing':
+            # Indeterminate round, no fabricated completion denominator.
+            for i in range(3):
+                a=phase+i*120;arc(bounds,a,a+35,col if i==0 else (*col[:3],195),width)
+        elif kind!='idle':
+            arc(bounds,-90,269,col,width)
+    job_ring(outer,s.mining,s.dir_fraction,s.hold_fraction,.044)
+    job_ring(inner,s.motriz,width=.034)
+    # Central label, two metrics, compact states. Letter scales for the tray.
+    if size<48:
+        txt(.50,.50,'B',.47,(241,251,255,255),True)
+        circle((.74,.72,.88,.86),ink,(11,24,42,255),.01)
+    else:
+        txt(.50,.32,'BIM',.175,(239,251,255,255),True)
+        txt(.50,.47,short_count(s.dirs_done)+' E',.145,(88,223,250,255),True)
+        cpu='CPU —' if s.cpu_pct is None else f'CPU {round(s.cpu_pct):d}%'
+        txt(.50,.60,cpu,.098,(190,211,230,255))
+        # Separate task indicators, not aggregate progress.
+        circle((.29,.685,.34,.735),phase_color(s.mining))
+        txt(.39,.71,'E',.09,(200,220,237,255),True)
+        circle((.51,.685,.56,.735),phase_color(s.motriz))
+        txt(.63,.71,'M',.09,(200,220,237,255),True)
+        circle((.78,.77,.88,.87),ink,(7,17,30,255),.015)
+    return img.resize((size,size),Image.Resampling.LANCZOS)
