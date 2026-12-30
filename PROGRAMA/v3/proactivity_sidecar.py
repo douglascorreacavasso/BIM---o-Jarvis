@@ -4,6 +4,11 @@ from pathlib import Path
 from duplicate_proactivity import run as run_d
 from motriz_proactivity import run as run_m
 import psutil
+def should_run(stage,status,now):
+    if (stage/'proactivity-stop.flag').exists():return False
+    if status.get('enabled') is not True or not isinstance(status.get('updated'),(int,float)) or not -5<=now-status['updated']<=95:return False
+    if status.get('state')=='completed' and (status.get('duplicate_images') or {}).get('phase')=='completed':return False
+    return True
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument('--db',required=True,type=Path)
@@ -24,8 +29,7 @@ def main():
             if (stage/'proactivity-stop.flag').exists():break
             try:
                 status=json.loads((stage/'status.json').read_text(encoding='utf-8-sig'))
-                if status.get('enabled') is not True or not -5<=time.time()-status.get('updated',0)<=95:break
-                if status.get('state')=='completed' and (status.get('duplicate_images') or {}).get('phase')=='completed':break
+                if not should_run(stage,status,time.time()):break
             except (OSError,ValueError,TypeError):break
             # Fresh status and resource guard rechecked in each adapter.
             try:
