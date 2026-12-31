@@ -1,0 +1,28 @@
+{
+  "passed": 17,
+  "checks": [
+    "BIM grants only four valid",
+    "BIM legacy unavailable no write",
+    "BIM stale head no write",
+    "BIM read-only preview no submit",
+    "BIM simulated lost reply reconcile",
+    "BIM recovery actual CAIN native no duplicate",
+    "BIM durable plan historical no rerun",
+    "BIM tampered receipt refused",
+    "BIM semantic abstention no false completion",
+    "BIM full contract separate R3",
+    "BIM public source HOLD",
+    "BIM expired grant denied",
+    "BIM held native row never dispatched",
+    "BIM one objective watcher dispatch and no completion",
+    "BIM testado is observed not promoted",
+    "BIM tampered host grant no dispatch",
+    "BIM native queue and catalog unchanged"
+  ],
+  "native_fixture": true,
+  "live_changes": false,
+  "objective_complete": false,
+  "proposal_state": "proposal_for_review",
+  "abstention_state": "awaiting_semantic_contract",
+  "scope": "synthetic real local HTTP R4 Fila/Campaign/CAIN + BIM adapter; no material code"
+}

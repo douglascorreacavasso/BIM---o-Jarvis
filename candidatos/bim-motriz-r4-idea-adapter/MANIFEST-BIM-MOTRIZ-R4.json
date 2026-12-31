@@ -1,0 +1,124 @@
+{
+  "schema": "bim-motriz-r4-overlay/1",
+  "git_base": "4f1a9ecf01880a7489296923299df8bf523bdda8",
+  "motriz_candidate": "f7cc309071ac835b44b56063f9342a7b1ca3f08e",
+  "baseline": "verified installed local ccs-chat-r4; not main Git",
+  "files": {
+    "base-pinned/bim_fixture_policy.py": {
+      "sha256": "8a8499451e6b755ac1fe87153393d3eab7e418d64b3b949b5777f8d0ea77f0ca",
+      "bytes": 2654
+    },
+    "base-pinned/bim_independent_fixture_runner.py": {
+      "sha256": "0684d830ecdd0a77da37fb7652ef05d95e0cf9f6e0eee895a13fe7398bbcece6",
+      "bytes": 3320
+    },
+    "base-pinned/bim_objective_plan.py": {
+      "sha256": "1deed06ecba75b44974742c59301bb383efdea697ceed994df68f8fb02683c7c",
+      "bytes": 6307
+    },
+    "base-pinned/bim_project_manager.py": {
+      "sha256": "aa4a717c10fe5b09cf0bf6fce379ffcbdd6e73acbf7ab697931a6c548fd8a240",
+      "bytes": 22251
+    },
+    "base-pinned/bim_rip_source_evidence.py": {
+      "sha256": "02e322e9c64b994ec6278a54d2ddbf78aa1f2e14d0c75063497370588f7c2dda",
+      "bytes": 9166
+    },
+    "base-pinned/project_manager_watch.py": {
+      "sha256": "ce7cc7707a55e5abafd79847c0473ceb41d3b015d1151afd58efb714f751ef88",
+      "bytes": 7571
+    },
+    "base-pinned/companion_chat.py": {
+      "sha256": "84bba30677cddfa77590da1e5a7fd67f5c5482bf4a643ad3f6803c012b42fdea",
+      "bytes": 2486
+    },
+    "base-pinned/ollama_guard.py": {
+      "sha256": "dcfe875287108e0afacddf3b233dbe4a3cd4736b41f5273b32e8579c785a6f14",
+      "bytes": 1803
+    },
+    "base-pinned/bim_ccs_conversation.py": {
+      "sha256": "78d7e350992e7ebf0ac45bb387083bb451d3e44d48b8dbd29813bcbd3297bda7",
+      "bytes": 18605
+    },
+    "overlay/bim_motriz_idea_adapter.py": {
+      "sha256": "4b08272b24c82f6cc2a5b2c065cf72ece95a68a1bf98195112a742afea069cbc",
+      "bytes": 16108
+    },
+    "overlay/bim_objective_plan.py": {
+      "sha256": "d0e01dc4e21acc5484c2790a2ce90c02f494bf9c4b70636f6d3caf2a15b37493",
+      "bytes": 7016
+    },
+    "overlay/bim_project_manager.py": {
+      "sha256": "b089f54fdfad32608d06f2995ac62a477a1d1457f96d3322268f43de019749c8",
+      "bytes": 23331
+    },
+    "overlay/project_manager_watch.py": {
+      "sha256": "7c1102d8dcd7af8a4240972a49fc48faaafb1fec7c615fa617a50e5645cd0fc9",
+      "bytes": 7966
+    },
+    "overlay/companion_chat.py": {
+      "sha256": "9b7a2d26e35f4b2f3763f235887e77fe905e83251edec0b825636a4dd12a23a8",
+      "bytes": 2585
+    },
+    "qa/test_bim_motriz_r4_native.py": {
+      "sha256": "f37a1e8ab7a7be67024cde9ea7929d8ce2b4668b8cd1a5cbd055ba20bd3d375b",
+      "bytes": 12973
+    },
+    "qa/test_bim_objective_plan.py": {
+      "sha256": "36d4d0bb1d8e3db28d4128e8df9efd9c326bf12fbbc9a888eb9933b525946a16",
+      "bytes": 4237
+    },
+    "qa/test_bim_fixture_policy.py": {
+      "sha256": "cb43d12e8047446d35ed79ef569e40b3e58f56de5c98b3f56fa3d2556ffc755e",
+      "bytes": 4504
+    },
+    "qa/test_bim_rip_source_evidence.py": {
+      "sha256": "43f1d2822bea0cb77fdacfe8f54f8f1b7cb5548a4c81d67448a06b5da0ff3e67",
+      "bytes": 10844
+    },
+    "qa/PROVA-BIM-MOTRIZ-R4.json": {
+      "sha256": "372402dd6163384d436f1f2004ca4c73b01e7360de934e0902b2b08001877db5",
+      "bytes": 1038
+    }
+  },
+  "install_targets": {
+    "bim_motriz_idea_adapter.py": {
+      "relative": "PROGRAMA/ccs-chat-r4/bim_motriz_idea_adapter.py",
+      "before_sha256": null,
+      "after_sha256": "4b08272b24c82f6cc2a5b2c065cf72ece95a68a1bf98195112a742afea069cbc"
+    },
+    "bim_objective_plan.py": {
+      "relative": "PROGRAMA/ccs-chat-r4/bim_objective_plan.py",
+      "before_sha256": "1deed06ecba75b44974742c59301bb383efdea697ceed994df68f8fb02683c7c",
+      "after_sha256": "d0e01dc4e21acc5484c2790a2ce90c02f494bf9c4b70636f6d3caf2a15b37493"
+    },
+    "bim_project_manager.py": {
+      "relative": "PROGRAMA/ccs-chat-r4/bim_project_manager.py",
+      "before_sha256": "aa4a717c10fe5b09cf0bf6fce379ffcbdd6e73acbf7ab697931a6c548fd8a240",
+      "after_sha256": "b089f54fdfad32608d06f2995ac62a477a1d1457f96d3322268f43de019749c8"
+    },
+    "project_manager_watch.py": {
+      "relative": "PROGRAMA/ccs-chat-r4/project_manager_watch.py",
+      "before_sha256": "ce7cc7707a55e5abafd79847c0473ceb41d3b015d1151afd58efb714f751ef88",
+      "after_sha256": "7c1102d8dcd7af8a4240972a49fc48faaafb1fec7c615fa617a50e5645cd0fc9"
+    },
+    "companion_chat.py": {
+      "relative": "PROGRAMA/v3/companion_chat.py",
+      "before_sha256": "84bba30677cddfa77590da1e5a7fd67f5c5482bf4a643ad3f6803c012b42fdea",
+      "after_sha256": "9b7a2d26e35f4b2f3763f235887e77fe905e83251edec0b825636a4dd12a23a8"
+    }
+  },
+  "excluded_pinned_contract": {
+    "sha256": "6597679f948d5ecd25ea31439b4d539ecd2e89ca06960b568723c2e411b6b851",
+    "reason": "private legacy independent-source fixture evidence; hash only"
+  },
+  "tests": {
+    "native_adapter": 17,
+    "baseline_regressions": 59,
+    "launcher_pins": 2,
+    "total": 78
+  },
+  "live_changes": false,
+  "grants_published": false,
+  "installed": false
+}
