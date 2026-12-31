@@ -1,0 +1,27 @@
+{
+  "schema": "bim-motriz-r4-safe-wrapper/1",
+  "requires_overlay_commit": "734b01ba1a8117b16d7935f8dea5fd96a7ae3e5a",
+  "files": {
+    "project_manager_watch_safe.base.py": {
+      "sha256": "cc3fa12914b2407ec3a23aa9993993c700fca971be6d23b48975ea150906fa87",
+      "bytes": 5561
+    },
+    "project_manager_watch_safe.py": {
+      "sha256": "41cf5e06c7198ca17b25be1853c19c4097402f29ae60d1063d5e47e6d7b56d80",
+      "bytes": 6703
+    },
+    "test_bim_r4_safe_hook.py": {
+      "sha256": "3ba0cd2d1e0b05fbd161bbf8f006eef480605e224efffc55e41832b4f9d02092",
+      "bytes": 3309
+    }
+  },
+  "relative_target": "proactivity-r2-durable/project_manager_watch_safe.py",
+  "r6_equivalence_cases": 3564,
+  "hook_cases": 6,
+  "overlay_native_cases": 17,
+  "overlay_regression_cases": 59,
+  "overlay_launcher_cases": 2,
+  "live_changes": false,
+  "installed": false,
+  "stop_or_restart_lote50": false
+}
