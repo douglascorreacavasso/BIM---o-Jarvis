@@ -1,0 +1,26 @@
+name: BIM — recuperação do feed consultivo
+on:
+  pull_request:
+    paths:
+      - 'PROGRAMA/bat/bim_ccs_feed.py'
+      - 'PROGRAMA/testes/test_bim_ccs_feed.py'
+      - 'PROGRAMA/v3/companion_chat.py'
+      - '.github/workflows/bim-feed-recovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B -m unittest discover -s PROGRAMA/testes -p test_bim_ccs_feed.py -v
