@@ -1,0 +1,29 @@
+{
+  "schema": "bim-review-owners-patch/1",
+  "scope": "R4 exact local preimages; candidate only in GitHub",
+  "files": {
+    "ccs-chat-r4/bim_ccs_chat_host.py": {
+      "before_sha256": "f663e9d76329d7c557ad95b45234f941e48bb83ff8942e4c6229918b9fee2039",
+      "after_sha256": "3bbb179a6d5c55c5564de9e9d26f6173a4c74eed9e09fe5d144c72d213cd7627"
+    },
+    "ccs-chat-r4/bim_ccs_chat_native.py": {
+      "before_sha256": "064581a606f880fe1e61ea3a89cef52e0757346a210be7a9d3eeb0ccd5300f90",
+      "after_sha256": "7c9987e5ed924646836f8925189f99a614518223650d464daaacb89219cf62e9"
+    },
+    "v3/companion_chat.py": {
+      "before_sha256": "f1b3f9ba97daa8a202cc045e31d05955146bd0c71216b4813910ccaf8616d7f2",
+      "after_sha256": "b1312d5f01ac54ad0c7a49e37059fc28e0640cc2eb04e2f5da7942427423234a"
+    }
+  },
+  "validated_windows": {
+    "synthetic_tests": 18,
+    "native_regression": 9,
+    "live_informational_queries": 3
+  },
+  "model_used": false,
+  "activity_started": false,
+  "grants_changed": false,
+  "automatic_apply": false,
+  "supervisor_restarted": false,
+  "miner_restarted": false
+}
