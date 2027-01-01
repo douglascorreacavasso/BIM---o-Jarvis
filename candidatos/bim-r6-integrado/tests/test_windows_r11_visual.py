@@ -47,7 +47,9 @@ def run():
     ck('manager includes both native requests','request-robo-a' in w.log.get('1.0','end') and 'request-robo-b' in w.log.get('1.0','end'))
     w.history_btn.invoke();ck('opt-in history per project',store.info(p.id)['enabled'])
     # Screenshot at a supported size, before refreshing away the fixture.
-    root.geometry('1280x760+0+0');spin(root);geometry(w)
+    root.geometry(f'{min(1280,root.winfo_screenwidth()-24)}x{min(760,root.winfo_screenheight()-76)}+8+8');spin(root);geometry(w)
+    w.log.see('1.0');w.task_log.see('1.0');w.ring_info.see('1.0');spin(root)
+    ck('window fully inside actual display',root.winfo_rootx()+root.winfo_width()<=root.winfo_screenwidth() and root.winfo_rooty()+root.winfo_height()<=root.winfo_screenheight())
     shot,reason=capture(root,out/'BIM-R11-WINDOWS-NATIVE-FIXTURE.png');ck('actual screenshot captured',shot)
     select_project(w,rows[0]['nativeProjectId']);ck('other project conversation isolated','request-robo-a' not in w.task_log.get('1.0','end'))
     row0=rows.pop(0);w.refresh_catalog();spin(root);ck('stale project remains historical not dispatchable',row0['nativeProjectId'] not in w.catalog.current and row0['nativeProjectId'] in w.project_records)

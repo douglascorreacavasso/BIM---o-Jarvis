@@ -17,7 +17,7 @@ def row(char,label,tasks,phase=None,next0='request_native_planning_authority'):
  pid='local-'+char*64
  return {'id':'rip-'+char*32+'-development','label':label,'phase':phase or tasks[0]['phase'],'detail':'not displayed','managedReadOnly':True,'nativeProjectId':pid,'requestIds':[t['id'] for t in tasks],'nativeNext':next0,'receiptPending':True,'objectiveComplete':False,'executionConfirmed':False,'authority':'none_currently_verified','observedAt':NOW,'registrationDigest':'f'*64,'nativeDialogueSha':'e'*64 if tasks else None,'nativeReceiptCount':sum(t['receiptCount'] for t in tasks),'latestReceiptId':None,'latestReceiptState':None,'nativeTasks':tasks,'legacyProjectId':None,'companionJobId':None,'verifiedAliases':[]}
 def fixture():
- return [row('a','Projeto A',[task('request-multi')]),row('b','Projeto B',[task('request-robo-a','native_execution_uncertain','improve',2,NOW-10,'reconcile_native_receipt_no_replay'),task('request-robo-b','native_clarification_required','adjust',0,None,'resolve_native_clarification')],next0='reconcile_native_receipt_no_replay'),row('c','Fonte Limpa C',[task('request-vizi')],next0='read_native_candidate_comparison_and_independent_pending_proofs')]
+ return [row('a','Projeto A',[task('request-multi')]),row('b','Projeto B',[task('request-robo-a','native_execution_uncertain','improve',2,NOW-10,'reconcile_native_receipt_no_replay'),task('request-robo-b','native_clarification_required','adjust',0,None,'resolve_native_clarification')],next0='reconcile_native_receipt_no_replay'),row('c','Fonte Histórica C Limpa',[task('request-vizi')],next0='read_native_candidate_comparison_and_independent_pending_proofs')]
 def catalog(rows,old=None,store=None):
  mgr=types.SimpleNamespace(source=types.SimpleNamespace(stage=None))
  router=types.SimpleNamespace(current_tasks=lambda:{'mining':Task('mining','Mineração','running','observação',0,False)},turn=lambda *a: {'intent':'root'})
@@ -27,7 +27,7 @@ def catalog(rows,old=None,store=None):
 class Tests(unittest.TestCase):
  def test_three_native_records_four_requests(self):
   rows=typed_managed_projects(fixture(),lambda:NOW)
-  self.assertEqual([p.label for p in rows],['Projeto A','Projeto B','Fonte Limpa C']);self.assertEqual([len(p.tasks) for p in rows],[1,2,1])
+  self.assertEqual([p.label for p in rows],['Projeto A','Projeto B','Fonte Histórica C Limpa']);self.assertEqual([len(p.tasks) for p in rows],[1,2,1])
   robo=rows[1];a,b=robo.tasks
   self.assertIn('2',a.detail);self.assertIn('native-rec-request-robo-a',a.detail);self.assertIn('Conciliar recibo nativo sem repetir',a.detail);self.assertIn('Última tentativa nativa:',a.detail);self.assertIn('não comprovada',b.detail)
   v=rows[2].tasks[0];self.assertIn('provas independentes pendentes',v.detail)
@@ -48,6 +48,7 @@ class Tests(unittest.TestCase):
  def test_clean_and_legacy_distinct(self):
   r=fixture();old=[{'project_id':'local-'+'d'*64,'label':'Fonte Histórica C','state':'pending_review','receipt_id':'legacy-review','registered_in_rip':True,'receipt_verified':True,'tasks':[{'id':'megavisi-development','label':'Revisão','state':'pending_review','detail':'HOLD'}]}]
   c,_=catalog(r,old);p=c.refresh();self.assertEqual(len(p),5);self.assertIn('local-'+'d'*64,p);self.assertIn('local-'+'c'*64,p)
+  w=WorkspaceRouter(c.root_router,c);self.assertEqual(w.turn(('local-'+'c'*64,MANAGER),'status Fonte Histórica C Limpa')['intent'],'status');self.assertEqual(w.turn(('local-'+'c'*64,MANAGER),'status Fonte Histórica C Limpa e Fonte Histórica C')['intent'],'blocked')
  def test_stale_preserved_but_not_active(self):
   r=fixture();c,router=catalog(r);first=c.refresh();self.assertIn('local-'+'a'*64,first);r.clear();last=c.refresh();p=last['local-'+'a'*64];self.assertFalse(p.fresh);self.assertNotIn(p.id,c.current)
  def test_scoped_manager_commands_no_dispatch(self):

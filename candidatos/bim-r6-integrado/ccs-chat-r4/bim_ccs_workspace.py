@@ -442,10 +442,12 @@ class WorkspaceRouter:
         if pid==ROOT_PROJECT:return self.root.turn(scope,text,origin)
         n=normalize(text)
         # Other project names are never routed as if they belong to selected project.
+        own=normalize(project.label)
+        cross=re.sub(r"\b"+re.escape(own)+r"\b"," ",n) if own else n
         for other in self.catalog.current.values():
             if other.id!=pid:
                 label=normalize(other.label)
-                if label and re.search(r"\b"+re.escape(label)+r"\b",n):
+                if label and re.search(r"\b"+re.escape(label)+r"\b",cross):
                     return self.reply("blocked","Selecione o projeto correspondente no painel esquerdo.")
         if UNSAFE.search(n) or re.search(r"\b(?:confirm\w*|autoriz\w*|liber\w*)\b",n):
             return self.reply("blocked","A conversa não cria autorização. Use a operação nativa explicitamente autorizada.")
@@ -454,6 +456,16 @@ class WorkspaceRouter:
         if re.search(r"\b(?:historico|conversas anteriores|mensagens anteriores)\b",n):
             return self.reply("history","O histórico desta conversa está no painel. O armazenamento integral é local e opcional por projeto; não misturo mensagens de outros escopos.")
         if re.search(r"\b(?:status|progresso|como|andamento|situacao|aguarda\w*|parad\w*|falta|estado|tarefas|atividades|recibo|dificuldade\w*|bloqueio\w*|penden\w*|resultado\w*|revisao|por que|proximo passo)\b",n):
+            if rows and all(t.detail.startswith("Ação nativa registrada:") for t in rows):
+                parts=["# "+project.label,"- Estado: "+project.phase]
+                for task in rows:
+                    parts.append("## "+task.label)
+                    fields=task.detail.split("; ")
+                    # Full registration digest remains in task details; chat stays readable.
+                    parts.extend("- "+f for f in fields if not f.startswith("Registro nativo verificado (SHA do evento):"))
+                    parts.append("- Comprovante: "+task.evidence)
+                parts.append("Nenhuma execução inferida.")
+                return self.reply("status","\n".join(parts))
             return self.reply("status",project.label+" · "+project.phase+"\n"+"\n".join(f"{t.label}: {t.phase}. {t.detail} ({t.evidence})" for t in rows)+"\nNenhuma execução inferida.")
         if re.search(r"\b(?:continue|continuar|retome|retomar|avalie|avaliar|melhore|melhorar|ajust\w*|crie|inicie|corrij\w*)\b",n):
             return self.reply("proposal","Pedido consultivo recebido no escopo "+project.label+". Para executar, é necessário um contrato nativo verificável e autorizado. Nenhum disparo foi realizado.")
