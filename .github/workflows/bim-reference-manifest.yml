@@ -1,0 +1,28 @@
+name: BIM reference consultation candidate
+on:
+  push:
+    paths:
+      - 'candidatos/bim-reference-manifest/**'
+      - '.github/workflows/bim-reference-manifest.yml'
+  pull_request:
+    paths:
+      - 'candidatos/bim-reference-manifest/**'
+      - '.github/workflows/bim-reference-manifest.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: candidatos/bim-reference-manifest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B -m unittest -v test_reference_resolver.py
