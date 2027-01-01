@@ -38,7 +38,8 @@ def geometry(w):
     widgets=(w.entry,w.task_entry,w.button,w.task_button,w.manager_mic,w.task_mic,w.forward_btn)
     dims=[(str(x),x.winfo_ismapped(),x.winfo_width(),x.winfo_height()) for x in widgets]
     print("synthetic Tk geometry",w.root.geometry(),dims,flush=True)
-    ck("compositores reais visíveis",all(mapped and width>35 and height>12 for name,mapped,width,height in dims))
+    ck("compositores reais visíveis",all(mapped and width>70 and height>20 for name,mapped,width,height in dims[:2]) and all(mapped and width>=25 and height>=25 for name,mapped,width,height in dims[2:]))
+    ck("caixas integradas com ícones alinhados",w.entry.master is w.manager_composer and w.task_entry.master is w.task_composer and all(b.master.master is parent for b,parent in ((w.button,w.manager_composer),(w.manager_mic,w.manager_composer),(w.forward_btn,w.manager_composer),(w.task_button,w.task_composer),(w.task_mic,w.task_composer))))
     ck("áreas de diálogo úteis",w.log.winfo_height()>60 and w.task_log.winfo_height()>60)
 def capture(root,out):
     try:
@@ -98,6 +99,10 @@ def run():
                 # Validate single window lock with actual Tk visible, before any history opt-in.
                 found=lock_probe(w,stage,history)
                 ck("histórico integral ainda não criado",not store.path.exists())
+                ck("barra própria, ícones vetoriais finos",bool(root.overrideredirect()) and all(b.winfo_ismapped() and 20<=b.winfo_width()<=40 for b in (w.close_btn,w.max_btn,w.min_btn)) )
+                old_geo=root.geometry();w.max_btn.invoke();spin(root)
+                ck("maximizar troca ícone restaurar",w.max_btn._glyph=="restore")
+                w.max_btn.invoke();spin(root);ck("restaurar volta geometria",root.geometry()==old_geo and w.max_btn._glyph=="maximize")
                 # Geometry at two window sizes, no false claim about installed desktop.
                 root.geometry("1280x760+0+0");spin(root);geometry(w)
                 root.geometry("1024x620+0+0");spin(root);geometry(w)
@@ -106,8 +111,10 @@ def run():
                 beta=next(p for p in w.project_records.values() if p.label=="Projeto Beta")
                 select_project(w,alpha.id);a_scope=w.selected
                 ck("subconversa Alpha vinculada",a_scope==alpha.tasks[0].id)
-                put(w.entry,"status");w.button.invoke();wait_result(w,(alpha.id,MANAGER))
-                ck("botão enviar gerente responde no contexto","Projeto Alpha" in w.log.get("1.0","end"))
+                put(w.entry,"status");w.entry.focus_force();spin(root)
+                ck("foco teclado campo gerente",root.focus_get()==w.entry)
+                w.entry.event_generate("<Return>");spin(root);wait_result(w,(alpha.id,MANAGER))
+                ck("enviar pelo teclado gerente responde no contexto","Projeto Alpha" in w.log.get("1.0","end"))
                 w.history_btn.invoke();ck("opt-in local por projeto",store.info(alpha.id)["enabled"] and store.info(beta.id) is None)
                 put(w.task_entry,"status");w.task_button.invoke();select_project(w,beta.id);b_scope=w.selected;wait_result(w,(alpha.id,a_scope))
                 ck("troca real Tk não mistura resposta","Projeto Alpha" not in w.task_log.get("1.0","end") and any("Projeto Alpha" in e.text for e in store.load(alpha,a_scope)))
@@ -115,10 +122,16 @@ def run():
                 ck("retorno vinculado na janela gerente","retorno da tarefa" in w.log.get("1.0","end"))
                 put(w.entry,"confirmo novo projeto 123456abcdef");w.forward_btn.invoke();wait_result(w,(alpha.id,a_scope))
                 ck("sem conferir autorização pelo encaminhamento","não cria autorização" in w.task_log.get("1.0","end"))
-                put(w.task_entry,"");w.task_mic.invoke();select_project(w,beta.id);spin(root,lambda:w.mic_scope is None)
+                put(w.task_entry,"");w.task_mic.configure(state="disabled");w.task_mic.invoke();spin(root)
+                ck("microfone desabilitado não dispara",w.mic_scope is None)
+                w.refresh_controls();w.task_mic.event_generate("<Enter>");w.task_mic.event_generate("<ButtonPress-1>",x=12,y=12);w.task_mic.event_generate("<ButtonRelease-1>",x=12,y=12);w.task_mic.event_generate("<Leave>")
+                # The fixture action must be really dispatched via mouse release; if HWND runner focus blocks it, fail instead of pretending.
+                ck("clique nativo chama ditado sintético",w.mic_scope is not None or "ditado de fixture" in w.task_entry.get() or "ditado de fixture" in w.drafts.get((alpha.id,a_scope),""))
+                select_project(w,beta.id);spin(root,lambda:w.mic_scope is None)
                 ck("simulação de ditado fica no rascunho original","ditado de fixture" in w.drafts[(alpha.id,a_scope)] and "ditado de fixture" not in w.task_entry.get())
                 ck("microfone físico nunca acionado",w.dictation.__name__=="<lambda>")
                 select_project(w,alpha.id)
+                root.focus_force();w.log.see("end");w.task_log.see("end");spin(root)
                 screenshot,reason=capture(root,out/"bim-r6-tk-fixture.png")
                 w.close()
             finally:

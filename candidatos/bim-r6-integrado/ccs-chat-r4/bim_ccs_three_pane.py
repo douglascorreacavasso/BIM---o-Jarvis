@@ -3,6 +3,8 @@ from __future__ import annotations
 import queue
 import threading
 import tkinter as tk
+from tkinter import ttk
+import base64, math, struct, zlib
 from datetime import datetime
 from pathlib import Path
 from collections import defaultdict
@@ -12,7 +14,33 @@ from dataclasses import replace
 from bim_ccs_chat_host import task_state_label
 from bim_ccs_threads import ConversationRouter, ThreadJournal, ProgressObserver, LocalWindowsDictation, MANAGER
 
-BG="#0c1422"; PANEL="#132337"; EDGE="#295173"; FG="#e0f1ff"; ACCENT="#62ddfc"; MUTED="#89a9bf"; LOG="#101d2c"
+BG="#111820"; PANEL="#17222d"; EDGE="#344754"; FG="#e5edf3"; ACCENT="#76d9ef"; MUTED="#a0afbb"; LOG="#14202a"
+COMPOSER="#1d2b36"; OUTLINE="#435765"; BUTTON_HOVER="#2b4050"; INACTIVE="#617280"
+ICON_LINES={
+    "mic": [(7,4,7,11),(11,4,11,11),(7,4,8,2),(8,2,10,2),(10,2,11,4),(7,11,9,13),(9,13,11,11),
+            (4,9,4,12),(4,12,6,15),(6,15,12,15),(12,15,14,12),(14,12,14,9),(9,15,9,17),(6,17,12,17)],
+    "send": [(9,15,9,3),(9,3,4,8),(9,3,14,8)],
+    "forward": [(3,14,3,8),(3,8,14,8),(14,8,10,4),(14,8,10,12)],
+    "minimize": [(4,13,14,13)],
+    "maximize": [(4,4,14,4),(14,4,14,14),(14,14,4,14),(4,14,4,4)],
+    "restore": [(7,3,15,3),(15,3,15,11),(3,6,11,6),(11,6,11,15),(11,15,3,15),(3,15,3,6)],
+    "close": [(4,4,14,14),(14,4,4,14)]
+}
+def icon_png(name,color,size):
+    """Small original geometric line icons; antialias with 4 subpixel samples, no assets/network."""
+    rgb=tuple(int(color[i:i+2],16) for i in (1,3,5));segments=ICON_LINES[name]
+    def dist(px,py,x1,y1,x2,y2):
+        vx,vy=x2-x1,y2-y1; t=max(0,min(1,((px-x1)*vx+(py-y1)*vy)/(vx*vx+vy*vy)))
+        return math.hypot(px-x1-t*vx,py-y1-t*vy)
+    raw=bytearray()
+    for y in range(size):
+        raw.append(0)
+        for x in range(size):
+            hits=sum(any(dist((x+dx)*18/size,(y+dy)*18/size,*line)<=.75 for line in segments)
+                     for dx in (.25,.75) for dy in (.25,.75))
+            raw.extend((*rgb,round(hits*255/4)))
+    def chunk(kind,data):return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data)&0xffffffff)
+    return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",size,size,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(raw))+chunk(b"IEND",b"")
 
 class ThreePaneWindow:
     def __init__(self,root,chat,qa=False,feed=None,format_reply=None,dictation=None,journal=None,project_provider=None,transcript_store=None):
@@ -38,14 +66,25 @@ class ThreePaneWindow:
             ww=min(1320,max(940,sw-80));hh=min(760,max(540,sh-100))
             self.root.geometry(f"{ww}x{hh}+{max(0,(sw-ww)//2)}+{max(0,(sh-hh)//2)}")
         shell=tk.Frame(root,bg=BG,highlightbackground=EDGE,highlightthickness=1);shell.pack(fill="both",expand=True)
-        top=tk.Frame(shell,bg=PANEL);top.pack(fill="x")
-        title=tk.Label(top,text="◎  BIM  ·  ESPAÇO DE TRABALHO",bg=PANEL,fg=ACCENT,font=("Segoe UI",13,"bold"),padx=12,pady=10)
+        top=tk.Frame(shell,bg=BG);top.pack(fill="x")
+        title=tk.Label(top,text="◉  BIM",bg=BG,fg=ACCENT,font=("Segoe UI",12,"bold"),padx=12,pady=9)
         title.pack(side="left");title.bind("<ButtonPress-1>",self.press);title.bind("<B1-Motion>",self.move)
-        self.btn(top,"×",self.close,side="right",padx=9);self.btn(top,"□",self.maximize,side="right");self.btn(top,"−",self.minimize,side="right")
+        if hasattr(root,"tk"):
+            self.close_btn=self.icon_button(top,"close","Fechar",self.close,background=BG,size=17,window=True)
+            self.max_btn=self.icon_button(top,"maximize","Maximizar",self.maximize,background=BG,size=17,window=True)
+            self.min_btn=self.icon_button(top,"minimize","Minimizar",self.minimize,background=BG,size=17,window=True)
+            for b in (self.close_btn,self.max_btn,self.min_btn):b.pack(side="right",padx=(0,2),pady=2)
+            title.bind("<Double-Button-1>",lambda e:self.maximize())
+            top.bind("<ButtonPress-1>",self.press);top.bind("<B1-Motion>",self.move)
+            style=ttk.Style(root);style.theme_use("clam")
+            style.configure("BIM.Vertical.TScrollbar",troughcolor=LOG,background="#394b59",bordercolor=LOG,arrowcolor=MUTED,lightcolor="#394b59",darkcolor="#394b59",gripcount=0,width=8)
+            style.map("BIM.Vertical.TScrollbar",background=[("active","#587282")])
+        else:
+            self.btn(top,"×",self.close,side="right");self.btn(top,"□",self.maximize,side="right");self.btn(top,"−",self.minimize,side="right")
         self.status=tk.Label(shell,text="BIM · consultas e pedidos com escopo",bg=BG,fg=MUTED,anchor="w",padx=12,pady=7)
         self.status.pack(fill="x")
         shell.bind("<Configure>",lambda e:self.status.configure(wraplength=max(600,e.width-20)))
-        panes=tk.PanedWindow(shell,bg=BG,orient="horizontal",showhandle=True,sashwidth=8,sashrelief="flat",bd=0)
+        panes=tk.PanedWindow(shell,bg=BG,orient="horizontal",showhandle=False,sashwidth=6,sashrelief="flat",bd=0)
         panes.pack(fill="both",expand=True,padx=9,pady=(0,9))
         left=tk.Frame(panes,bg=PANEL,width=215);center=tk.Frame(panes,bg=PANEL,width=520);right=tk.Frame(panes,bg=PANEL,width=430)
         self.pane=panes;self.left=left;self.center=center;self.right=right
@@ -69,7 +108,7 @@ class ThreePaneWindow:
         for label,command in (("Atividades","minhas tarefas"),("Computador","como está computador"),("Ferramentas","quais ferramentas"),("Pedidos","histórico dos pedidos")):
             self.btn(self.manager_toolbar,label,lambda s=command:self.quick(s),side="left",padx=2)
         self.manager_composer,self.entry,self.button,self.manager_mic=self.composer(center,MANAGER)
-        self.forward_btn=self.btn(self.manager_composer,"Encaminhar →",self.forward,side="right",padx=2)
+        
         self.status_manager=tk.Label(center,text="Gerente disponível",bg=PANEL,fg=MUTED,anchor="w",padx=8)
         self.status_manager.pack(side="bottom",fill="x")
         self.log=self.textpane(center)
@@ -80,7 +119,7 @@ class ThreePaneWindow:
         detail_frame=tk.Frame(right,bg=LOG);detail_frame.pack(fill="x",padx=8,pady=(0,4))
         self.ring_info=tk.Text(detail_frame,wrap="word",height=5,width=24,bg=LOG,fg=MUTED,
                               state="disabled",bd=0,padx=7,pady=4,font=("Segoe UI",9))
-        sbar=tk.Scrollbar(detail_frame,command=self.ring_info.yview)
+        sbar=self.scrollbar(detail_frame,self.ring_info.yview)
         self.ring_info.configure(yscrollcommand=sbar.set)
         sbar.pack(side="right",fill="y");self.ring_info.pack(side="left",fill="both",expand=True)
         self.show_ring_detail("Selecione uma tarefa com fonte recente.")
@@ -106,17 +145,20 @@ class ThreePaneWindow:
         root.protocol("WM_DELETE_WINDOW",self.close)
 
     def heading(self,parent,text):
-        tk.Label(parent,text=text,bg=PANEL,fg=ACCENT,font=("Segoe UI",10,"bold"),anchor="w",padx=10,pady=8).pack(fill="x")
+        tk.Label(parent,text=text,bg=PANEL,fg=FG,font=("Segoe UI",10,"bold"),anchor="w",padx=12,pady=10).pack(fill="x")
+    def scrollbar(self,parent,command):
+        if hasattr(parent,"tk"):return ttk.Scrollbar(parent,style="BIM.Vertical.TScrollbar",command=command)
+        return tk.Scrollbar(parent,command=command)
     def btn(self,parent,text,fn,side="left",padx=3):
-        w=tk.Button(parent,text=text,command=fn,bg="#215575",fg=FG,activebackground=EDGE,activeforeground=FG,bd=0,relief="flat",font=("Segoe UI",9,"bold"),padx=6,pady=6)
+        w=tk.Button(parent,text=text,command=fn,bg=PANEL,fg=FG,activebackground=BUTTON_HOVER,activeforeground=FG,bd=0,relief="flat",font=("Segoe UI",9),padx=5,pady=5,highlightthickness=0)
         w.pack(side=side,padx=padx);return w
     def textpane(self,parent,small=False):
         frame=tk.Frame(parent,bg=LOG);frame.pack(fill="both",expand=True,padx=8,pady=5)
         log=tk.Text(frame,wrap="word",bg=LOG,fg=FG,insertbackground=FG,font=("Segoe UI",9 if small else 11),padx=10,pady=8,
                     relief="flat",state="disabled",width=20,height=4)
-        scroll=tk.Scrollbar(frame,command=log.yview);log.configure(yscrollcommand=scroll.set);scroll.pack(side="right",fill="y");log.pack(side="left",fill="both",expand=True)
+        scroll=self.scrollbar(frame,log.yview);log.configure(yscrollcommand=scroll.set);scroll.pack(side="right",fill="y");log.pack(side="left",fill="both",expand=True)
         for tag,opts in (
-            ("user",dict(foreground="#7ee5ff",background="#1a354b",justify="right",lmargin1=27,lmargin2=27,rmargin=6,spacing3=7)),
+            ("user",dict(foreground="#d5e7f0",background="#263b49",justify="right",lmargin1=27,lmargin2=27,rmargin=6,spacing3=7)),
             ("label",dict(foreground=ACCENT,spacing1=9,font=("Segoe UI",10,"bold"))),
             ("section",dict(foreground=ACCENT,font=("Segoe UI",11,"bold"),spacing1=7)),
             ("paragraph",dict(foreground=FG,spacing3=5,lmargin1=5,lmargin2=5)),
@@ -124,18 +166,93 @@ class ThreePaneWindow:
             ("historical",dict(foreground=MUTED,spacing3=4))
         ):log.tag_configure(tag,**opts)
         return log
+    def icon_button(self,parent,name,label,fn,background=COMPOSER,size=18,window=False,accent=False):
+        # Native Button retains keyboard navigation, command and disabled semantics.
+        fill="#afc0cd" if window else FG
+        normalbg="#345b69" if accent else background
+        img=tk.PhotoImage(master=parent,data=base64.b64encode(icon_png(name,fill,size)))
+        inactive=tk.PhotoImage(master=parent,data=base64.b64encode(icon_png(name,INACTIVE,size)))
+        b=tk.Button(parent,text=label,image=img,compound="none",command=fn,width=size+5,height=size+5,
+                    bg=normalbg,fg=FG,activebackground="#773748" if name=="close" else BUTTON_HOVER,
+                    relief="flat",bd=0,highlightthickness=1,highlightbackground=background,highlightcolor=ACCENT,
+                    takefocus=True,padx=3,pady=3,cursor="hand2")
+        b._normal_image=img;b._disabled_image=inactive;b._glyph=name;b._caption=label
+        old=b.configure
+        def configure(*args,**kw):
+            if "state" in kw:kw.setdefault("image",b._disabled_image if kw["state"]=="disabled" else b._normal_image)
+            return old(*args,**kw)
+        b.configure=configure;b.config=configure
+        def change_icon(glyph):
+            b._glyph=glyph
+            b._normal_image=tk.PhotoImage(master=parent,data=base64.b64encode(icon_png(glyph,fill,size)))
+            b._disabled_image=tk.PhotoImage(master=parent,data=base64.b64encode(icon_png(glyph,INACTIVE,size)))
+            old(image=b._disabled_image if b.cget("state")=="disabled" else b._normal_image)
+        b.change_icon=change_icon
+        b.bind("<Return>",lambda event:(b.invoke(),"break")[1])
+        # Native focus remains apparent. Hover hint is local only, and dismissed immediately.
+        hint=[None]
+        def show(e):
+            if b.cget("state")=="disabled" or not b.winfo_ismapped():return
+            tip=tk.Toplevel(b);tip.overrideredirect(True);tip.attributes("-topmost",True)
+            tk.Label(tip,text=label,bg="#283746",fg=FG,font=("Segoe UI",9),padx=7,pady=4).pack()
+            tip.update_idletasks();tip.geometry(f"+{max(0,b.winfo_rootx()-max(0,tip.winfo_reqwidth()-b.winfo_width()))}+{max(0,b.winfo_rooty()-tip.winfo_reqheight()-4)}")
+            hint[0]=tip
+        def hide(e=None):
+            if hint[0] is not None:hint[0].destroy();hint[0]=None
+        b.bind("<Enter>",show);b.bind("<Leave>",hide);b.bind("<ButtonPress-1>",hide,add="+");b.bind("<Destroy>",hide,add="+")
+        return b
     def composer(self,parent,fixed):
-        bar=tk.Frame(parent,bg=PANEL);bar.pack(side="bottom",fill="x",padx=8,pady=(4,7))
-        # Reserve controls before the expanding composer. At minimum pane size,
-        # the Entry relinquishes width, not the Send/Mic/Forward hit targets.
-        controls=tk.Frame(bar,bg=PANEL);controls.pack(side="right",fill="y")
         scope=lambda:fixed if fixed is not None else self.selected
-        send=self.btn(controls,"Enviar ↗",lambda:self.submit_scope(scope()),side="right")
-        mic=self.btn(controls,"🎙",lambda:self.dic(scope()),side="right");mic.configure(width=4)
-        entry=tk.Entry(bar,bg="#15283e",fg=FG,font=("Segoe UI",11),relief="flat",insertbackground=FG,width=3)
-        entry.pack(side="left",fill="x",expand=True,ipady=9,padx=(0,4))
-        entry.bind("<Return>",lambda event:self.submit_scope(scope()))
-        return controls,entry,send,mic
+        if not hasattr(parent,"tk"):
+            # Nonvisual unit-test double only; all actual Tk entrypoints use the integrated field.
+            bar=tk.Frame(parent,bg=PANEL);bar.pack(side="bottom",fill="x",padx=9,pady=(5,13))
+            send=self.btn(bar,"Enviar",lambda:self.submit_scope(scope()),side="right")
+            mic=self.btn(bar,"Microfone",lambda:self.dic(scope()),side="right")
+            entry=tk.Entry(bar,bg=COMPOSER,fg=FG,width=3);entry.pack(side="left",fill="x",expand=True)
+            if fixed==MANAGER:self.forward_btn=self.btn(bar,"Encaminhar",self.forward,side="right")
+            entry.bind("<Return>",lambda event:self.submit_scope(scope()))
+            return bar,entry,send,mic
+        bar=tk.Canvas(parent,bg=PANEL,height=54,highlightthickness=0,bd=0)
+        bar.pack(side="bottom",fill="x",padx=12,pady=(7,13))
+        def shape(event):
+            w,h=event.width,event.height;r=13
+            bar.delete("body")
+            points=(2+r,2,w-2-r,2,w-2,2,w-2,2+r,w-2,h-2-r,w-2,h-2,w-2-r,h-2,2+r,h-2,2,h-2,2,h-2-r,2,2+r,2,2)
+            active=getattr(bar,"has_focus",False)
+            bar.create_polygon(*points,smooth=True,splinesteps=16,fill=COMPOSER,outline=ACCENT if active else OUTLINE,width=1,tags="body")
+            bar.tag_lower("body")
+        bar.bind("<Configure>",shape)
+        controls=tk.Frame(bar,bg=COMPOSER)
+        controls.place(relx=1,x=-10,y=9,anchor="ne",height=36)
+        send=self.icon_button(controls,"send","Enviar mensagem",lambda:self.submit_scope(scope()),accent=True)
+        mic=self.icon_button(controls,"mic","Ditado local",lambda:self.dic(scope()))
+        send.pack(side="right",padx=(3,0));mic.pack(side="right",padx=2)
+        if fixed==MANAGER:
+            self.forward_btn=self.icon_button(controls,"forward","Encaminhar à tarefa",self.forward)
+            self.forward_btn.pack(side="right",padx=2)
+        reserved=130 if fixed==MANAGER else 98
+        text=tk.StringVar(master=bar)
+        entry=tk.Entry(bar,textvariable=text,bg=COMPOSER,fg=FG,font=("Segoe UI",10),relief="flat",bd=0,
+                       highlightthickness=0,insertbackground=FG,width=3,disabledbackground=COMPOSER,disabledforeground=INACTIVE)
+        entry.place(x=13,y=12,relwidth=1,width=-reserved,height=30)
+        # Placeholder is a separate label; it never enters the command or history.
+        placeholder=tk.Label(bar,text="Mensagem ao gerente..." if fixed==MANAGER else "Responder à tarefa...",
+                             bg=COMPOSER,fg=MUTED,font=("Segoe UI",10),anchor="w",padx=0)
+        def placeholder_update(*args):
+            if not text.get() and bar.focus_get()!=entry:
+                placeholder.place(x=13,y=12,relwidth=1,width=-reserved,height=30)
+            else:placeholder.place_forget()
+        text.trace_add("write",placeholder_update)
+        placeholder.bind("<Button-1>",lambda e:entry.focus_set())
+        def focus(e):
+            bar.has_focus=bar.focus_get()==entry
+            shape(type("Size",(),{"width":bar.winfo_width(),"height":bar.winfo_height()})())
+            placeholder_update()
+        entry.bind("<FocusIn>",focus);entry.bind("<FocusOut>",focus)
+        entry.bind("<Return>",lambda event:(self.submit_scope(scope()),"break")[1])
+        placeholder_update()
+        bar._entry=entry;bar._controls=controls
+        return bar,entry,send,mic
     def press(self,event):self.dx=event.x_root-self.root.winfo_x();self.dy=event.y_root-self.root.winfo_y()
     def move(self,event):self.root.geometry(f"+{event.x_root-self.dx}+{event.y_root-self.dy}")
     def minimize(self):
@@ -146,9 +263,11 @@ class ThreePaneWindow:
     def maximize(self):
         if hasattr(self,"former_geometry"):
             self.root.geometry(self.former_geometry);del self.former_geometry
+            if hasattr(self,"max_btn"):self.max_btn.change_icon("maximize")
         else:
             self.former_geometry=self.root.geometry()
-            self.root.geometry(f"{self.root.winfo_screenwidth()}x{max(540,self.root.winfo_screenheight()-45)}+0+0")
+            self.root.geometry(f"{self.root.winfo_screenwidth()}x{max(540,self.root.winfo_screenheight()-48)}+0+0")
+            if hasattr(self,"max_btn"):self.max_btn.change_icon("restore")
     def close(self):
         if self.pending or self.mic_scope is not None:
             self.status.configure(text="Aguarde o retorno da consulta ou do ditado antes de fechar.")

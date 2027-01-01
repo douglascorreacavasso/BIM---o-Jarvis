@@ -1,6 +1,6 @@
 {
-  "schema": "bim-r6-integrated-candidate/1",
-  "status": "candidate-only",
+  "schema": "bim-r7-visual-candidate/1",
+  "status": "candidate-only, user visual approval pending",
   "canonical_repository": "douglascorreacavasso/BIM---o-Jarvis",
   "main_base": "4f1a9ecf01880a7489296923299df8bf523bdda8",
   "changes": {
@@ -18,7 +18,7 @@
     },
     "v3/companion_chat.py": {
       "before": "0df642cc9b3a93397e4ae58f17f4581bd67b46bc174950035a7c78e0f5862b04",
-      "after": "d669e4377fd322239f8014c9bc774a7f2206a8083c4beba68ce9869e03a8ca46"
+      "after": "ea2d6e402b985407b91909a0a27274fae8b310d44821f6112538846175950587"
     },
     "v3/companion_proactivity.py": {
       "before": "0c40297e55db65e4dee50b546b94ea3b3eb79721a64b51dc6cf5141c5c15a4c4",
@@ -27,7 +27,7 @@
   },
   "new": {
     "ccs-chat-r4/bim_ccs_threads.py": "bd01129c3b70c9fddb6799f177b351f49bc8df867af4e34c75e47eacabce5507",
-    "ccs-chat-r4/bim_ccs_three_pane.py": "6e5463cf76d41ae874a6b23b1dbf070568d2b2a7c86701268c1b5b12fa097724",
+    "ccs-chat-r4/bim_ccs_three_pane.py": "32e7c10b8d31b32a76731f717eb39ae77268face6312436daa577ac1bef5d5d8",
     "ccs-chat-r4/bim_ccs_workspace.py": "bb27cc46630147c363fe917c5e5806607be4f8af5e48818f67a0a641d5898e59",
     "ccs-chat-r4/bim_native_project_catalog.py": "aea564f5658913e2a115ce01ae24c4bfe8e78d7b9a6dde1f29121cbcdf5b9f39",
     "ccs-chat-r4/bim_new_project_intake.py": "068cca08483f1fc4cb991bb861cdef736a0b800b7fa2507572f6a30c2ede6e0d",
@@ -55,6 +55,6 @@
     "gui_real": false,
     "pc_writes": 0
   },
-  "windows_ci": "pending",
+  "windows_ci": "pending R7 visual review",
   "no_release_merge_install": true
 }
