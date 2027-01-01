@@ -1,0 +1,20 @@
+name: BIM RIP R10 observation contract
+on:
+  push:
+    paths: [PROGRAMA/motor/bim_rip_supervisor_r10.py, PROGRAMA/testes/test_bim_rip_supervisor_r10.py, PROGRAMA/testes/fixtures/r10-external-receipt-synthetic.json, .github/workflows/r10-rip-supervisor.yml]
+  pull_request:
+    paths: [PROGRAMA/motor/bim_rip_supervisor_r10.py, PROGRAMA/testes/test_bim_rip_supervisor_r10.py, PROGRAMA/testes/fixtures/r10-external-receipt-synthetic.json, .github/workflows/r10-rip-supervisor.yml]
+permissions:
+  contents: read
+jobs:
+  contract:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B -m unittest discover -s PROGRAMA/testes -p test_bim_rip_supervisor_r10.py
