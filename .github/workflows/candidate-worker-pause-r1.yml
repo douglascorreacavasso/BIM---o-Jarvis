@@ -1,0 +1,25 @@
+name: Candidate cooperative worker pause R1
+on:
+  push:
+    branches: [candidate/bim-path-reconcile-r1]
+  pull_request:
+    paths:
+      - 'candidate/worker_pause/**'
+      - '.github/workflows/candidate-worker-pause-r1.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: candidate/worker_pause
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B -m unittest -v test_cooperative_pause
