@@ -6,6 +6,7 @@ import psutil
 from runtime import Store,Refused,canonical,sha
 from urllib.parse import urlparse
 from mining_progress_watchdog import ProgressWatchdog, observe_process, neutral
+from worker_guard_telemetry import report as guard_report, number as guard_number
 SCHEMA='bim-motriz-supervisor/1'
 MOTRIZ_R2_SHA256='8b268019e0e6e0ed2d50b5734aff05fe00b0cb679f4d52cb5bef505f05493202'
 RESUMABLE_MINING={'inventory_in_progress','waiting_resources','processing','inventory_checkpoint','processing_checkpoint'}
@@ -162,19 +163,19 @@ class Supervisor:
         if urlparse(url).hostname!='127.0.0.1':raise Refused('UI URL must be loopback')
         self.url=url
     def mining_tick(self,allowed):
-        r=self.recipe;old=self.state['mining'];out={}
+        r=self.recipe;old=self.state['mining'];out={'worker_guard':None}
         if not r['status'].is_file():
             self.mining_watchdog.reset()
-            return {**old,'phase':'waiting_status','detail':'Existing LOTE50 status unavailable; no launch.','watchdog':neutral(self.clock(),'receipt_missing','Recibo do trabalhador ausente.')}
+            return {**old,**out,'phase':'waiting_status','detail':'Existing LOTE50 status unavailable; no launch.','watchdog':neutral(self.clock(),'receipt_missing','Recibo do trabalhador ausente.')}
         try:d=read_json(r['status'])
         except Exception:
             self.mining_watchdog.reset()
-            return {**old,'phase':'held','detail':'LOTE50 status invalid; no launch.','watchdog':neutral(self.clock(),'receipt_invalid','Recibo do trabalhador inválido.')}
+            return {**old,**out,'phase':'held','detail':'LOTE50 status invalid; no launch.','watchdog':neutral(self.clock(),'receipt_invalid','Recibo do trabalhador inválido.')}
         try: source_ok=literalpath(d.get('source',''))==r['origin']
         except Exception: source_ok=False
         if d.get('source_changes')!=0 or d.get('training_claim') is not False or not source_ok:
             self.mining_watchdog.reset()
-            return {**old,'phase':'held','detail':'LOTE50 scope mismatch; no launch.','watchdog':neutral(self.clock(),'scope_refused','Escopo do recibo recusado.')}
+            return {**old,**out,'phase':'held','detail':'LOTE50 scope mismatch; no launch.','watchdog':neutral(self.clock(),'scope_refused','Escopo do recibo recusado.')}
         state=d.get('state');pid=d.get('pid')
         out.update(worker_state=state,pid=pid,source_changes=0,directory_progress=d.get('directory_progress',[]),file_status=d.get('file_status',[]))
         match=self.match_pid(pid,r['python'],r['worker'])
@@ -184,6 +185,15 @@ class Supervisor:
         if match:
             try: proc=self.process_sample(pid,r['python'],r['worker'])
             except Exception: proc=None
+            # Causal resource telemetry is supplementary and has no authority.
+            try:
+                created=proc.get('created') if isinstance(proc,dict) else None
+                created=created if guard_number(created) and created>0 else None
+                prev=old.get('worker_guard')
+                if not isinstance(prev,dict) or created is None or prev.get('process_generation')!=created:prev=None
+                out['worker_guard']=guard_report(d,self.clock(),prev)
+                out['worker_guard']['process_generation']=created
+            except Exception:out['worker_guard']=None
             try: wd=self.mining_watchdog.observe(d,self.state.get('resources'),proc,self.clock())
             except Exception:
                 self.mining_watchdog.reset()
@@ -343,7 +353,7 @@ class Supervisor:
             # Persist on semantic transitions, not each telemetry tick.
             # The bounded watchdog window is volatile. Persist semantic transitions, not each raw sample.
             watch=m.get('watchdog') or {}
-            mining_semantic={k:v for k,v in m.items() if k not in ('directory_progress','file_status','watchdog')}
+            mining_semantic={k:v for k,v in m.items() if k not in ('directory_progress','file_status','watchdog','worker_guard')}
             mining_semantic['watchdog_state']=watch.get('state')
             relevant=canonical([self.state['enabled'],mining_semantic,t,self.state['notices']])
             h=sha(relevant)

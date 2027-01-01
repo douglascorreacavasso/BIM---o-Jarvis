@@ -73,3 +73,26 @@ class NativeCatalogAdapter:
             except (OSError,ValueError,TypeError,KeyError,AttributeError,IntakeError,subprocess.SubprocessError):
                 self.cached=[];self.last=None
                 return []
+
+class ManagedCatalogAdapter:
+    """Bounded background read of ProjectContext.jobs(), not the native observer itself.
+    No native admission, provider, model, execution or transcript access.
+    """
+    def __init__(self,context_factory,now=time.monotonic):
+        self.factory=context_factory;self.now=now;self.lock=threading.Lock();self.inflight=False;self.published=[];self.published_at=None
+    def __call__(self):
+        with self.lock:
+            if not self.inflight:
+                self.inflight=True;threading.Thread(target=self._publish,daemon=True).start()
+            age=self.now()-self.published_at if self.published_at is not None else float("inf")
+            return list(self.published) if 0<=age<=30 else []
+    def _publish(self):
+        rows=[]
+        try:
+            # Fresh consumer validates native state/identity itself. This layer only supplies UI rows.
+            context=self.factory()
+            values=context.jobs()
+            if isinstance(values,list) and len(values)<=128:rows=[x for x in values if isinstance(x,dict) and x.get("managedReadOnly") is True]
+        except Exception:pass
+        with self.lock:
+            self.published=rows;self.published_at=self.now();self.inflight=False

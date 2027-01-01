@@ -1,0 +1,46 @@
+name: BIM visual R11 synthetic Windows fixture
+on:
+  push:
+    branches: ['candidate/bim-r11-visual-20270101']
+permissions:
+  contents: read
+jobs:
+  visual-only-win32:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: candidatos/bim-r6-integrado
+        shell: pwsh
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install psutil==6.1.1 Pillow==11.0.0
+      - name: Real native Win32 Tk synthetic interface
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p=(Get-Location).Path
+          New-Item -ItemType Directory -Path artifacts -Force | Out-Null
+          $env:BIM_CI_ARTIFACTS="$p\artifacts"
+          $env:BIM_R1_FIXTURE_MODULE="$p\fixtures\admissao-bim.cjs"
+          $env:PYTHONPATH="$p\ccs-chat-r4;$p\tests;$p\v3;$p\reference"
+          python -B tests/test_visual_r11_public.py 2>&1 | Tee-Object artifacts/QA-R11-Projection.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tests/test_windows_r11_visual.py | Tee-Object artifacts/QA-R11-Tk.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bim-r11-visual-windows-synthetic
+          path: candidatos/bim-r6-integrado/artifacts/
+          if-no-files-found: ignore

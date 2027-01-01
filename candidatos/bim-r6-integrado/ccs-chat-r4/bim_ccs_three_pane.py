@@ -11,7 +11,7 @@ from collections import defaultdict
 import sqlite3, time, uuid
 from bim_ccs_workspace import ROOT_PROJECT, TranscriptStore, ProjectCatalog, WorkspaceRouter, Event, clean, SECRET_RX, ProjectTask
 from dataclasses import replace
-from bim_ccs_chat_host import task_state_label
+from bim_ccs_chat_host import task_state_label, worker_guard_projection
 from bim_ccs_threads import ConversationRouter, ThreadJournal, ProgressObserver, LocalWindowsDictation, MANAGER
 
 BG="#111820"; PANEL="#17222d"; EDGE="#344754"; FG="#e5edf3"; ACCENT="#76d9ef"; MUTED="#a0afbb"; LOG="#14202a"
@@ -43,13 +43,13 @@ def icon_png(name,color,size):
     return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",size,size,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(raw))+chunk(b"IEND",b"")
 
 class ThreePaneWindow:
-    def __init__(self,root,chat,qa=False,feed=None,format_reply=None,dictation=None,journal=None,project_provider=None,transcript_store=None):
+    def __init__(self,root,chat,qa=False,feed=None,format_reply=None,dictation=None,journal=None,project_provider=None,transcript_store=None,managed_project_provider=None):
         self.root=root;self.chat=chat;self.qa=qa;self.feed=feed
         self.format_reply=format_reply or (lambda intent,txt:[("paragraph",txt)])
         path=Path(chat.memory.path)
         self.store=transcript_store or TranscriptStore(path.with_name("conversation-workspace-v1.sqlite3"))
         self.root_router=ConversationRouter(chat,journal or ThreadJournal(path.with_name("task-thread-metadata.json")))
-        self.catalog=ProjectCatalog(chat,self.root_router,self.store,provider=project_provider or self.native_project_provider())
+        self.catalog=ProjectCatalog(chat,self.root_router,self.store,provider=project_provider or self.native_project_provider(),managed_provider=managed_project_provider if managed_project_provider is not None else self.managed_project_provider())
         self.router=WorkspaceRouter(self.root_router,self.catalog)
         self.observer=ProgressObserver()
         self.dictation=dictation or LocalWindowsDictation()
@@ -91,9 +91,10 @@ class ThreePaneWindow:
         for frame,width,minimum in ((left,215,175),(center,520,315),(right,430,305)):
             panes.add(frame,width=width,minsize=minimum,stretch="always")
         self.heading(left,"PROJETOS")
-        self.projects=tk.Listbox(left,bg=PANEL,fg=FG,selectbackground=EDGE,selectforeground=FG,bd=0,
+        project_list_frame=tk.Frame(left,bg=PANEL);project_list_frame.pack(fill="x",padx=9,pady=(0,6))
+        self.projects=tk.Listbox(project_list_frame,bg=PANEL,fg=FG,selectbackground=EDGE,selectforeground=FG,bd=0,
                                  height=6,exportselection=False,highlightthickness=0,font=("Segoe UI",10))
-        self.projects.pack(fill="x",padx=9,pady=(0,6));self.projects.bind("<<ListboxSelect>>",self.choose_project)
+        project_scroll=self.scrollbar(project_list_frame,self.projects.yview);self.projects.configure(yscrollcommand=project_scroll.set);project_scroll.pack(side="right",fill="y");self.projects.pack(side="left",fill="both",expand=True);self.projects.bind("<<ListboxSelect>>",self.choose_project)
         self.project_status=tk.Label(left,text="Consultando atividades...",wraplength=180,justify="left",anchor="nw",bg=PANEL,fg=MUTED,padx=10,pady=8)
         self.project_status.pack(fill="x")
         self.history_status=tk.Label(left,text="Histórico completo local é opcional, por projeto.",wraplength=180,justify="left",anchor="w",bg=PANEL,fg=MUTED,padx=10,pady=6)
@@ -113,9 +114,10 @@ class ThreePaneWindow:
         self.status_manager.pack(side="bottom",fill="x")
         self.log=self.textpane(center)
         self.heading(right,"TAREFAS / ANÉIS DO PROJETO")
-        self.rings=tk.Listbox(right,bg=LOG,fg=FG,selectbackground=EDGE,selectforeground=FG,bd=0,
+        ring_list_frame=tk.Frame(right,bg=PANEL);ring_list_frame.pack(fill="x",padx=9,pady=(0,5))
+        self.rings=tk.Listbox(ring_list_frame,bg=LOG,fg=FG,selectbackground=EDGE,selectforeground=FG,bd=0,
                               height=4,exportselection=False,highlightthickness=1,highlightbackground=EDGE,font=("Segoe UI",10))
-        self.rings.pack(fill="x",padx=9,pady=(0,5));self.rings.bind("<<ListboxSelect>>",self.choose_ring)
+        ring_scroll=self.scrollbar(ring_list_frame,self.rings.yview);self.rings.configure(yscrollcommand=ring_scroll.set);ring_scroll.pack(side="right",fill="y");self.rings.pack(side="left",fill="both",expand=True);self.rings.bind("<<ListboxSelect>>",self.choose_ring)
         detail_frame=tk.Frame(right,bg=LOG);detail_frame.pack(fill="x",padx=8,pady=(0,4))
         self.ring_info=tk.Text(detail_frame,wrap="word",height=5,width=24,bg=LOG,fg=MUTED,
                               state="disabled",bd=0,padx=7,pady=4,font=("Segoe UI",9))
@@ -273,6 +275,14 @@ class ThreePaneWindow:
             self.status.configure(text="Aguarde o retorno da consulta ou do ditado antes de fechar.")
             return
         self.closed=True;self.jobs.put(None);self.root.destroy()
+    def managed_project_provider(self):
+        stage=getattr(getattr(self.chat,"source",None),"stage",None)
+        if stage is None:return None
+        try:
+            from bim_project_manager import ProjectContext
+            from bim_native_project_catalog import ManagedCatalogAdapter
+            return ManagedCatalogAdapter(lambda:ProjectContext(stage))
+        except (ImportError,ValueError,TypeError):return None
     def native_project_provider(self):
         # Only a public, reviewed, read-only method on the optional native intake adapter.
         lane=getattr(self.chat,"new_projects",None)
@@ -370,8 +380,12 @@ class ThreePaneWindow:
            and w.get("actual_action")=="none" and w.get("approved_for_restart") is False
            and type(w.get("observed_at")) in (int,float) and -5<=time.time()-w["observed_at"]<=95 and clean(w.get("reason"),500)):
             counters=self.observer.observe(status).split(" | ",1)[0]
+            guard=worker_guard_projection(status,time.time())
+            # Compact banner; full distinct samples and deltas are in the selected ring.
+            if guard:return "Supervisor · "+clean(w["reason"],500)+" | "+guard[0]+" | "+counters
             return "Supervisor · "+clean(w["reason"],500)+" | "+counters
-        return self.observer.observe(status)
+        guard=worker_guard_projection(status,time.time())
+        return self.observer.observe(status)+" | "+guard[0] if guard else self.observer.observe(status)
     def show_ring_detail(self,message):
         if getattr(self,"detail_text",None)==message:return
         self.detail_text=message;self.ring_info.configure(state="normal");self.ring_info.delete("1.0","end")
@@ -381,7 +395,7 @@ class ThreePaneWindow:
         if not task:self.show_ring_detail("Fonte recente da tarefa indisponível. A conversa permanece preservada.")
         else:
             message=task.phase+" · "+task.detail.replace("; ","\n")+"\n"+task.evidence
-            if self.active_project==ROOT_PROJECT and task.id=="mining":message+="\n"+self.native_progress()
+            if self.active_project==ROOT_PROJECT and task.id=="mining" and "Gatilho do trabalhador:" not in message and "Amostra posterior do trabalhador:" not in message:message+="\n"+self.native_progress()
             self.show_ring_detail(message)
     def history_info(self):
         try:

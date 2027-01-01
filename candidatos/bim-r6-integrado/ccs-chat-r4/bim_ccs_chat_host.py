@@ -64,6 +64,56 @@ def watchdog_observation(mining,now):
     at=w.get("observed_at");reason=w.get("reason")
     if type(at) not in (float,int) or not math.isfinite(at) or not -5<=now-at<=95 or not isinstance(reason,str) or not 0<len(reason)<=600:return None
     return w
+def worker_guard_projection(status,now):
+    """Strict display only: keep causal worker receipt, later worker sample and supervisor sample distinct."""
+    if not isinstance(status,dict) or not fresh(status,now):return None
+    m=status.get('mining')
+    if not isinstance(m,dict):return None
+    r=m.get('worker_guard');limits={'cpu':55.,'ram_gib':6.5,'e_free_gib':30.}
+    def num(x):
+        try:return type(x) in (int,float) and math.isfinite(x) and abs(x)<=10**12
+        except (OverflowError,ValueError):return False
+    def sample(x):
+        return isinstance(x,dict) and set(x)==set(limits) and all(num(v) for v in x.values()) and 0<=x['cpu']<=100 and x['ram_gib']>=0 and x['e_free_gib']>=0
+    def delta(x):
+        return isinstance(x,dict) and set(x)=={'pending','extracted','duplicate_extracted_reference'} and all(type(v) is int and abs(v)<=10**10 for v in x.values())
+    if not isinstance(r,dict) or r.get('schema')!='bim.worker-guard-telemetry/1' or r.get('affects_launch') is not False or r.get('can_conclude_resume') is not False:return None
+    if type(r.get('pid')) is not int or r['pid']<=0 or r['pid']!=m.get('pid') or r.get('state')!=m.get('worker_state'):return None
+    t=r.get('worker_reported_at')
+    if not num(t) or not -5<=now-t<=100 or r.get('fresh') is not True:return None
+    if r.get('limits')!=limits or type(r.get('causal_wait_verified')) is not bool:return None
+    trigger=r.get('guard_trigger');later=r.get('later_observation')
+    if trigger is not None and not sample(trigger) or later is not None and not sample(later):return None
+    reasons=[]
+    if trigger:
+        if trigger['cpu']>limits['cpu']:reasons.append('cpu_high')
+        if trigger['ram_gib']<limits['ram_gib']:reasons.append('ram_low')
+        if trigger['e_free_gib']<limits['e_free_gib']:reasons.append('disk_low')
+    if r.get('causal_reasons')!=reasons:return None
+    causal=r['causal_wait_verified']
+    if causal and (r['state']!='waiting_resources' or not reasons or r.get('recheck_estimate_at')!=t+30):return None
+    if not causal and r.get('recheck_estimate_at') is not None:return None
+    msg=[]
+    if causal:
+        cause=[]
+        if 'cpu_high' in reasons:cause.append(f"CPU {trigger['cpu']:.1f}% > 55%")
+        if 'ram_low' in reasons:cause.append(f"RAM {trigger['ram_gib']:.2f} GiB < 6,50 GiB")
+        if 'disk_low' in reasons:cause.append(f"E livre {trigger['e_free_gib']:.2f} GiB < 30 GiB")
+        msg.append("Gatilho do trabalhador: "+", ".join(cause)+f" (recibo há {max(0,int(now-t))} s)")
+        remain=int(max(0,r['recheck_estimate_at']-now))
+        msg.append(f"Rechecagem estimada: em {remain} s" if remain else "Prazo estimado vencido: aguardar novo recibo")
+    elif r['state']=='waiting_resources':msg.append("Espera relatada, gatilho causal não comprovado")
+    else:msg.append("Recibo recente do trabalhador, sem gatilho de espera confirmado")
+    if later:msg.append(f"Amostra posterior do trabalhador: CPU {later['cpu']:.1f}%, RAM {later['ram_gib']:.2f} GiB, E livre {later['e_free_gib']:.2f} GiB")
+    sp=status.get('resources')
+    if isinstance(sp,dict) and sample({'cpu':sp.get('cpu_pct'),'ram_gib':sp.get('ram_gib'),'e_free_gib':sp.get('e_free_gib')}):
+        msg.append(f"Amostra independente do supervisor: CPU {sp['cpu_pct']:.1f}%, RAM {sp['ram_gib']:.2f} GiB, E livre {sp['e_free_gib']:.2f} GiB")
+    d=r.get('delta_since_previous_receipt')
+    if delta(d) and num(r.get('process_generation')) and r['process_generation']>0:
+        msg.append(f"Delta entre recibos do mesmo processo: pendentes {d['pending']:+d}, extrações {d['extracted']:+d}, referências {d['duplicate_extracted_reference']:+d}")
+    msg.append("CPU mais baixa não comprova retomada. Nenhum comando de execução.")
+    return msg
+
 def positive(x):
     return type(x) is int and 0<=x<=10**10
 def task_detail(owner,reason,next_step,*extra):
@@ -113,8 +163,11 @@ class ActivitySource:
             "O supervisor observa o minerador existente." if mining in ("running","active","inventory_in_progress","extracting","processing") else "Estado atual observado pelo supervisor; conclusão integral não comprovada.")
         if watchdog:
             mining_reason=watchdog["reason"]
+        guard_lines=worker_guard_projection(s,now)
+        if not guard_lines and raw_mining=="waiting_resources":
+            guard_lines=["A causa do recibo não está disponível ou atualizada. CPU atual não comprova retomada."]
         result=[Task("mining",TASK_NAMES["mining"],mining,task_detail("BIM / minerador E",mining_reason,
-            "Acompanhar o processo existente e seus limites de recursos, sem criar outro minerador.",mining_info),age,False)]
+            "Acompanhar o processo existente e seus limites de recursos, sem criar outro minerador.",mining_info,*(guard_lines or [])),age,False)]
         campaign=w.get("campaign") if isinstance(w.get("campaign"),dict) else {}
         mp=read_local(self.stage/"motriz-proactivity.json")
         mp_ok=(fresh(mp,now,370) and mp.get("schema")=="bim-motriz-proactivity/1" and mp.get("supervisor_pid")==s.get("pid")

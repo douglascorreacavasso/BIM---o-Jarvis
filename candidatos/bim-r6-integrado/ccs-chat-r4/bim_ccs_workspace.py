@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 import os, re, sqlite3, time, uuid, threading, math
+from datetime import datetime
 from bim_ccs_chat_host import read_local, fresh, task_state_label
 from bim_ccs_conversation import normalize, UNSAFE
 from bim_ccs_threads import MANAGER
@@ -264,9 +265,91 @@ def typed_projects(rows):
         out.append(Project(pid,label,"rip-native",phase_pt(item.get("state")),tuple(tasks),True))
     return out
 
+NATIVE_PHASES={
+ "registered_no_objective":"cadastro nativo, sem pedido aberto","no_open_native_objective":"sem pedido nativo aberto",
+ "objectives_not_selected":"pedido existente não selecionado","prepared":"pedido preparado",
+ "handoff_awaiting_native_ack":"aguarda confirmação nativa","native_planning":"planejamento registrado",
+ "native_clarification_required":"aguarda esclarecimento","native_planned":"plano nativo registrado",
+ "native_executing":"fase de execução registrada, sem prova de execução","native_execution_uncertain":"execução incerta, não repetir",
+ "native_verification_ready":"aguarda verificação","native_verifying":"verificação registrada",
+ "native_verification_uncertain":"verificação incerta, não repetir"
+}
+NATIVE_ACTIONS={
+ "reconcile_native_receipt_no_replay":"Conciliar recibo nativo sem repetir o pedido.",
+ "resolve_native_clarification":"Responder esclarecimento no fluxo nativo.",
+ "select_existing_native_request_requires_authority":"Selecionar pedido existente somente com autorização nativa.",
+ "request_native_planning_authority":"Obter autorização nativa específica de planejamento.",
+ "review_native_plan_and_specific_authority":"Revisar plano e autorização específica.",
+ "inspect_native_contract_and_proofs":"Consultar contrato e provas nativas existentes.",
+ "read_native_candidate_comparison_and_independent_pending_proofs":"Consultar comparação e provas independentes pendentes do candidato.",
+ "reconcile_native_identity_read_only":"Conciliar identidade/recibos em leitura.",
+ "clarification_or_provider_missing":"Esclarecer contrato ou capacidade nativa ausente."
+}
+NATIVE_ROUTES={"improve":"Melhoria","adjust":"Ajuste","study":"Estudo","clone":"Clonagem","create":"Criação","review":"Revisão","diagnose":"Diagnóstico","inspect":"Inspeção"}
+NATIVE_ID=re.compile(r"local-[a-f0-9]{64}\Z")
+NATIVE_HASH=re.compile(r"[a-f0-9]{64}\Z")
+def _valid_native_time(x,now):
+    try:return x is None or (type(x) in (float,int) and math.isfinite(x) and 0<=x<=now+5 and x<=4102444800)
+    except (OverflowError,ValueError):return False
+def _native_time(x):
+    return "não comprovada" if x is None else datetime.fromtimestamp(x).strftime("%d/%m/%Y %H:%M:%S")
+def _native_id(x):
+    return ident(x) and not SECRET_RX.search(x)
+def typed_managed_projects(rows,now=time.time):
+    """Only consume already revalidated R11 ProjectContext read-only projection.
+    No renderer intent, text from objectives, filesystem paths, native dispatch or authority.
+    """
+    out=[];seen=set();conflict=set()
+    if not isinstance(rows,(tuple,list)) or len(rows)>128:return out
+    t=now()
+    for r in rows:
+        try:
+            if not isinstance(r,dict) or r.get("managedReadOnly") is not True or r.get("authority")!="none_currently_verified" or r.get("executionConfirmed") is not False or r.get("objectiveComplete") is not False or r.get("receiptPending") is not True:continue
+            pid=r.get("nativeProjectId");jid=r.get("id")
+            if not isinstance(pid,str) or not NATIVE_ID.fullmatch(pid) or jid!="rip-"+pid[6:38]+"-development":continue
+            if pid in seen:conflict.add(pid);continue
+            seen.add(pid)
+            label=r.get("label")
+            if not isinstance(label,str) or not re.fullmatch(r"[\w -]{1,64}",label) or SECRET_RX.search(label):continue
+            observed=r.get("observedAt")
+            if observed is None or not _valid_native_time(observed,t) or t-observed>400:continue
+            reg=r.get("registrationDigest");dialogue=r.get("nativeDialogueSha")
+            if not isinstance(reg,str) or not NATIVE_HASH.fullmatch(reg) or (dialogue is not None and (not isinstance(dialogue,str) or not NATIVE_HASH.fullmatch(dialogue))):continue
+            ids=r.get("requestIds");native_tasks=r.get("nativeTasks");total=r.get("nativeReceiptCount");phase=r.get("phase");next0=r.get("nativeNext")
+            if not isinstance(ids,list) or len(ids)>100 or not all(_native_id(x) and x!=MANAGER for x in ids) or len(set(ids))!=len(ids) or not isinstance(native_tasks,list) or len(native_tasks)!=len(ids) or type(total) is not int or not 0<=total<=100000 or phase not in NATIVE_PHASES or next0 not in NATIVE_ACTIONS:continue
+            if r.get("legacyProjectId") is not None or r.get("companionJobId") is not None or r.get("verifiedAliases",[])!=[]:continue # This contract has no verified alias proof.
+            detail0="Registro nativo verificado (SHA do evento): "+reg
+            observed_line="Última observação nativa: "+_native_time(observed)
+            if ids and dialogue is None:continue
+            tasks=[];counts=0
+            for task in native_tasks:
+                if not isinstance(task,dict) or task.get("id") not in ids or task.get("authority")!="none_currently_verified" or task.get("executed") is not False or task.get("objectiveComplete") is not False:raise ValueError("native task")
+                tid=task["id"];p=task.get("phase");route=task.get("route");receipts=task.get("receiptCount");last=task.get("lastEvidenceAt");attempt=task.get("lastAttemptAt");next1=task.get("nextAction")
+                if p not in NATIVE_PHASES or not isinstance(route,str) or not re.fullmatch(r"[a-z_]{1,40}",route) or type(receipts) is not int or not 0<=receipts<=100000 or not _valid_native_time(last,t) or not _valid_native_time(attempt,t) or next1 not in NATIVE_ACTIONS:raise ValueError("native evidence")
+                receipt_id=task.get("lastReceiptId");receipt_state=task.get("lastReceiptState")
+                if receipt_id is not None and not _native_id(receipt_id):raise ValueError("receipt")
+                if receipt_state is not None and (not isinstance(receipt_state,str) or not re.fullmatch(r"[a-z_]{1,64}",receipt_state)):raise ValueError("receipt state")
+                if receipts==0 and (receipt_id is not None or last is not None or attempt is not None):raise ValueError("receipt absence")
+                counts+=receipts
+                route_label=NATIVE_ROUTES.get(route,"Pedido nativo")
+                receipt="Recibos registrados: "+str(receipts)+(f" · último ID {receipt_id}" if receipt_id else " · ID de aceite final não comprovado")+(f" · estado {receipt_state}" if receipt_state else "")
+                detail="; ".join(["Ação nativa registrada: "+route_label+" · "+NATIVE_PHASES[p],
+                    "Pendência: "+NATIVE_ACTIONS[next1],receipt,"Última evidência nativa: "+_native_time(last),"Última tentativa nativa: "+_native_time(attempt),observed_line,
+                    "Próximo passo do pedido: "+NATIVE_ACTIONS[next1],"Pendência observada do projeto: "+NATIVE_ACTIONS[next0],"Execução e conclusão não comprovadas; sem autorização criada nesta conversa.","Pedido nativo ID: "+tid,detail0])
+                tasks.append(ProjectTask(tid,route_label+" · "+tid[:10],NATIVE_PHASES[p],detail,("Recibo RIP "+receipt_id if receipt_id else "Registro nativo · "+reg[:12])))
+            if [x.id for x in tasks]!=ids or counts!=total:continue
+            if not tasks:
+                if total!=0:continue
+                detail="; ".join(["Ação nativa registrada: cadastro do projeto (não é execução)", "Pendência: nenhum pedido nativo aberto comprovado",
+                    detail0,"Última tentativa nativa: não comprovada",observed_line,"Próximo passo: "+NATIVE_ACTIONS[next0],"Sem recibo de execução, autorização ou conclusão."])
+                tasks=[ProjectTask("registration-observation", "Registro do projeto",NATIVE_PHASES[phase],detail,"Registro nativo · "+reg[:12])]
+            out.append(Project(pid,label,"rip-native",NATIVE_PHASES[phase],tuple(tasks),True))
+        except (ValueError,TypeError,KeyError,OverflowError,OSError):continue
+    return [x for x in out if x.id not in conflict]
+
 class ProjectCatalog:
-    def __init__(self,manager,root_router,store,provider=None):
-        self.manager=manager;self.root_router=root_router;self.store=store;self.provider=provider
+    def __init__(self,manager,root_router,store,provider=None,managed_provider=None):
+        self.manager=manager;self.root_router=root_router;self.store=store;self.provider=provider;self.managed_provider=managed_provider
         self.last={};self.current={}
     def refresh(self):
         raw=self.root_router.current_tasks()
@@ -275,7 +358,7 @@ class ProjectCatalog:
         records=[root]+companion_projects(self.manager)
         try:saved=self.store.saved_projects()
         except (OSError,ValueError,sqlite3.Error):saved=[]
-        aliases=set()
+        aliases=set();native_aliases={}
         if self.provider:
             try:
                 native=typed_projects(self.provider())
@@ -301,9 +384,24 @@ class ProjectCatalog:
                             merged.append(p);continue
                         aliases.add(p.id)
                         tasks=tuple(ProjectTask(t.id,t.label,t.phase,t.detail,t.evidence+" · ID nativo "+p.id) for t in p.tasks)
+                        native_aliases[p.id]=(cid,comp.origin)
                         merged.append(Project(cid,p.label,comp.origin,p.phase,tasks,True))
                     else:merged.append(p)
                 records=[p for p in records if p.id not in aliases]+merged
+            except (OSError,ValueError,TypeError,RuntimeError):pass
+        # R11 authoritative registration/cursor projection supersedes an intake-only snapshot
+        # solely by exact native project ID. Preserve all distinct legacy/clean or other IDs.
+        if self.managed_provider:
+            try:
+                managed=typed_managed_projects(self.managed_provider())
+                preferred=[];covered=set()
+                for item in managed:
+                    if item.id in native_aliases:
+                        cid,origin=native_aliases[item.id];covered.add((cid,origin))
+                        tasks=tuple(ProjectTask(t.id,t.label,t.phase,t.detail,t.evidence+" · ID nativo "+item.id) for t in item.tasks)
+                        preferred.append(Project(cid,item.label,origin,item.phase,tasks,True))
+                    else:covered.add((item.id,"rip-native"));preferred.append(item)
+                records=[p for p in records if (p.id,p.origin) not in covered]+preferred
             except (OSError,ValueError,TypeError,RuntimeError):pass
         result={}
         conflicts=set()
