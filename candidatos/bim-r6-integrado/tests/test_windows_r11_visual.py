@@ -33,7 +33,7 @@ def run():
    w=ThreePaneWindow(root,chat,qa=False,format_reply=native.format_reply,dictation=lambda:('fixture voice only',None),project_provider=lambda:[],managed_project_provider=lambda:rows,transcript_store=store)
    try:
     spin(root);geometry(w)
-    ck('supervisor plus three native synthetic projects',len(w.project_records)==4 and ROOT_PROJECT in w.project_records)
+    ck('supervisor plus three native synthetic projects',sum(p.origin=='rip-native' for p in w.project_records.values())==3 and ROOT_PROJECT in w.project_records)
     ck('four supervisor rings preserved',len(w.current)==4)
     p=next(v for v in w.project_records.values() if len(v.tasks)==2 and v.origin=='rip-native')
     select_project(w,p.id);ck('two independent native ring requests',len(w.current)==2)
