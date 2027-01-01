@@ -111,7 +111,7 @@ def projection_tests(root):
         ck("status stale continua fail closed",companion_proactivity.apply_proactivity(initial,status,stage)==initial)
 if __name__=="__main__":
     with tempfile.TemporaryDirectory(prefix="bim-integrated-fixture-") as tmp:
-        root=Path(tmp);launcher_tests(root);projection_tests(root)
+        root=Path(tmp).resolve();launcher_tests(root);projection_tests(root)
     print(json.dumps({"schema":"bim-r6-entry-integration/1","checks":len(checks),"passed":checks,
         "actual_companion_event_ast":True,"real_companion_command":True,"watchdog_projection":True,
         "real_bubble_window":False,"production_writes":0,"real_worker_started":False},ensure_ascii=False))

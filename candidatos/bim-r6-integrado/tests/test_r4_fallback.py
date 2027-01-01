@@ -8,7 +8,7 @@ from bim_ccs_workspace import ProjectCatalog,TranscriptStore,WorkspaceRouter,ROO
 from bim_ccs_threads import ConversationRouter,ThreadJournal
 
 with TemporaryDirectory(prefix="bim-r6-r4-fallback-") as td:
-    p=Path(td)
+    p=Path(td).resolve()
     for name in ("router","entry","companion"):(p/name).mkdir()
     router_qa(p/"router");progress_qa()
     install_fake_tk();entrypoint_qa(p/"entry")

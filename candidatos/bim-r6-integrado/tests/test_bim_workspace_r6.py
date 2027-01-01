@@ -8,7 +8,7 @@ from bim_ccs_three_pane import ThreePaneWindow
 from bim_ccs_workspace import ROOT_PROJECT, TranscriptStore, ProjectCatalog, WorkspaceRouter, Event, Project, ProjectTask
 from bim_native_project_catalog import NativeCatalogAdapter
 from bim_new_project_intake import NativeRIP, NewProjectIntake
-import hashlib,shutil,os,sqlite3
+import hashlib,shutil,os,sqlite3,subprocess
 import bim_ccs_chat_native as native
 
 class FakeCCS:
@@ -152,10 +152,24 @@ def wait_turn(window,scope):
 
 
 def native_registration_fixture(root):
+    root=root.resolve(strict=True)
     profile=root/"RIP Studio Alpha10 Piloto";(profile/"Projetos").mkdir(parents=True)
-    node=pathlib.Path(shutil.which("node"))
-    module=pathlib.Path(os.environ["BIM_R1_FIXTURE_MODULE"])
-    n=NativeRIP(node,module,profile,hashlib.sha256(node.read_bytes()).hexdigest())
+    node=pathlib.Path(shutil.which("node")).resolve(strict=True)
+    module=pathlib.Path(os.environ["BIM_R1_FIXTURE_MODULE"]).resolve(strict=True)
+    from bim_new_project_intake import INTAKE_SHA
+    assert hashlib.sha256(module.read_bytes()).hexdigest()==INTAKE_SHA,"fixture native module pin"
+    def run_fixture(*args,**kw):
+        result=subprocess.run(*args,**kw)
+        if result.returncode:print("synthetic native CLI refused:",result.returncode,result.stderr[:500],flush=True)
+        return result
+    n=NativeRIP(node,module,profile,hashlib.sha256(node.read_bytes()).hexdigest(),runner=run_fixture)
+    original=n.admit
+    def traced(request):
+        try:return original(request)
+        except Exception as exc:
+            print("synthetic native admission diagnostic:",type(exc).__name__,str(exc)[:500],flush=True)
+            raise
+    n.admit=traced
     chat=new_chat(root)
     chat.new_projects=NewProjectIntake(n,code_factory=lambda:"123456abcdef")
     root_router=ConversationRouter(chat,ThreadJournal(root/"metadata.json"))
@@ -335,7 +349,7 @@ def entrypoint_qa(root):
 
 if __name__=="__main__":
     with tempfile.TemporaryDirectory(prefix="bim-r6-fixture-") as temp:
-        temp=pathlib.Path(temp)
+        temp=pathlib.Path(temp).resolve()
         for name in ("router","native","store","ui","entry"):(temp/name).mkdir()
         router_qa(temp/"router");progress_qa()
         chat,adapter,profile,virtual=native_registration_fixture(temp/"native")

@@ -74,7 +74,7 @@ def run():
     assert os.name=="nt","GUI test requires Windows actual Tk"
     out=Path(os.environ.get("BIM_CI_ARTIFACTS",str(ROOT/"artifacts")));out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="bim-r6-win-tk-") as t:
-        t=Path(t);native_root=t/"native";native_root.mkdir()
+        t=Path(t).resolve();native_root=t/"native";native_root.mkdir()
         chat,adapter,_,_=native_registration_fixture(native_root) # actual native Node synthetic receipts
         local=t/"local";stage=local/"BIM"/"supervisao-motriz-v1";synthetic_stage(stage)
         history=local/"BIM"/"ccs-chat-r2"/"history.json";history.parent.mkdir(parents=True)
