@@ -281,7 +281,11 @@ class ThreePaneWindow:
         try:
             from bim_project_manager import ProjectContext
             from bim_native_project_catalog import ManagedCatalogAdapter
-            return ManagedCatalogAdapter(lambda:ProjectContext(stage))
+            from pathlib import Path
+            from bim_priority_policy import load_policy
+            # Local, explicit policy file only; the UI does not create or mutate it.
+            return ManagedCatalogAdapter(lambda:ProjectContext(stage),
+                priority_loader=lambda:load_policy(Path(stage)/"priority-policy-v1.json"))
         except (ImportError,ValueError,TypeError):return None
     def native_project_provider(self):
         # Only a public, reviewed, read-only method on the optional native intake adapter.

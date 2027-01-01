@@ -78,7 +78,8 @@ class ManagedCatalogAdapter:
     """Bounded background read of ProjectContext.jobs(), not the native observer itself.
     No native admission, provider, model, execution or transcript access.
     """
-    def __init__(self,context_factory,now=time.monotonic):
+    def __init__(self,context_factory,now=time.monotonic,priority_loader=None):
+        self.priority_loader=priority_loader
         self.factory=context_factory;self.now=now;self.lock=threading.Lock();self.inflight=False;self.published=[];self.published_at=None
     def __call__(self):
         with self.lock:
@@ -92,7 +93,15 @@ class ManagedCatalogAdapter:
             # Fresh consumer validates native state/identity itself. This layer only supplies UI rows.
             context=self.factory()
             values=context.jobs()
-            if isinstance(values,list) and len(values)<=128:rows=[x for x in values if isinstance(x,dict) and x.get("managedReadOnly") is True]
+            if isinstance(values,list) and len(values)<=128:
+                # Priority is a view only: still use only verified ProjectContext.jobs().
+                # Any absent or malformed policy leaves the existing order unchanged.
+                if self.priority_loader is not None:
+                    try:
+                        from bim_priority_policy import plan
+                        values=plan(self.priority_loader(),values)["rows"]
+                    except (OSError,ValueError,TypeError,KeyError,AttributeError,ImportError):pass
+                rows=[x for x in values if isinstance(x,dict) and x.get("managedReadOnly") is True]
         except Exception:pass
         with self.lock:
             self.published=rows;self.published_at=self.now();self.inflight=False
