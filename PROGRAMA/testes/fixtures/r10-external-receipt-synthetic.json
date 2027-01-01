@@ -1,0 +1,28 @@
+{
+  "authorityCreated": false,
+  "executionConfirmed": false,
+  "objectiveComplete": false,
+  "productionDispatches": 0,
+  "proof": {
+    "confirmed": 12,
+    "installedHashes": [
+      "49445b487efc75fb8605aabd1c9fe3d3c9ea39524cbd6028e1532659baf41395"
+    ],
+    "jobSha": "5be92dd6f2ab3810833e78e1de72e5c67963d3cfea84363fa06c751bb8c6687a",
+    "terminalSha": "c06d581de23da2b50ec8d9ef925bc8420409d55ada45d32663fe4617ce340e66",
+    "thermalTargetsZero": true,
+    "total": 12
+  },
+  "reconciliationId": "56b0eaea42ba5eea52d401b60f96a90ca044c8ed9bd66e8f4ddde147c434b53c",
+  "result": "capability_observed_verified",
+  "resultSha": "c34e616471f7f7e616d3390951299264d23b3b77fe35ae602df50015365de166",
+  "schema": "rip.external-evidence-reconciliation/10",
+  "scope": {
+    "capability": "mesa3d.independent_usb.completed_job",
+    "nativeRevision": null,
+    "projectId": "synthetic-OctoPrint",
+    "studyId": "synthetic-study",
+    "studySha": "bb35a4b268183e75fdddc4c62a487fd31db598cba1db8b53d9cfa5f73ef673a5"
+  },
+  "scopeDigest": "f951096fc511a59089da5007437a573ac8c728cbc3fd889f5e66690f66db1655"
+}
