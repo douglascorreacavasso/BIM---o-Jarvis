@@ -1,0 +1,16 @@
+# Pausa cooperativa do worker — candidata R1
+
+Não existe interrupção cooperativa retroativa em um processo antigo. A versão já em memória não consulta este módulo. Seu encerramento normal pelo checkpoint original deve preceder qualquer integração. Este overlay não instala, mata, suspende ou controla processos.
+
+## Integração contratual futura
+1. Host nativo valida autorização explícita individual, binds do escopo, binário e identidade única da instância (PID + tempo de criação + nonce confiável). Inicializa protocolo somente quando worker antigo estiver quiescente e base selecionada. O status antigo ou um pedido do renderer não é aprovação. O código de callback dos testes é sintético e não pode ser usado em produção.
+2. Pedido durável de pausa por request SHA; repetição da mesma autorização idempotente, concorrente ou replay aposentado recusado. Enquanto houver pedido ou checkpoint, supervisor não dispara outro worker. Verificação no começo de cada ciclo e imediatamente antes de spawn, sob exclusividade nativa; mantém todas as verificações existentes.
+3. Worker adaptado verifica antes de iniciar trabalho, após commits de diretório/arquivo e antes/depois da espera de recursos. Antes de **publicar** resultado de arquivo, consulta a pausa em fronteira sem transação; se pendente, pode descartar preparação não publicada sem perder o item na fila. Nunca interromper entre append de produto e commit de registro: finalizar aquela unidade, checar no próximo safe boundary. Não mudar a gravação de produtos. O protocolo não corrige crash arbitrário entre append e commit.
+4. Quando a pausa for detectada, confirma prova durável de checkpoint do estado *já commitado*, fecha DB e libera lock pelo retorno/finally normal. Receipt de checkpoint **não** significa processo encerrado: host verifica PID/instance ausente e lock exclusivo real; só então habilita visita/reorganização/reconciliação aprovada (ver candidato ../path_reconcile).
+5. Resume exige request, receipt original, aprovação nativa nova, processo antigo ausente, lock e reconciliação autorizada (mesmo quando usuário confirma que não mudou fonte). Um novo worker usa identidade própria e mantém política de lançamento. Revalida grant e exclusividade no momento do spawn. Nenhum retry deve promover HOLD.
+6. Se o guard dorme, recheck no prazo nativo da espera em andamento; a versão futura pode receber a notificação via canal nativo autenticado sem interromper unidade; não prometer pausa em segundos sem medir. Na falha do canal/receipt, manter HOLD e reportar.
+
+## Pendências de integração
+A fonte do worker implantado não foi reconciliada com o repositório público. Portanto, nenhum host privado ou caminho de PC foi copiado aqui. Faltam adaptador nativo oficial, status atômico, obtenção do checkpoint SHA confiável, validação do lock/receipt e ensaio real em processo descartável Windows. É módulo/contrato, **não** feature ativa nem autorização de execução.
+
+18 testes de SQLite em memória: pausa entre unidades, antes de append, duplicação, idempotência, replay, concorrência lógica, estado desatualizado, revogação e HOLD no supervisor. O teste de exatamente uma publicação por unidade usa fixture (não produto real), e não testa crash entre append/commit.
