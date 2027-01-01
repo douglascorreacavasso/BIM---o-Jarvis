@@ -1,0 +1,60 @@
+{
+  "schema": "bim-r6-integrated-candidate/1",
+  "status": "candidate-only",
+  "canonical_repository": "douglascorreacavasso/BIM---o-Jarvis",
+  "main_base": "4f1a9ecf01880a7489296923299df8bf523bdda8",
+  "changes": {
+    "ccs-chat-r4/bim_ccs_chat_host.py": {
+      "before": "8ffe2015ffd19002e0e080d1d13e770da004f6bd0a4dff9810d53091da9983ed",
+      "after": "f6377e49874ccf581044e7f797b5605fec01aecb7b679ff8260ea065f27e2f37"
+    },
+    "ccs-chat-r4/bim_ccs_chat_native.py": {
+      "before": "7c9987e5ed924646836f8925189f99a614518223650d464daaacb89219cf62e9",
+      "after": "3b7a551e9fd7d95426fcd91354e4ef51beeb87ca0570b3381b5b1b9d337b75fb"
+    },
+    "v3/supervisor_motriz.py": {
+      "before": "979174d0e0bc7838503dbdc1b53c9bcd12bc4e2f685c2b8d1e02159fc6a1cb95",
+      "after": "dcbdb025cacccf3db6afc761c018e1b457860104773d58d0c28672143481922d"
+    },
+    "v3/companion_chat.py": {
+      "before": "0df642cc9b3a93397e4ae58f17f4581bd67b46bc174950035a7c78e0f5862b04",
+      "after": "f4ae25ee7e2212a33b11efc2a8433066afebd3a8fe15ecd16bd99eb39be680f0"
+    },
+    "v3/companion_proactivity.py": {
+      "before": "0c40297e55db65e4dee50b546b94ea3b3eb79721a64b51dc6cf5141c5c15a4c4",
+      "after": "0b201ecd2d6482b9ec4d1a9b1fa9b712d4f8d0b9fadc800d009b2ef71eacb809"
+    }
+  },
+  "new": {
+    "ccs-chat-r4/bim_ccs_threads.py": "bd01129c3b70c9fddb6799f177b351f49bc8df867af4e34c75e47eacabce5507",
+    "ccs-chat-r4/bim_ccs_three_pane.py": "806e6d93415393da489cd9865bfd44098f756f7937e5f2016ab7cdd52bf2ed2b",
+    "ccs-chat-r4/bim_ccs_workspace.py": "bb27cc46630147c363fe917c5e5806607be4f8af5e48818f67a0a641d5898e59",
+    "ccs-chat-r4/bim_native_project_catalog.py": "aea564f5658913e2a115ce01ae24c4bfe8e78d7b9a6dde1f29121cbcdf5b9f39",
+    "ccs-chat-r4/bim_new_project_intake.py": "068cca08483f1fc4cb991bb861cdef736a0b800b7fa2507572f6a30c2ede6e0d",
+    "v3/mining_progress_watchdog.py": "226d50249e859d2b5d27ef8142498dfd6c3e42d705248e5be55ce2edbb03083e"
+  },
+  "unchanged_fixtures": {
+    "reference/companion_chat.py": "0df642cc9b3a93397e4ae58f17f4581bd67b46bc174950035a7c78e0f5862b04",
+    "reference/companion_metrics.py": "8291dae1c98015c5a3bb015c801e89471fad8b47b42980dcc894eb04a1f5d1ac",
+    "reference/companion_model.py": "71307fe90c6f358e58c175111b91fd64d4b627d5be7dc654ae720534b757dc4b",
+    "reference/companion_proactivity.py": "0c40297e55db65e4dee50b546b94ea3b3eb79721a64b51dc6cf5141c5c15a4c4",
+    "reference/companion_tray.py": "e01081021fa610295bee1c5abc92b5157a7f53bf3fad1bad07a944c542f4f21b",
+    "reference/supervisor_companion.py": "347105098feca69e9de33e8ca73816f8cef2a71bd3d94c15baabac228b6104c2",
+    "reference/supervisor_monitor.py": "e9b1fb8438c64f825d81022a9e69ff14f8e015dc82605ff77d35275e3e663ed4"
+  },
+  "fixture_only": {
+    "native_rip": "c7e2a8e7cb1f0ae0cbb5c789f086ce8cc23da2e0917c610db2a34bd41230d6f3",
+    "installed_host_R1_candidate_preintegration": "ef03e0dba404536b9cecb846c4c65b3f8a14ddc33b43dce3539aa2cc390da38e"
+  },
+  "cloud_qa": {
+    "r6": 96,
+    "r4": 39,
+    "entry_and_projection": 35,
+    "watchdog": 42,
+    "overlapping_regressions": true,
+    "gui_real": false,
+    "pc_writes": 0
+  },
+  "windows_ci": "pending",
+  "no_release_merge_install": true
+}

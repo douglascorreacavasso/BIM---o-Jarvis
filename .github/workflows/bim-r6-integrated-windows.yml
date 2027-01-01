@@ -1,0 +1,65 @@
+name: BIM R6 integrated Windows native fixture
+on:
+  push:
+    branches: ['candidate/bim-r6-integrado-20270101']
+    paths:
+      - 'candidatos/bim-r6-integrado/**'
+      - '.github/workflows/bim-r6-integrated-windows.yml'
+permissions:
+  contents: read
+jobs:
+  windows-native-tk:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: candidatos/bim-r6-integrado
+        shell: pwsh
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fixture dependencies (runner only)
+        run: python -m pip install psutil==6.1.1 Pillow==11.0.0
+      - name: Pin and isolated regression suites
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p = (Get-Location).Path
+          New-Item -ItemType Directory -Path artifacts -Force | Out-Null
+          $env:BIM_R1_FIXTURE_MODULE = "$p\fixtures\admissao-bim.cjs"
+          $env:BIM_CI_ARTIFACTS = "$p\artifacts"
+          $env:PYTHONPATH = "$p\ccs-chat-r4;$p\tests;$p\v3;$p\reference"
+          python -B tests/test_bim_workspace_r6.py | Tee-Object artifacts/QA-R6-Windows.jsonl
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tests/test_integrated_entry.py | Tee-Object artifacts/QA-Entry-Windows.jsonl
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:PYTHONPATH = "$p\baseline;$p\ccs-chat-r4;$p\tests"
+          python -B tests/test_r4_fallback.py | Tee-Object artifacts/QA-R4-Windows.jsonl
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:PYTHONPATH = "$p\v3"
+          python -B v3/test_mining_progress_watchdog.py 2>&1 | Tee-Object artifacts/QA-Watchdog-Windows.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Actual Windows Tk UI and single instance (synthetic data)
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p = (Get-Location).Path
+          $env:BIM_R1_FIXTURE_MODULE = "$p\fixtures\admissao-bim.cjs"
+          $env:BIM_CI_ARTIFACTS = "$p\artifacts"
+          $env:PYTHONPATH = "$p\ccs-chat-r4;$p\tests;$p\v3;$p\reference"
+          python -B tests/test_windows_tk.py | Tee-Object artifacts/QA-Tk-Console.jsonl
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bim-r6-windows-native-fixture
+          path: candidatos/bim-r6-integrado/artifacts/
+          if-no-files-found: ignore

@@ -1,0 +1,2 @@
+# Byte-pinned fixture and source overlays must not be converted by autocrlf.
+* -text

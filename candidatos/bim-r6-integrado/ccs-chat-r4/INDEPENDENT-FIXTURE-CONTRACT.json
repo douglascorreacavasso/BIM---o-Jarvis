@@ -1,0 +1,16 @@
+{
+  "schema": "bim.independent-fixture-contract/1",
+  "source_manifest_sha256": "c789f8bcf576a093f509cbce6d3f8b3685bf58b396b2bbe7960509b5ce813222",
+  "source_files": 14,
+  "runner_sha256": "0684d830ecdd0a77da37fb7652ef05d95e0cf9f6e0eee895a13fe7398bbcece6",
+  "python_sha256": "03168c01b7b7491423350e82c26fee71f35b43694d1319d3c668bda6903a0c38",
+  "scope": "synthetic_only",
+  "suite": [
+    "test_engine",
+    "test_media"
+  ],
+  "expected_tests": 33,
+  "legacyApproval": false,
+  "personal_data_allowed": false,
+  "objective_completion_by_test": false
+}
