@@ -101,7 +101,7 @@ def run():
                 # Geometry at two window sizes, no false claim about installed desktop.
                 root.geometry("1280x760+0+0");spin(root);geometry(w)
                 root.geometry("1024x620+0+0");spin(root);geometry(w)
-                root.geometry(f"{min(1280,max(940,root.winfo_screenwidth()-10))}x{min(760,max(540,root.winfo_screenheight()-10))}+0+0");spin(root)
+                root.geometry(f"{min(1280,max(940,root.winfo_screenwidth()-30))}x{min(760,max(540,root.winfo_screenheight()-100))}+15+15");spin(root)
                 alpha=next(p for p in w.project_records.values() if p.label=="Projeto Alpha")
                 beta=next(p for p in w.project_records.values() if p.label=="Projeto Beta")
                 select_project(w,alpha.id);a_scope=w.selected
