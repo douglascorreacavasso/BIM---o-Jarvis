@@ -44,11 +44,11 @@ class Test(unittest.TestCase):
         with self.assertRaises(ValueError):policy({'PLAYER':bind(P),'ROBOFICINA':bind(P),'BIM':None})
     def test_persistence_idempotence(self):
         with tempfile.TemporaryDirectory() as d:
-            p=Path(d)/'priority-policy-v1.json'
-            self.assertTrue(save_policy(p,C));self.assertFalse(save_policy(p,C));self.assertEqual(load_policy(p),C);self.assertEqual(list(Path(d).iterdir()),[p])
+            p=Path(d).resolve(strict=True)/'priority-policy-v1.json'
+            self.assertTrue(save_policy(p,C));self.assertFalse(save_policy(p,C));self.assertEqual(load_policy(p),C);self.assertEqual(list(Path(d).resolve(strict=True).iterdir()),[p])
     def test_persist_unresolved(self):
         with tempfile.TemporaryDirectory() as d:
-            p=Path(d)/'priority-policy-v1.json';c=policy({'PLAYER':bind(P),'ROBOFICINA':bind(R),'BIM':None});save_policy(p,c);self.assertEqual(load_policy(p),c)
+            p=Path(d).resolve(strict=True)/'priority-policy-v1.json';c=policy({'PLAYER':bind(P),'ROBOFICINA':bind(R),'BIM':None});save_policy(p,c);self.assertEqual(load_policy(p),c)
 
 
 # Verified native rows use exactly the repository's R11 synthetic projection.
