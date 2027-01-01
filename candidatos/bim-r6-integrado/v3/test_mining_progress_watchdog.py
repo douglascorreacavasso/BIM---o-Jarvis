@@ -228,7 +228,7 @@ class StoreFixture:
 class SF:
     def __init__(self,supervisor=candidate):
         self.tmp=tempfile.TemporaryDirectory(prefix="bim-watchdog-fixture-")
-        self.path=pathlib.Path(self.tmp.name);self.root=self.path/"stage";self.root.mkdir()
+        self.path=pathlib.Path(self.tmp.name).resolve();self.root=self.path/"stage";self.root.mkdir()
         self.worker=self.path/"lote50_minerar.py";self.worker.write_text("# fixture only")
         self.python=self.path/"python.exe";self.python.write_bytes(b"fixture")
         self.lock=self.path/"LOTE50.lock";self.lock.write_bytes(b"0")

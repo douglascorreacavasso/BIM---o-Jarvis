@@ -35,7 +35,10 @@ def geometry(w):
     cols=[w.left,w.center,w.right]
     ck("três painéis Tk mapeados",len(w.pane.panes())==3 and all(c.winfo_ismapped() for c in cols))
     ck("painéis lado a lado sem sobreposição",all(cols[i].winfo_rootx()+cols[i].winfo_width()<=cols[i+1].winfo_rootx()+2 for i in (0,1)))
-    ck("compositores reais visíveis",all(x.winfo_ismapped() and x.winfo_width()>35 and x.winfo_height()>12 for x in (w.entry,w.task_entry,w.button,w.task_button,w.manager_mic,w.task_mic)))
+    widgets=(w.entry,w.task_entry,w.button,w.task_button,w.manager_mic,w.task_mic,w.forward_btn)
+    dims=[(str(x),x.winfo_ismapped(),x.winfo_width(),x.winfo_height()) for x in widgets]
+    print("synthetic Tk geometry",w.root.geometry(),dims,flush=True)
+    ck("compositores reais visíveis",all(mapped and width>35 and height>12 for name,mapped,width,height in dims))
     ck("áreas de diálogo úteis",w.log.winfo_height()>60 and w.task_log.winfo_height()>60)
 def capture(root,out):
     try:
@@ -98,7 +101,7 @@ def run():
                 # Geometry at two window sizes, no false claim about installed desktop.
                 root.geometry("1280x760+0+0");spin(root);geometry(w)
                 root.geometry("1024x620+0+0");spin(root);geometry(w)
-                root.geometry("1280x760+0+0");spin(root)
+                root.geometry(f"{min(1280,max(940,root.winfo_screenwidth()-10))}x{min(760,max(540,root.winfo_screenheight()-10))}+0+0");spin(root)
                 alpha=next(p for p in w.project_records.values() if p.label=="Projeto Alpha")
                 beta=next(p for p in w.project_records.values() if p.label=="Projeto Beta")
                 select_project(w,alpha.id);a_scope=w.selected

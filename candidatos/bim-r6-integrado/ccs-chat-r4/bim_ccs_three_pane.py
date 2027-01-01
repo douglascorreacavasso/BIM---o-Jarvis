@@ -126,13 +126,16 @@ class ThreePaneWindow:
         return log
     def composer(self,parent,fixed):
         bar=tk.Frame(parent,bg=PANEL);bar.pack(side="bottom",fill="x",padx=8,pady=(4,7))
-        entry=tk.Entry(bar,bg="#15283e",fg=FG,font=("Segoe UI",11),relief="flat",insertbackground=FG,width=15)
-        entry.pack(side="left",fill="x",expand=True,ipady=9,padx=(0,4))
+        # Reserve controls before the expanding composer. At minimum pane size,
+        # the Entry relinquishes width, not the Send/Mic/Forward hit targets.
+        controls=tk.Frame(bar,bg=PANEL);controls.pack(side="right",fill="y")
         scope=lambda:fixed if fixed is not None else self.selected
-        send=self.btn(bar,"Enviar ↗",lambda:self.submit_scope(scope()),side="right")
-        mic=self.btn(bar,"🎙",lambda:self.dic(scope()),side="right")
+        send=self.btn(controls,"Enviar ↗",lambda:self.submit_scope(scope()),side="right")
+        mic=self.btn(controls,"🎙",lambda:self.dic(scope()),side="right");mic.configure(width=4)
+        entry=tk.Entry(bar,bg="#15283e",fg=FG,font=("Segoe UI",11),relief="flat",insertbackground=FG,width=3)
+        entry.pack(side="left",fill="x",expand=True,ipady=9,padx=(0,4))
         entry.bind("<Return>",lambda event:self.submit_scope(scope()))
-        return bar,entry,send,mic
+        return controls,entry,send,mic
     def press(self,event):self.dx=event.x_root-self.root.winfo_x();self.dy=event.y_root-self.root.winfo_y()
     def move(self,event):self.root.geometry(f"+{event.x_root-self.dx}+{event.y_root-self.dy}")
     def minimize(self):
