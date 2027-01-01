@@ -1,0 +1,26 @@
+name: BIM RIP R13 bounded review tail
+on:
+  push:
+    paths: [PROGRAMA/motor/bim_rip_review_tail_r13.py, PROGRAMA/testes/test_bim_rip_review_tail_r13.py, .github/workflows/r13-rip-review-tail.yml]
+  pull_request:
+    paths: [PROGRAMA/motor/bim_rip_review_tail_r13.py, PROGRAMA/testes/test_bim_rip_review_tail_r13.py, .github/workflows/r13-rip-review-tail.yml]
+permissions:
+  contents: read
+jobs:
+  bounded-review:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B -m unittest discover -s PROGRAMA/testes -p "test_bim_rip_supervisor_r10.py" -v
+      - run: python -B -m unittest discover -s PROGRAMA/testes -p "test_bim_rip_recovery_r11.py" -v
+      - run: python -B -m unittest discover -s PROGRAMA/testes -p "test_bim_rip_triad_r12.py" -v
+      - run: python -B -m unittest discover -s PROGRAMA/testes -p "test_bim_rip_review_tail_r13.py" -v
