@@ -33,6 +33,7 @@ def run(stage):
     from bim_project_manager import ProjectContext,read,atomic,ProjectManager,ManagerModel
     from bim_ccs_chat_host import ActivitySource
     from bim_fixture_policy import decide_fixture
+    from bim_rip_clean_plan import uses_clean_lane, advance as advance_clean
     history=Path(c[c.index("--history")+1]); ctx=ProjectContext(stage)
     watch=stage/"project-manager-watch.json"; old=read(watch,262144) or {}
     decision_file=history.with_name("project-manager-decisions.json")
@@ -40,6 +41,18 @@ def run(stage):
     jobs={}; oldjobs=old.get("jobs",{})
     for job in ctx.jobs():
         if job["phase"]=="cancelled":continue
+        # Re-read installed native capability every observation, even if RIP UI is closed.
+        # Native R3 read-only evidence supersedes stale historical source records, never the HOLD.
+        admission=ctx.admission(job);clean=ctx.native_clean_review(job)
+        prev=oldjobs.get(job["id"],{})
+        if uses_clean_lane(admission,clean,prev.get("clean_review")):
+            advisory=ManagerModel(ActivitySource(stage)).decide
+            plan=advance_clean(job["id"],admission,clean,prev.get("clean_review"),manager=advisory)
+            jobs[job["id"]]={"key":plan["fingerprint"],"same_cycles":plan["same_cycles"],"state":plan["state"],
+                "clean_evidence":clean,"clean_review":plan,"legacy_hold":plan["facts"]["legacy_hold"],
+                "objective_complete":False,"source_changes":0}
+            # No legacy fixture execution or mutating manager calls in the independent native R3 lane.
+            continue
         key=fingerprint(ctx,job)
         admission=ctx.admission(job);association=ctx.independent_source_association(job)
         prev=oldjobs.get(job["id"],{})
@@ -103,5 +116,6 @@ def run(stage):
         n["objective_plan"]=plan
         n["fixture"]=fixture
         jobs[job["id"]]=n
-    out={"schema":"bim-project-manager-watch/1","updated":time.time(),"jobs":jobs,"source_changes":0}
+    sup=ActivitySource(stage).status() or {}
+    out={"schema":"bim-project-manager-watch/1","updated":time.time(),"jobs":jobs,"source_changes":0,"supervisor_pid":sup.get("pid")}
     atomic(watch,out);return out

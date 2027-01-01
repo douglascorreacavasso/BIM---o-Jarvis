@@ -1,7 +1,7 @@
-name: BIM R7 visual Windows native fixture
+name: BIM R9 visual and native proactivity fixture
 on:
   push:
-    branches: ['candidate/bim-r7-visual-20270101']
+    branches: ['candidate/bim-r9-integrado-20270101']
     paths:
       - 'candidatos/bim-r6-integrado/**'
       - '.github/workflows/bim-r6-integrated-windows.yml'
@@ -49,6 +49,20 @@ jobs:
           $env:PYTHONPATH = "$p\v3"
           python -B v3/test_mining_progress_watchdog.py 2>&1 | Tee-Object artifacts/QA-Watchdog-Windows.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Native R3 clean-source observer and R8 planner (synthetic)
+        if: ${{ always() && steps.deps.outcome == 'success' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p = (Get-Location).Path
+          $env:BIM_RIP_R3_FIXTURE = "$p\fixtures\rip-r3"
+          $env:BIM_R4_FIXTURE = "$p\ccs-chat-r4"
+          $env:PYTHONPATH = "$p\ccs-chat-r4;$p\tests;$p\v3;$p\reference"
+          node --test tests/test_r8_native_observer.cjs | Tee-Object artifacts/QA-R8-Native-Windows.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tests/test_r8_clean_plan.py 2>&1 | Tee-Object artifacts/QA-R8-Planner-Windows.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tests/test_r8_integration.py 2>&1 | Tee-Object artifacts/QA-R8-Integration-Windows.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Actual Windows Tk UI and single instance (synthetic data)
         if: ${{ always() && steps.deps.outcome == 'success' }}
         run: |
@@ -62,6 +76,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: bim-r7-windows-native-fixture
+          name: bim-r9-windows-native-fixture
           path: candidatos/bim-r6-integrado/artifacts/
           if-no-files-found: ignore

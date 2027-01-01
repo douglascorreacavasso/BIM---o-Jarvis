@@ -9,6 +9,7 @@ from bim_rip_source_evidence import inspect as inspect_source_association
 from bim_objective_plan import decide as objective_plan
 from bim_fixture_policy import grant_for
 from bim_ccs_conversation import normalize, UNSAFE
+from bim_rip_clean_plan import observe_installed, uses_clean_lane, plan as clean_plan, summary as clean_summary
 INTAKE_SHA="c7e2a8e7cb1f0ae0cbb5c789f086ce8cc23da2e0917c610db2a34bd41230d6f3"
 ALLOWED_MODELS=("gemma3:4b","phi3:latest","qwen2.5:latest")
 ACTIONS=("inspect_project_registration","inspect_admission_receipt","request_native_capability","wait_for_evidence","admit_project_review","inspect_independent_source_association")
@@ -94,6 +95,8 @@ class ProjectContext:
             recorded=any(isinstance(x,dict) and isinstance(x.get("root"),str) and normalize(Path(x["root"]).name)==name for x in histories)
             return {"available":True,"native_project_directory_match":match,"native_history_match":recorded or bool(self.native_receipt(job)),"directory_count":len(dirs),"source_changes":0}
         except OSError:return {"available":False}
+    def native_clean_review(self,job):
+        return observe_installed(job["id"])
     def independent_source_association(self,job):
         return inspect_source_association(self.rip,job,Path(os.environ["LOCALAPPDATA"])/"Programs",Path.home()/"Downloads")
     def independent_fixture_contract(self,association):
@@ -170,7 +173,13 @@ class ProjectManager:
     def turn(self,raw):
         job=self.ctx.match(raw)
         if not job:return None
-        evidence={"admission":self.ctx.admission(job),"independent_source_association":self.ctx.independent_source_association(job)}
+        admission=self.ctx.admission(job)
+        lane=self.ctx.native_clean_review(job) if hasattr(self.ctx,"native_clean_review") else None
+        if lane is not None and uses_clean_lane(admission,lane):
+            v=clean_plan(job["id"],admission,lane)
+            return {"intent":"project_manager","source":"BIM evidência nativa RIP","activity":None,"task_id":job["id"].removesuffix("-development"),
+                    "message":clean_summary(v),"clean_review":v}
+        evidence={"admission":admission,"independent_source_association":self.ctx.independent_source_association(job)}
         if hasattr(self.ctx,"objective_plan"):evidence["objective_plan"]=self.ctx.objective_plan(job,evidence["admission"],evidence["independent_source_association"])
         context={"job":job,"question":raw,"evidence":evidence,"capabilities":list(ACTIONS),"limits":{"source_changes":False,"project_admission_native_available":bool(evidence["admission"].get("native_intake_available")),"security_detection_is_hold":True,"independent_source_association_read_only":True}}
         steps=[];error=None

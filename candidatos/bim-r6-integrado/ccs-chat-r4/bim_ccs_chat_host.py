@@ -5,6 +5,7 @@ from bim_ccs_conversation import (Conversation,Task,BIMMetadata,CCSMotor,normali
     load_lab_alias_pack,UNSAFE,STATUS_QUERY,TASK_ALIASES,STATE_PT,TOOLS)
 
 from bim_project_manager import ProjectContext, ManagerModel, ProjectManager
+from bim_rip_clean_plan import project_summary as clean_project_summary
 from bim_new_project_intake import NewProjectIntake, NativeRIP
 from motriz_receipt_observer import diagnose as diagnose_motriz
 HERE=Path(__file__).resolve().parent
@@ -182,11 +183,19 @@ class ActivitySource:
             else:
                 reason="O desenvolvimento ainda aguarda evidência e aceite técnico; conclusão não comprovada."
                 step="RIP verifica a próxima etapa com recibo e BIM acompanha; sem liberação automática."
+            clean=clean_project_summary(read_local(self.stage/"project-manager-watch.json",262144),"megavisi-development",now,s.get("pid"))
+            if clean:
+                # Existing ring still reports the legacy hold, plus independently verified next step.
+                reason+=" "+clean
+                step="Acompanhar a identidade limpa pelo recibo nativo; legado permanece bloqueado."
             result.append(Task("megavisi",TASK_NAMES["megavisi"],phase,task_detail("RIP — revisão de código e segurança; BIM acompanha",reason,step),age,False))
         else:
             for j in ProjectContext(self.stage,now=self.now).jobs():
                 if j["id"]=="megavisi-development":
-                    result.append(Task("megavisi",j["label"],"unknown",task_detail("não confirmado","Registro específico de desenvolvimento desatualizado ou indisponível.","Consultar uma fonte recente; não liberar nem executar o candidato."),age,False))
+                    clean=clean_project_summary(read_local(self.stage/"project-manager-watch.json",262144),j["id"],now,s.get("pid"))
+                    result.append(Task("megavisi",j["label"],"hold" if clean and clean.startswith("Legado: HOLD") else "unknown",
+                      task_detail("registro legado indisponível; evidência RIP independente" if clean else "não confirmado",
+                        clean or "Registro específico de desenvolvimento desatualizado ou indisponível.","Consultar fonte recente; não liberar nem executar o candidato."),age,False))
         return result
     def resources(self):
         s=self.status();r=s.get("resources",{}) if s else {}

@@ -1,0 +1,2 @@
+# R9 integrado R7+R8
+R4 real → R7 UI 3 painéis e R8 observação nativa RIP. Candidato isolado, sem instalação. 15 arquivos runtime (7 substituições e 8 novos) no MANIFEST; testes e fixtures NÃO fazem parte do deploy. Pinos restantes R4/R7 mantidos (21 total). Fonte histórica HOLD distinta de base atual e pedido preparado; não repete atestação comprovada, nenhum executor ou promoção. CI real Windows sintético, não toca dados do usuário.
