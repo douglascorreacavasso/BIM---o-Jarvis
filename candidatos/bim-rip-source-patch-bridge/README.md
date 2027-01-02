@@ -10,3 +10,24 @@ A base do GitHub não contém o supervisor instalado integralmente; não substit
 Resultado: `bim.rip-source-patch-bridge/1`, proposal list, `native_review_receipt_verified` ou pendência/grant ausente/stale. Critérios funcionais aceitos: zero; `executionConfirmed:false`, `objectiveComplete:false`, `productionPromotion:false`. BIM confere base, identidade, pedido, hash de política, recibo e grant consumido; ZIP é conferido pelo RIP, não diretamente pelo BIM.
 
 CI cobre fixtures sintéticas; não equivale a homologação ou implantação Windows. A integração completa privada tem teste anterior de 38/38, mas não se publica política, artefatos ou evidências privadas e não se afirma que CI público reproduz um programa instalado.
+
+### Reconciliação de recebimento nativo após interrupção (candidato separado)
+
+Se a revisão nativa já confirmou e persistiu seu recibo, mas a sessão
+interrompeu entre este registro e o estado terminal do grant, o verificador
+agora identifica uma reconciliação pendente. RIP reconcilia somente um
+registro existente por ciclo, sob a cerca nativa, após conferir o escopo,
+o pedido atual, a origem autorizada e o conteúdo-base atual. O novo evento
+`reconciled_consumed` mantém seu horário real, mesmo depois de 15 minutos,
+e vincula o horário e os hashes da entrada de recibo e do claim originais.
+O recibo original teve de existir dentro do prazo do grant original.
+Nenhuma nova autorização, revisão, execução, alteração de fontes, aceite
+de critério ou conclusão de objetivo é criada. Se houver claim sem recibo,
+o estado permanece HOLD sem repetição automática ou novo grant para o
+mesmo pedido. A verificação independente BIM exige a cadeia completa.
+A integração e promoção em instalação existente ainda exigem revisão.
+
+Os casos sintéticos usam o provedor nativo real de inspeção e commit de
+recibo com adaptadores de host; incluem interrupção após a gravação,
+reconciliação idempotente após expiração, ausência de recibo, alteração
+de base/recibo, pausa e pedido obsoleto. Nenhum dado de produção é publicado.
