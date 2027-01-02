@@ -1,7 +1,7 @@
 name: BIM source patch review (synthetic)
 on:
   push:
-    branches: ['candidate/bim-rip-source-patch-bridge-20270101', 'candidate/bim-rip-native-review-recovery-20270102']
+    branches: ['candidate/bim-rip-source-patch-bridge-20270101', 'candidate/bim-rip-native-review-recovery-20270102', 'candidate/bim-fixture-qa-intent-20270102']
     paths: ['candidatos/bim-rip-source-patch-bridge/**', '.github/workflows/bim-source-patch-review.yml']
   pull_request:
     paths: ['candidatos/bim-rip-source-patch-bridge/**', '.github/workflows/bim-source-patch-review.yml']
@@ -19,3 +19,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -B candidatos/bim-rip-source-patch-bridge/tests/test_bridge.py
+      - run: python -B candidatos/bim-rip-source-patch-bridge/tests/test_qa_intent.py
