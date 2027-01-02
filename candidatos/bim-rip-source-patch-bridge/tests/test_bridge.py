@@ -46,5 +46,13 @@ class Fixture(unittest.TestCase):
   gf=self.rip/'source-patch-review-grants-v1.json';gf.write_bytes(B.encoded({'schema':'rip.source-patch-review-grant-ledger/1','events':events}))
   r=self.cycle()['proposals'][0];self.assertEqual(r['state'],'native_review_receipt_verified');self.assertFalse(r['executionConfirmed']);self.assertFalse(r['archiveBytesRecheckedByBIM'])
   gf.write_bytes(B.encoded({'schema':'rip.source-patch-review-grant-ledger/1','events':events[:2]}))
+  self.assertEqual(self.cycle()['proposals'][0]['state'],'native_review_reconciliation_pending')
+  rc=json.loads(rf.read_bytes())['receipts'][0]
+  term={**events[-1]['event'],'state':'reconciled_consumed','at':stamp+900001,'priorReceiptAt':rc['at'],'claimedEventDigest':events[1]['digest'],'receiptEntryDigest':B.digest(rc)}
+  events[-1]={'event':term,'digest':B.digest(term)}
+  gf.write_bytes(B.encoded({'schema':'rip.source-patch-review-grant-ledger/1','events':events}))
+  self.assertEqual(self.cycle()['proposals'][0]['state'],'native_review_receipt_verified')
+  term['receiptEntryDigest']='f'*64;events[-1]['digest']=B.digest(term)
+  gf.write_bytes(B.encoded({'schema':'rip.source-patch-review-grant-ledger/1','events':events}))
   self.assertEqual(self.cycle()['proposals'][0]['state'],'receipt_unverified_replan')
 if __name__=='__main__':unittest.main(verbosity=2)

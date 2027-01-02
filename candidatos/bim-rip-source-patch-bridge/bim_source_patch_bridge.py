@@ -76,7 +76,8 @@ def grant_wait(rip,scope,pd):
             if e.get("scope")==scope and e.get("proposalDigest")==pd:events.append(e)
         if not events:return default
         e=events[-1];state=e.get("state")
-        if state in ("authorized","claimed") and e["expiresAt"]>=time.time()*1000:return {"state":"waiting_native_review_receipt","reason":"grant_audit_present_session_liveness_not_verified","receiptVerified":False}
+        if state=="claimed":return {"state":"claimed_review_uncertain_hold","reason":"claim_without_committed_receipt_no_replay","receiptVerified":False}
+        if state=="authorized" and e["expiresAt"]>=time.time()*1000:return {"state":"waiting_native_review_receipt","reason":"grant_audit_present_session_liveness_not_verified","receiptVerified":False}
         return {"state":"awaiting_review_grant","reason":"native_grant_"+str(state) if state not in ("authorized","claimed") else "native_grant_expired","receiptVerified":False}
     except FileNotFoundError:return default
 def observe_receipt(rip,scope,pd,root,a):
@@ -101,7 +102,16 @@ def observe_receipt(rip,scope,pd,root,a):
             e=item["event"]
             if item["digest"]!=digest(e):raise ValueError("grant digest")
             if e.get("grantId")==grant:events.append(e)
-        if [e.get("state") for e in events]!=["authorized","claimed","consumed"] or any(e.get("scope")!=scope or e.get("proposalDigest")!=pd or e.get("schema")!="rip.source-patch-review-grant/1" or e.get("reviewOnly") is not True or any(e.get(k) is not False for k in ("executionConfirmed","objectiveComplete","productionPromotion")) or e.get("issuedAt")!=events[0]["issuedAt"] or e.get("expiresAt")!=events[0]["expiresAt"] for e in events) or v.get("proposalDigest")!=pd or events[-1].get("receiptId")!=rc["receiptId"] or not events[0]["issuedAt"]<=events[1]["at"]<=rc["at"]<=events[2]["at"]<=events[0]["expiresAt"] or events[0]["expiresAt"]-events[0]["issuedAt"]!=900000:raise ValueError("grant not consumed exactly")
+        states=[e.get("state") for e in events]
+        if states not in (["authorized","claimed"],["authorized","claimed","consumed"],["authorized","claimed","reconciled_consumed"]):raise ValueError("grant lifecycle")
+        if any(e.get("scope")!=scope or e.get("proposalDigest")!=pd or e.get("schema")!="rip.source-patch-review-grant/1" or e.get("reviewOnly") is not True or any(e.get(k) is not False for k in ("executionConfirmed","objectiveComplete","productionPromotion")) or e.get("issuedAt")!=events[0]["issuedAt"] or e.get("expiresAt")!=events[0]["expiresAt"] or type(e.get("at")) is not int or not 0<=e["at"]<=9007199254740991 for e in events) or v.get("proposalDigest")!=pd or any(e.get("receiptId") is not None for e in events[:2]) or any(type(x) is not int or not 0<=x<=9007199254740991 for x in (events[0]["issuedAt"],events[0]["expiresAt"],rc["at"])) or not events[0]["issuedAt"]<=events[0]["at"]<=events[1]["at"]<=rc["at"]<=events[0]["expiresAt"] or events[0]["expiresAt"]-events[0]["issuedAt"]!=900000:raise ValueError("grant not consumed exactly")
+        if len(events)==2:
+            if read(gfile)!=gb or read(rfile)!=rb:raise ValueError("ledger changed")
+            return {"state":"native_review_reconciliation_pending","reason":"committed_receipt_without_terminal_no_replay","receiptVerified":False}
+        terminal=events[-1]
+        if terminal.get("receiptId")!=rc["receiptId"] or terminal["at"]<rc["at"]:raise ValueError("terminal receipt")
+        if terminal["state"]=="consumed" and terminal["at"]>events[0]["expiresAt"]:raise ValueError("expired grant")
+        if terminal["state"]=="reconciled_consumed" and (terminal.get("priorReceiptAt")!=rc["at"] or terminal.get("claimedEventDigest")!=digest(events[1]) or terminal.get("receiptEntryDigest")!=digest(rc)):raise ValueError("reconciliation evidence")
         if read(gfile)!=gb:raise ValueError("grant ledger changed")
     elif v.get("proposalDigest"):raise ValueError("orphan proposal")
     if read(rfile)!=rb:raise ValueError("receipt ledger changed")
